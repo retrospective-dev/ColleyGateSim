@@ -4,7 +4,7 @@ using ColleyGate.Engine;
 namespace ColleyGate.Game;
 
 /// Builds and draws the static town: ground, buildings, street furniture, trees and the distant hills.
-public sealed class World
+public sealed partial class World
 {
     const int Tile = 80;
     sealed class Chunk { public MeshBuilder Ground = new(), Solid = new(), Detail = new(); public Mesh? Mesh; public int NG, NS, ND; public Vector3 C; public float R; public List<int> Trees = new(); }
@@ -72,6 +72,7 @@ public sealed class World
         Frames = [0xf4f4f2, 0xf4f4f2, 0xf4f4f2, 0x4a3524, 0x33363a], Doors = [0x7a1f1f, 0x1f3f2c, 0x1d2c4f, 0x2a2a2c, 0xe8e8e4, 0x5a3a22, 0x3c5a6b], Fascia = [0x1f4d3a, 0x7a1d24, 0x1c2f55, 0x2b2b2e, 0xb8842a, 0x5b2d5e, 0x0f5e6b, 0xc4502a];
     void Build(Building b)
     {
+        if (Landmark(b)) return;
         var P = b.p.Select(Map.V).ToArray(); int n = P.Length; var cen = Vector2.Zero; foreach (var p in P) cen += p; cen /= n; var ch = At(cen); var m = ch.Solid; var det = ch.Detail; var r = new Random((int)(cen.X * 131 + cen.Y * 977));
         T Pick<T>(T[] a) => a[r.Next(a.Length)];
         // neighbours in a terrace share materials: seed colours from a coarse position hash
