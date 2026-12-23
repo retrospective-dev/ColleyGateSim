@@ -7,9 +7,9 @@ out vec3 vP, vN, vL; out vec2 vUV; out vec4 vC; flat out int vM; flat out vec4 v
 void main(){
   vec4 p = vec4(aP,1); vec3 n = aN; vT = vec4(1,1,1,0); vL = aP;
 #ifdef INSTANCED
-  p = iM*p; n = normalize(mat3(iM)*n); vT = iT;
+  p = iM*p; mat3 L = mat3(iM); n = normalize(L*(n/max(vec3(dot(L[0],L[0]),dot(L[1],L[1]),dot(L[2],L[2])),1e-8))); vT = iT;
 #endif
   vM = int(aM+.5);
-  if (vM==8) p.xz += sin(uTime*1.3+p.x*.35+p.z*.21+vec2(0,1.7))*.045*clamp(aP.y-1.,0.,4.);
+  if (vM==8||vM==26) p.xz += sin(uTime*1.3+p.x*.35+p.z*.21+vec2(0,1.7))*.045*clamp(aP.y-1.,0.,4.);
   vP = p.xyz; vN = n; vUV = aUV; vC = aC; gl_Position = uVP*p;
 }

@@ -40,7 +40,7 @@ public static class M
 }
 
 /// Surface shading models implemented in scene.frag.
-public enum Mat { Plain, Brick, Roof, Asphalt, Paving, Grass, Window, ShopGlass, Leaf, Cladding, Water, NightGlow, Paint, Text, Blocks, Render, Marking, Yard, Woodland, Glow, HeadLamp, TailLamp, CarGlass, Field, Door, Solid }
+public enum Mat { Plain, Brick, Roof, Asphalt, Paving, Grass, Window, ShopGlass, Leaf, Cladding, Water, NightGlow, Paint, Text, Blocks, Render, Marking, Yard, Woodland, Glow, HeadLamp, TailLamp, CarGlass, Field, Door, Solid, LeafCard }
 
 [StructLayout(LayoutKind.Sequential)]
 public struct Vertex(Vector3 p, Vector3 n, Vector2 uv, uint c, Mat m)

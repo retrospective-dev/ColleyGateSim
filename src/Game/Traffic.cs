@@ -105,7 +105,7 @@ public sealed class Traffic
 /// Pedestrians walk the pavements, always turning left, so they circle blocks without stepping into the road.
 public sealed class People
 {
-    public sealed class Ped { public Vector2 Pos, Dir, Push; public float D, Speed, Phase, Scale, Pause, Fall; public Path P = null!; public int Edge; public bool Fwd; public Vector3 Skin, Top, Legs, Hair; }
+    public sealed class Ped { public Vector2 Pos, Dir, Push; public float D, Speed, Phase, Scale, Pause, Fall; public Path P = null!; public int Edge, Style; public bool Fwd; public Vector3 Skin, Top, Legs, Hair; }
     readonly Map map; readonly World world; readonly Random r = new(3); public readonly List<Ped> All = new(); public int Target = 60; static readonly Vector3[] Skins = [new(.86f, .66f, .54f), new(.93f, .75f, .64f), new(.55f, .36f, .25f), new(.38f, .24f, .17f), new(.74f, .54f, .4f)];
     public People(Map m, World w) { map = m; world = w; }
     Path Walk(int i, bool f) { var e = map.Edges[i]; var pts = f ? e.Pts : e.Pts.Reverse().ToArray(); int A = f ? e.a : e.b, B = f ? e.b : e.a; float o = e.w / 2 + e.v * .5f, ra = map.At[A].Count > 2 ? MathF.Min(world.NodeR(A) + 1, e.Len * .4f) : 0, rb = map.At[B].Count > 2 ? MathF.Min(world.NodeR(B) + 1, e.Len * .4f) : 0; var raw = new Path(pts); var l = new List<Vector2>(); float end = e.Len - rb; int n = Math.Max(1, (int)((end - ra) / 4)); // hug the kerb where buildings pinch the pavement
@@ -115,7 +115,7 @@ public sealed class People
     {
         for (int t = 0; t < 30; t++)
         { int i = r.Next(map.Edges.Length); var e = map.Edges[i]; if (e.v <= 0 || e.Len < 12) continue; if (Vector2.Distance(e.Pts[0], near) > max + e.Len) continue; bool f = r.Next(2) == 0; var p = Walk(i, f); float d = (float)r.NextDouble() * p.Len; var q = p.Pos(d, out var dir); float s = Vector2.Distance(q, near); if (s < min || s > max || hidden != null && s < 60 && !hidden(q)) continue; if (MathF.Abs(q.X) > map.HX - 20 || MathF.Abs(q.Y) > map.HZ - 20) continue;
-            All.Add(new() { P = p, D = d, Edge = i, Fwd = f, Pos = q, Dir = dir, Speed = 1.05f + (float)r.NextDouble() * .6f, Scale = .92f + (float)r.NextDouble() * .15f, Skin = Skins[r.Next(Skins.Length)], Top = C(), Legs = C() * .6f, Hair = new Vector3(.25f, .17f, .1f) * (float)(r.NextDouble() * 1.6) }); return; }
+            All.Add(new() { P = p, D = d, Edge = i, Fwd = f, Pos = q, Dir = dir, Speed = 1.05f + (float)r.NextDouble() * .6f, Scale = .92f + (float)r.NextDouble() * .15f, Skin = Skins[r.Next(Skins.Length)], Top = C(), Legs = C() * .6f, Style = r.Next(9), Hair = new Vector3(.25f, .17f, .1f) * (float)(r.NextDouble() * 1.6) }); return; }
     }
     public void Update(float dt, Vector2 focus, Func<Vector2, bool>? hidden, IEnumerable<Vehicle> cars)
     {
