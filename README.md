@@ -32,3 +32,6 @@ Roads, street names, building footprints, most building heights, terrain, woods,
 - Map data © OpenStreetMap contributors, ODbL, via Overture Maps Foundation (also Microsoft building footprints, ODbL, and Overture places)
 - Terrain Tiles on AWS (Mapzen/Tilezen and their sources)
 - Font: Inter, SIL Open Font License
+
+## Licence
+The code is under the [MIT licence](LICENSE). The baked data in `assets` is not: it keeps the licences of its sources, listed above.
