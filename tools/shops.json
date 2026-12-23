@@ -1,3 +1,14 @@
 {
-  "_help": "How a real shopfront looks, by the name on its sign. Leave a key out if it is not known: the game then makes one up. Colours are RRGGBB. fascia: sign board. text: lettering. label: wording if it differs from the name. front: woodwork below and around the window. door: left, right or centre. shutter: roller shutter box above the window. awning / hanging: true or false. upper: brick or render for the wall above. upperColour: its colour. windows: number of upstairs windows. source: where this came from."
+  "_help": "How a real shopfront looks, by the name on its sign. Leave a key out if it is not known: the game then makes one up. Colours are RRGGBB. fascia: sign board. text: lettering. label: wording if it differs from the name. front: woodwork below and around the window. door: left, right or centre. shutter: roller shutter box above the window. awning / hanging: true or false. upper: brick or render for the wall above. upperColour: its colour. windows: number of upstairs windows. source: where this came from.",
+  "Saporito": {
+    "fascia": "5C1626",
+    "text": "F2F0EA",
+    "label": "SAPORITO",
+    "front": "4C1220",
+    "shutter": true,
+    "awning": false,
+    "hanging": true,
+    "upper": "brick",
+    "source": "Sign, colours, shutter and brick from Geograph 6140144. Door side and window layout not visible."
+  }
 }

@@ -33,7 +33,7 @@ Roads, street names, building footprints, most building heights, terrain (4 m gr
 - Terrain Tiles on AWS (Mapzen/Tilezen and their sources)
 - Ground heights: Environment Agency LIDAR 2 m terrain model, © Environment Agency copyright and/or database right, Open Government Licence v3.0 (via Terrain Tiles)
 - Trees and woodland: High Resolution Canopy Height Maps by WRI and Meta, CC BY 4.0
-- The Little Chop House was modelled by eye from two photographs on Geograph, [6140144](https://www.geograph.org.uk/photo/6140144) and [1537822](https://www.geograph.org.uk/photo/1537822) (CC BY-SA 2.0). No photographs are included in the game.
+- The Little Chop House and the Saporito shopfront were modelled by eye from two photographs on Geograph, [6140144](https://www.geograph.org.uk/photo/6140144) and [1537822](https://www.geograph.org.uk/photo/1537822) (CC BY-SA 2.0). No photographs are included in the game.
 - Font: Inter, SIL Open Font License
 
 ## Licence

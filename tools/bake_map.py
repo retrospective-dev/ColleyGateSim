@@ -274,7 +274,9 @@ SHORT = {'Costcutter - The Broadstone':'Costcutter','Chainmakers Fish And Chips 
  'Gate barber’s':"Gate Barber's",'Windmill Launderette and Dry Cleaners':'Windmill Launderette','Vision male image and grooming':'Vision Grooming',
  'Ants Antiques & Secondhand Furniture':"Ants Antiques",'Windmill Hill Post Office':'Post Office','Domestic Appliance Repair Centre':'Appliance Repairs',
  'Cradley Church of England Primary School':'Cradley CE Primary School','Grill Box - B63':'Grill Box','Randhawa Conveniences Store':'Randhawa Stores',
- 'Black Country Caravans and Camping':'Black Country Caravans','Colley-Vape':'Colley Vape'}
+ 'Black Country Caravans and Camping':'Black Country Caravans','Colley-Vape':'Colley Vape','World of Pizza':'Saporito'}
+# Real left-to-right order, seen from the road, where the map pins get it wrong.
+ORDER = {n: i for row in (['Saporito','Grill Box','Vakas Balti'],) for i, n in enumerate(row)}
 CIVIC = ('Library','Centre','Church','School','Hospital','Club','Methodist')
 
 def load_scan(rects):
@@ -395,7 +397,9 @@ def build_buildings(raw, edges, places):
             if best: placed.append([nm, best[1]]); load[best[1]] += 1
             elif front >= 0: placed.append([nm, front])
         for e in load: # order along the wall
-            grp = sorted([x for x in placed if x[1] == e], key=lambda x: LineString([c[e], c[(e+1)%n]]).project(where[x[0]])); placed = [x for x in placed if x[1] != e]+grp
+            grp = sorted([x for x in placed if x[1] == e], key=lambda x: LineString([c[e], c[(e+1)%n]]).project(where[x[0]])); 
+            if all(x[0] in ORDER for x in grp): grp.sort(key=lambda x: ORDER[x[0]])
+            placed = [x for x in placed if x[1] != e]+grp
         if load: front = load.most_common(1)[0][0]
         kinds = []
         for e in range(n):
