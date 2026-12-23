@@ -408,10 +408,9 @@ def build_buildings(raw, edges, places):
         if not roof or cov < .97:
             tr = shapely.constrained_delaunay_triangles(p); rec['t'] = [R2(v) for g in tr.geoms for q in list(g.exterior.coords)[:3] for v in q]
         if placed: rec['s'] = placed
-        PEND.append((rec, p))
         elif b['name'] and kind in ('civic','shop'): rec['s'] = [[b['name'], front]]
         if any(ps[j].area > 25 for j in near): rec['j'] = 1
-        out.append(rec)
+        out.append(rec); PEND.append((rec, p))
         # front garden: boundary wall/hedge on one half, drive on the other
         if kind == 'house' and front >= 0:
             e = rw[rd]; off = e['w']/2+e['v']; D = fd-off
