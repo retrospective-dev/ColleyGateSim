@@ -16,6 +16,8 @@ public sealed class Building
 {
     public float[][] p { get; set; } = []; public string k { get; set; } = ""; public int f { get; set; } public float e { get; set; } public int[] w { get; set; } = []; public int d { get; set; }
     public float[][] r { get; set; } = []; public float[]? t { get; set; } public JsonElement[][]? s { get; set; } public (string name, int edge)[] Signs = []; public int j { get; set; }
+    /// Measured from LIDAR where present: main eaves height and the top of each wall, metres above sea level.
+    public float? y { get; set; } public float[]? h { get; set; }
 }
 public sealed class MapJson
 {

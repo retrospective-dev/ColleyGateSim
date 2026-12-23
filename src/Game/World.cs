@@ -77,16 +77,16 @@ public sealed class World
         // neighbours in a terrace share materials: seed colours from a coarse position hash
         var block = new Random((int)MathF.Floor(cen.X / 45) * 7349 + (int)MathF.Floor(cen.Y / 45) * 911); int brick = Bricks[block.Next(Bricks.Length)], tile = Tiles[block.Next(Tiles.Length)]; bool wholeRender = r.NextDouble() < .16, upperRender = !wholeRender && b.f == 2 && block.NextDouble() < .35; int rend = Pick(Rend);
         float lo = 1e9f, hi = -1e9f; foreach (var p in P) { float y = map.Terrain(p.X, p.Y); lo = MathF.Min(lo, y); hi = MathF.Max(hi, y); }
-        float floor; if (b.d >= 0) { var mid = (P[b.d] + P[(b.d + 1) % n]) / 2; floor = map.Terrain(mid.X, mid.Y) + Map.Kerb + .05f; } else floor = (lo + hi) / 2 + Map.Kerb; floor = MathF.Max(floor, hi - 1.4f); float eave = floor + b.e, bot = lo - .4f;
+        float floor; if (b.d >= 0) { var mid = (P[b.d] + P[(b.d + 1) % n]) / 2; floor = map.Terrain(mid.X, mid.Y) + Map.Kerb + .05f; } else floor = (lo + hi) / 2 + Map.Kerb; floor = MathF.Max(floor, hi - 1.4f); if (b.y is { } top0) floor = MathF.Min(floor, top0 - 2.0f); float mainEave = b.y ?? floor + b.e, bot = lo - .4f; float eave = mainEave;
         bool shed = b.k == "shed", shop = b.k == "shop", civic = b.k == "civic", house = b.k == "house"; bool church = b.Signs.Any(s => s.name.Contains("Church"));
         uint wc = M.Hex(wholeRender && !shed ? rend : brick), clad = M.Hex(Pick(new[] { 0x8d979c, 0x6f7f8a, 0xa9aba6, 0x5d6b62, 0x9aa7b0 })), frame = M.Hex(Pick(Frames)); var wm = wholeRender && !shed ? Mat.Render : Mat.Brick; if (civic || b.k == "flats") { wc = M.Hex(brick); wm = Mat.Brick; }
         uint Frame() => frame & 0xffffff | (uint)r.Next(256) << 24;
         void Wall(Vector2 a, Vector2 c, float y0, float y1, uint col, Mat mt) { float l = Vector2.Distance(a, c); m.Quad(V3(a, y0), V3(c, y0), V3(c, y1), V3(a, y1), col, mt, new(0, y0 - floor), new(l, y1 - floor)); }
         for (int i = 0; i < n; i++)
         {
-            var a = P[i]; var c = P[(i + 1) % n]; float L = Vector2.Distance(a, c); if (L < .05f) continue; var d = (c - a) / L; var o = -M.RightOf(d) * -1; o = new(-d.Y, d.X); int kind = i < b.w.Length ? b.w[i] : 1;
+            var a = P[i]; var c = P[(i + 1) % n]; float L = Vector2.Distance(a, c); if (L < .05f) continue; eave = b.h != null && i < b.h.Length ? b.h[i] : mainEave; var d = (c - a) / L; var o = -M.RightOf(d) * -1; o = new(-d.Y, d.X); int kind = i < b.w.Length ? b.w[i] : 1;
             if (shed) { float y = MathF.Min(floor + 2.1f, eave); Wall(a, c, bot, y, wc, Mat.Brick); if (eave > y) Wall(a, c, y, eave, clad, Mat.Cladding); }
-            else if (upperRender) { Wall(a, c, bot, floor + 2.7f, wc, wm); Wall(a, c, floor + 2.7f, eave, M.Hex(rend), Mat.Render); } else Wall(a, c, bot, eave, wc, wm);
+            else if (upperRender) { float sp = MathF.Min(floor + 2.7f, eave); Wall(a, c, bot, sp, wc, wm); if (eave > sp) Wall(a, c, sp, eave, M.Hex(rend), Mat.Render); } else Wall(a, c, bot, eave, wc, wm);
             if (kind == 0) continue; var d3 = V3(d, 0); var o3 = V3(o, 0);
             Vector3 On(float s, float y, float outw) => V3(a + d * s + o * outw, y);
             void Pane(float s, float w, float y0, float y1, uint col, Mat mt, float outw = .035f, Vector2? uv = null) => det.Quad(On(s, y0, outw), On(s + w, y0, outw), On(s + w, y1, outw), On(s, y1, outw), col, mt, default, uv ?? Vector2.One);
@@ -106,11 +106,11 @@ public sealed class World
                     if (w > 3 && r.Next(4) == 0) { float ay = floor0 + 2.4f, ad = .8f; int st = Math.Max(3, (int)(w / .4f)); for (int q = 0; q < st; q++) { float x0 = s0 + .1f + (w - .2f) * q / st, x1 = s0 + .1f + (w - .2f) * (q + 1) / st; uint ac = q % 2 == 0 ? fc : M.Hex(0xe9e4d8); det.Quad(On(x0, ay - .24f, ad), On(x1, ay - .24f, ad), On(x1, ay, .1f), On(x0, ay, .1f), ac, Mat.Plain); det.Quad(On(x0, ay - .38f, ad), On(x1, ay - .38f, ad), On(x1, ay - .24f, ad), On(x0, ay - .24f, ad), ac, Mat.Plain); } }
                     if (nm != null) { float size = MathF.Min(.46f, .46f * (w - .3f) / font.Width(nm, .46f)); font.World(det, nm, On(s0 + w / 2, floor0 + 2.68f, .215f), d3, size, M.Hex(0xfaf6ea)); if (r.Next(2) == 0) { var q = On(s0 + w - .1f, floor0 + 3.35f, .5f); det.Box(q, o, .42f, .32f, .05f, fc, Mat.Plain, true); var ws = nm.Split(' ').Where(x => x.Length > 1).Take(3).ToArray(); for (int l = 0; l < ws.Length; l++) foreach (int z in new[] { -1, 1 }) font.World(det, ws[l], q + d3 * .06f * z + new Vector3(0, ((ws.Length - 1) / 2f - l) * .17f, 0), V3(-o, 0) * z * -1, MathF.Min(.15f, .15f * .74f / font.Width(ws[l], .15f)), M.Hex(0xfaf6ea)); } }
                 }
-                int nw = Math.Max(1, (int)(L / 3.2f)); for (int f = 1; f < b.f; f++) for (int k = 0; k < nw; k++) { float c0 = (k + .5f) * L / nw; Window(c0 - .65f, 1.3f, floor + f * 2.75f + .75f, 1.3f); }
+                int nw = Math.Max(1, (int)(L / 3.2f)); for (int f = 1; f < b.f; f++) for (int k = 0; k < nw; k++) { if (floor + f * 2.75f + 2.1f > eave) break; float c0 = (k + .5f) * L / nw; Window(c0 - .65f, 1.3f, floor + f * 2.75f + .75f, 1.3f); }
                 continue;
             }
             if (civic && signs.Length > 0) { float w = MathF.Min(L - .4f, font.Width(signs[0], .42f) + .5f), sz = .42f * (w - .4f) / font.Width(signs[0], .42f); if (w > 1) { Bx(L / 2 - w / 2, w, floor + 2.55f, floor + 3.15f, .08f, M.Hex(0x1c2f55), Mat.Plain); font.World(det, signs[0], On(L / 2, floor + 2.85f, .095f), d3, sz, M.Hex(0xffffff)); } }
-            if (kind == 1 && !civic && b.k != "flats") { if (L > 5 && r.NextDouble() < .6) { if (b.f > 1) Window(L * .5f - .35f, .7f, floor + 3.65f, .95f); if (r.Next(2) == 0) Window(L * .3f - .35f, .7f, floor + 1.15f, .95f); } continue; }
+            if (kind == 1 && !civic && b.k != "flats") { if (L > 5 && r.NextDouble() < .6) { if (b.f > 1 && floor + 4.7f < eave) Window(L * .5f - .35f, .7f, floor + 3.65f, .95f); if (r.Next(2) == 0) Window(L * .3f - .35f, .7f, floor + 1.15f, .95f); } continue; }
             {
                 if (i == b.d && house) { float dx = r.Next(2) == 0 ? .16f : L - .16f; det.Cylinder(On(dx, floor - .1f, .07f), On(dx, eave - .1f, .07f), .038f, .038f, 6, M.Hex(0x232427), Mat.Plain, false); if (b.f > 1 && r.Next(4) == 0) { var q = On(L - dx, floor + 4.9f, .32f); det.Cylinder(q, q + o3 * .07f + new Vector3(0, .03f, 0), .06f, .28f, 12, M.Hex(0x8f9396), Mat.Plain); det.Cylinder(On(L - dx, floor + 4.8f, 0), q, .02f, .02f, 5, M.Hex(0x555555), Mat.Plain, false); } if (b.f > 1 && r.Next(5) == 0) Bx(L * .5f - .13f, .26f, floor + 4.75f, floor + 5.05f, .09f, M.Hex(r.Next(2) == 0 ? 0xf2f2ee : 0xd8b52a), Mat.Plain);
                     if (L > 4.2f) for (int q = 0, nb = r.Next(4); q < nb; q++) { float bx = L - dx + (dx < L / 2 ? -.35f - q * .68f : .35f + q * .68f); var bp = a + d * bx + o * .55f; float by = map.Ground(bp); uint bc = M.Hex(new[] { 0x26282b, 0x2f5a38, 0x5a4632 }[q % 3]); det.Box(V3(bp, by + .52f), d, .27f, .46f, .32f, bc, Mat.Plain); det.Box(V3(bp + o * .02f, by + 1.02f), d, .30f, .04f, .37f, bc, Mat.Plain, true); } }
@@ -129,11 +129,38 @@ public sealed class World
             }
         }
         // ---- roof
+        eave = mainEave; if (b.h != null) foreach (var q in b.r) eave = MathF.Min(eave, q[5]);
         { if (b.t != null) for (int i = 0; i + 5 < b.t.Length; i += 6) m.Tri(new(b.t[i], eave, b.t[i + 1]), new(b.t[i + 2], eave, b.t[i + 3]), new(b.t[i + 4], eave, b.t[i + 5]), M.Hex(shed ? 0x8a8d8e : 0x5a5a5c), Mat.Plain); }
         bool hip = house && b.j == 0 && block.NextDouble() < .55; float pitch = shed ? .16f : b.k is "garage" or "flats" ? .32f : church ? 1.1f : .68f + (float)block.NextDouble() * .12f;
+        float lowest = eave;
+        void Measured(float[] q)
+        { // x, z, ridge angle, half length, half width, eaves, rise, end hips (or -1 for a lean-to), chimney position and height
+            var c = new Vector2(q[0], q[1]); var u = new Vector2(MathF.Cos(q[2]), MathF.Sin(q[2])); var w = new Vector2(-u.Y, u.X); float hl = q[3], hw = q[4], ey = q[5], rise = q[6]; bool lean = q[7] < 0, flat = rise < .3f; float oh = shed || flat ? .06f : .26f, ga = shed ? .05f : .14f; uint rc = M.Hex(shed ? 0x7f8689 : flat ? 0x55565a : tile), trim = M.Hex(shed ? 0x6b7072 : 0xe9e7e1); var rm = shed ? Mat.Cladding : flat ? Mat.Plain : Mat.Roof;
+            uint wallC = shed ? clad : upperRender ? M.Hex(rend) : wc; var wallM = shed ? Mat.Cladding : upperRender ? Mat.Render : wm; var dn = new Vector3(0, -.16f, 0);
+            Vector3 At3(float p, float v, float y) => V3(c + u * p + w * v, y); void Face(Vector3 a, Vector3 b, Vector3 cc, Vector3 d, uint col, Mat mt) { var nn = Vector3.Normalize(Vector3.Cross(b - a, d - a)); if (nn.LengthSquared() < .5f) nn = Vector3.UnitY; if (nn.Y < 0) nn = -nn; var ax = Vector3.Normalize(b - a); var up = Vector3.Normalize(Vector3.Cross(nn, ax)); if (up.Y < 0) up = -up; uint k = (uint)m.V.Count; foreach (var v in new[] { a, b, cc, d }) m.V.Add(new(v, nn, new(Vector3.Dot(v - a, ax), Vector3.Dot(v - a, up)), col, mt)); foreach (uint z in new uint[] { 0, 1, 2, 0, 2, 3 }) m.I.Add(k + z); }
+            if (ey > lowest + .25f) for (int s = -1; s <= 1; s += 2) { float i = .03f; m.Quad(At3(-hl + i, (hw - i) * s, lowest - .1f), At3(hl - i, (hw - i) * s, lowest - .1f), At3(hl - i, (hw - i) * s, ey), At3(-hl + i, (hw - i) * s, ey), wallC, wallM, new(0, lowest - floor), new(2 * hl, ey - floor)); m.Quad(At3((hl - i) * s, -hw + i, lowest - .1f), At3((hl - i) * s, hw - i, lowest - .1f), At3((hl - i) * s, hw - i, ey), At3((hl - i) * s, -hw + i, ey), wallC, wallM, new(0, lowest - floor), new(2 * hw, ey - floor)); }
+            if (flat || lean)
+            {
+                float y0 = ey, y1 = ey + (flat ? 0 : rise); var a = At3(-hl - oh, -hw - oh, y0 + .05f); var b1 = At3(hl + oh, -hw - oh, y0 + .05f); var c1 = At3(hl + oh, hw + oh, y1 + .05f); var d1 = At3(-hl - oh, hw + oh, y1 + .05f); Face(a, b1, c1, d1, rc, rm); foreach (var (p, v) in new[] { (a, b1), (b1, c1), (c1, d1), (d1, a) }) m.Quad(p + dn, v + dn, v, p, trim, Mat.Plain);
+                if (lean) { m.Quad(At3(-hl, hw, y0), At3(hl, hw, y0), At3(hl, hw, y1), At3(-hl, hw, y1), wallC, wallM, new(0, y0 - floor), new(2 * hl, y1 - floor)); foreach (int s in new[] { -1, 1 }) m.Tri(At3(hl * s, -hw, y0), At3(hl * s, hw, y0), At3(hl * s, hw, y1), wallC, wallM, new(0, y0 - floor), new(2 * hw, y0 - floor), new(2 * hw, y1 - floor)); }
+                return;
+            }
+            float sl = rise / hw, ry = ey + rise, ly = ey - oh * sl, r0 = q[7] > 0 ? MathF.Min(-hl + hw, 0) : -hl - ga, r1 = q[8] > 0 ? MathF.Max(hl - hw, 0) : hl + ga, l0 = q[7] > 0 ? -hl - oh : -hl - ga, l1 = q[8] > 0 ? hl + oh : hl + ga;
+            foreach (int s in new[] { -1, 1 })
+            {
+                Vector3 a = At3(l0, (hw + oh) * s, ly), b1 = At3(l1, (hw + oh) * s, ly); Face(a, b1, At3(r1, 0, ry), At3(r0, 0, ry), rc, rm); m.Quad(a + dn, b1 + dn, b1, a, trim, Mat.Plain);
+                if (!shed) det.Cylinder(a + dn * .3f + V3(w * s, 0) * .06f, b1 + dn * .3f + V3(w * s, 0) * .06f, .055f, .055f, 5, M.Hex(0x232427), Mat.Plain, false);
+                float le = s < 0 ? l0 : l1, re = s < 0 ? r0 : r1; bool hp = q[s < 0 ? 7 : 8] > 0;
+                if (hp) { var h0 = At3(le, -hw - oh, ly); var h1 = At3(le, hw + oh, ly); Face(h0, h1, At3(re, 0, ry), At3(re, 0, ry), rc, rm); m.Quad(h0 + dn, h1 + dn, h1, h0, trim, Mat.Plain); }
+                else { float hh = ey - floor; m.Tri(At3(hl * s, hw, ey), At3(hl * s, -hw, ey), At3(hl * s, 0, ry), wallC, wallM, new(0, hh), new(2 * hw, hh), new(hw, hh + rise)); foreach (int z in new[] { -1, 1 }) { var v0 = At3(le, (hw + oh) * z, ly); var v1 = At3(le, 0, ry); m.Quad(v0 + dn, v1 + dn, v1, v0, trim, Mat.Plain); } }
+            }
+            if (!shed) det.Cylinder(At3(r0, 0, ry + .01f), At3(r1, 0, ry + .01f), .1f, .1f, 6, M.Hex(tile), Mat.Plain, false);
+            if (q[10] > 0 && !shed && b.k != "garage")
+            { float ch0 = MathF.Max(q[10], .9f); var cc = c + u * q[9]; m.Box(V3(cc, ry + ch0 / 2 - .3f), u, .32f, ch0 / 2 + .3f, .45f, M.Hex(brick), Mat.Brick); m.Box(V3(cc, ry + ch0 + .02f), u, .37f, .05f, .5f, M.Hex(0x8c8578), Mat.Plain); foreach (int z in new[] { -1, 1 }) det.Cylinder(V3(cc + w * .2f * z, ry + ch0), V3(cc + w * .2f * z, ry + ch0 + .35f), .11f, .09f, 8, M.Hex(0xa5583a), Mat.Plain); }
+        }
         for (int t = 0; t < b.r.Length; t++)
         {
-            var q = b.r[t]; var c = new Vector2(q[0], q[1]); var u = new Vector2(MathF.Cos(q[2]), MathF.Sin(q[2])); var w = new Vector2(-u.Y, u.X); float hl = q[3], hw = q[4], oh = shed ? .1f : .28f, ga = shed ? .05f : .16f, rise = MathF.Min(hw * pitch, shed ? 2.4f : church ? 9 : 4.6f), sl = rise / hw; uint rc = M.Hex(shed ? 0x7f8689 : tile); var rm = shed ? Mat.Cladding : Mat.Roof; bool hp = hip && hl > 2;
+            var q = b.r[t]; if (q.Length > 5) { Measured(q); continue; } var c = new Vector2(q[0], q[1]); var u = new Vector2(MathF.Cos(q[2]), MathF.Sin(q[2])); var w = new Vector2(-u.Y, u.X); float hl = q[3], hw = q[4], oh = shed ? .1f : .28f, ga = shed ? .05f : .16f, rise = MathF.Min(hw * pitch, shed ? 2.4f : church ? 9 : 4.6f), sl = rise / hw; uint rc = M.Hex(shed ? 0x7f8689 : tile); var rm = shed ? Mat.Cladding : Mat.Roof; bool hp = hip && hl > 2;
             float ey = eave - oh * sl, ry = eave + rise, slope = MathF.Sqrt((hw + oh) * (hw + oh) + (ry - ey) * (ry - ey)), rl = hp ? MathF.Max(hl - hw, .05f) : hl + ga, el = hp ? hl + oh : hl + ga;
             foreach (int s in new[] { -1, 1 })
             {

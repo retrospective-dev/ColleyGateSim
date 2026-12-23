@@ -1,6 +1,6 @@
 """Turn ./mapraw into the compact game assets in ./assets.  python tools/bake_map.py
 World space: metres, +x east, +z south, origin = ORIGIN."""
-import math, json, gzip, struct, random, pathlib, collections
+import sys, math, json, gzip, struct, random, pathlib, collections
 import multiprocessing as mp
 import numpy as np, shapely, pyarrow.parquet as pq
 from shapely import wkb, affinity
@@ -9,6 +9,8 @@ from shapely.ops import substring
 from shapely.strtree import STRtree
 from PIL import Image, ImageDraw
 from scipy.ndimage import gaussian_filter, map_coordinates, maximum_filter, median_filter
+
+sys.path.insert(0, str(pathlib.Path(__file__).parent)); import roofs
 
 LON0, LAT0 = -2.0845, 52.4592
 KX, KZ = 111320*math.cos(math.radians(LAT0)), 111250.0
@@ -244,6 +246,7 @@ def rect_cover(poly):
         res.append([m.x, m.y, a4, (b-a)/2, (d_-c_)/2])
     return res, ok
 
+PEND = []
 # Public-facing places only (shops, pubs, churches, schools). Names are matched to the map's own place records.
 SIGNS = """Nisa Local|Colley Gate Pharmacy|Chainmakers Fish And Chips Shop|Colley-Vape|Costcutter - The Broadstone|Paint & Barrel|
 The Wicklow Witch|Sam's hair salon|Domestic Appliance Repair Centre|Party Occasions|Vakas Balti|Grill Box - B63|World of Pizza|
@@ -262,6 +265,47 @@ SHORT = {'Costcutter - The Broadstone':'Costcutter','Chainmakers Fish And Chips 
  'Cradley Church of England Primary School':'Cradley CE Primary School','Grill Box - B63':'Grill Box','Randhawa Conveniences Store':'Randhawa Stores',
  'Black Country Caravans and Camping':'Black Country Caravans','Colley-Vape':'Colley Vape'}
 CIVIC = ('Library','Centre','Church','School','Hospital','Club','Methodist')
+
+def load_scan(rects):
+    """The 1 m LIDAR surface, aligned to the building footprints. None if it was not downloaded."""
+    f = pathlib.Path('mapraw/dsm.npz')
+    if not f.exists(): print('NO ROOF SCAN: roofs will be guessed'); return None
+    from rasterio.warp import transform
+    def osgb(x, z):
+        lon, lat = np.atleast_1d(x)/KX+LON0, -np.atleast_1d(z)/KZ+LAT0
+        e, n = transform('EPSG:4326', 'EPSG:27700', lon.ravel(), lat.ravel()); return np.array(e).reshape(lon.shape), np.array(n).reshape(lon.shape)
+    d = np.load(f); s = roofs.Scan(d['h'], float(d['e0']), float(d['n1']), osgb)
+    print('roof scan aligned: contrast %.2f m at shift %.2f, %.2f' % roofs.register(rects, s)); return s
+
+def measure(rec, poly, scan, ground):
+    """Replace guessed eaves, storeys and roof shape with measured ones. Returns False where the scan shows no building (newer than the survey)."""
+    R = []
+    for r in rec['r']:
+        b = roofs.fit(r, scan)
+        if b is None: return False
+        R.append((r[3]*r[4], b))
+    if not R:
+        c = poly.representative_point(); x0, y0, x1, y1 = poly.bounds; X, Z = np.meshgrid(np.arange(x0, x1, 1.5), np.arange(y0, y1, 1.5)); k = shapely.contains_xy(poly.buffer(-.6), X, Z)
+        h = scan(X[k], Z[k]) if k.sum() > 2 else scan([c.x], [c.y])
+        if not np.isfinite(h).all() or np.median(h)-ground < 1.7: return False
+        rec['y'] = R2(np.median(h)); return True
+    main = max(R, key=lambda q: q[0])[1]
+    if main['eave']-ground < 1.5 or main['eave']-ground > 45: return False
+    rec['r'] = []
+    for _, b in R:
+        if b['eave']-ground < 1.2: b.update(eave=max(ground+2.1, min(main['eave'], ground+2.3)), rise=0., hip=(0,0), kind='flat')   # tree or gap in the scan: keep it low and flat
+        c = b['chimney']; q = next(r for (_, o), r in zip(R, rec['r0']) if o is b)
+        rec['r'].append([q[0], q[1], round(b['a'], 4), R2(b['hl']), R2(b['hw']), R2(b['eave']), R2(b['rise']), b['hip'][0], b['hip'][1], R2(c[0]) if c else 0, R2(c[1]) if c else 0])
+    rec['y'] = R2(main['eave']); P = np.array(rec['p']); mid = (P+np.roll(P, -1, 0))/2; tops = []
+    for m in mid:                                                # each wall stops at the eaves of the roof it carries
+        best = (1.2, main['eave'])
+        for r in rec['r']:
+            c, s = math.cos(r[2]), math.sin(r[2]); u, v = (m[0]-r[0])*c+(m[1]-r[1])*s, -(m[0]-r[0])*s+(m[1]-r[1])*c; d = max(abs(u)-r[3], abs(v)-r[4])
+            if -.6 < d < best[0]: best = (d, r[5])
+        tops.append(R2(best[1]))
+    rec['h'] = tops; kinds = collections.Counter(b['kind'] for _, b in R); STAT.update(kinds); ERR.extend(b['err'] for _, b in R)
+    return True
+STAT, ERR = collections.Counter(), []
 
 def build_buildings(raw, edges, places):
     B = []
@@ -364,6 +408,7 @@ def build_buildings(raw, edges, places):
         if not roof or cov < .97:
             tr = shapely.constrained_delaunay_triangles(p); rec['t'] = [R2(v) for g in tr.geoms for q in list(g.exterior.coords)[:3] for v in q]
         if placed: rec['s'] = placed
+        PEND.append((rec, p))
         elif b['name'] and kind in ('civic','shop'): rec['s'] = [[b['name'], front]]
         if any(ps[j].area > 25 for j in near): rec['j'] = 1
         out.append(rec)
@@ -385,6 +430,17 @@ def build_buildings(raw, edges, places):
                 gardens.append(dict(i=len(out)-1, drive=Polygon([a0+no*.4, a1+no*.4, b1, b0]) if D > 3 else None,
                     wall=[pt(a1), pt(base-t*side*W)], t=rnd.choice([0,0,0,1,1,2]),
                     car=[*pt((a0+a1+b0+b1)/4), round(math.atan2(no[0], no[1]), 3)] if D > 5.2 and rnd.random() < .42 else None))
+    scan = load_scan([r for b, p in PEND for r in b['r'][:1] if p.area > 45][::4])
+    if scan:
+        dtm = sampler(15, .55); n = 0
+        for rec, p in PEND:
+            rec['r0'] = rec['r']; g = float(np.median(dtm(*np.array(rec['p']).T)))
+            if measure(rec, p, scan, g):
+                n += 1; storeys = (rec['y']-g-.1)/2.65
+                if rec['k'] in ('house','shop','flats'): rec['f'] = max(1, round(storeys))
+            else: rec['r'] = [r[:5] for r in rec['r0']]
+            del rec['r0']
+        print(f'measured {n}/{len(PEND)} buildings, roofs {dict(STAT)}, median fit error {np.median(ERR):.2f} m; storeys', sorted(collections.Counter(b['f'] for b, _ in PEND if b['k'] == 'house').items()))
     return out, gardens, B, fences
 
 # ---------------------------------------------------------------- ground surfaces
