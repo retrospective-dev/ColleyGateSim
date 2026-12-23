@@ -1,0 +1,15 @@
+layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aUV; layout(location=3) in vec4 aC; layout(location=4) in float aM;
+#ifdef INSTANCED
+layout(location=5) in mat4 iM; layout(location=9) in vec4 iT;
+#endif
+uniform mat4 uVP; uniform float uTime;
+out vec3 vP, vN, vL; out vec2 vUV; out vec4 vC; flat out int vM; flat out vec4 vT;
+void main(){
+  vec4 p = vec4(aP,1); vec3 n = aN; vT = vec4(1,1,1,0); vL = aP;
+#ifdef INSTANCED
+  p = iM*p; n = normalize(mat3(iM)*n); vT = iT;
+#endif
+  vM = int(aM+.5);
+  if (vM==8) p.xz += sin(uTime*1.3+p.x*.35+p.z*.21+vec2(0,1.7))*.045*clamp(aP.y-1.,0.,4.);
+  vP = p.xyz; vN = n; vUV = aUV; vC = aC; gl_Position = uVP*p;
+}

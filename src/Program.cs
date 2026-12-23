@@ -1,0 +1,16 @@
+using System.Globalization;
+using ColleyGate.Game;
+CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+try
+{
+    if (args.Contains("--selftest")) return SelfTest.Run();
+    bool shot = args.Contains("--shot"); int w = 1600, h = 900; int i = Array.IndexOf(args, "--size"); if (i >= 0) { var q = args[i + 1].Split('x'); w = int.Parse(q[0]); h = int.Parse(q[1]); }
+    var app = new App(w, h, shot); if (shot) app.Shot(args, w, h); else app.Run(); return 0;
+}
+catch (Exception e)
+{
+    // a windowed app has no console: leave a readable trace next to the settings file
+    var dir = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ColleyGate"); Directory.CreateDirectory(dir); var f = System.IO.Path.Combine(dir, "crash.log"); File.WriteAllText(f, e.ToString()); Console.Error.WriteLine(e);
+    if (OperatingSystem.IsWindows() && !args.Contains("--shot")) Native.MessageBoxW(0, e.Message + "\n\nColley Gate needs a graphics driver with OpenGL 4.5. Details: " + f, "Colley Gate", 0x10); return 1;
+}
+static class Native { [System.Runtime.InteropServices.DllImport("user32", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] public static extern int MessageBoxW(nint h, string t, string c, uint f); }
