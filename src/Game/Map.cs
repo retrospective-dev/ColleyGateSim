@@ -19,8 +19,11 @@ public sealed class Building
     /// Measured from LIDAR where present: main eaves height and the top of each wall, metres above sea level.
     public float? y { get; set; } public float[]? h { get; set; }
 }
+/// A real shopfront. Anything null is not known and gets made up.
+public sealed class Look { public int? fascia { get; set; } public int? text { get; set; } public string? label { get; set; } public int? front { get; set; } public string? door { get; set; } public bool? shutter { get; set; } public bool? awning { get; set; } public bool? hanging { get; set; } public string? upper { get; set; } public int? upperColour { get; set; } public int? windows { get; set; } }
 public sealed class MapJson
 {
+    public Dictionary<string, Look> look { get; set; } = new();
     public float[][] nodes { get; set; } = []; public Edge[] edges { get; set; } = []; public Building[] buildings { get; set; } = []; public float[][] trees { get; set; } = [];
     public Dictionary<string, float[][]> infra { get; set; } = new(); public float[][] walls { get; set; } = []; public float[][] parked { get; set; } = []; public float[][][] rail { get; set; } = [];
 }

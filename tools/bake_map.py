@@ -247,6 +247,17 @@ def rect_cover(poly):
     return res, ok
 
 PEND = []
+def shop_looks(blds):
+    """Known shopfronts from tools/shops.json, checked against the signs actually on the map."""
+    L = {k: v for k, v in json.loads(pathlib.Path(__file__).with_name('shops.json').read_text('utf-8')).items() if k[0] != '_'}; on = {s[0] for b in blds for s in b.get('s', [])}
+    keys = {'fascia','text','label','front','door','shutter','awning','hanging','upper','upperColour','windows','source'}
+    for k, v in L.items():
+        if k not in on: raise SystemExit(f'shops.json: no shop called {k!r} on the map')
+        if set(v)-keys: raise SystemExit(f'shops.json: {k}: unknown {set(v)-keys}')
+        for c in ('fascia','text','front','upperColour'):
+            if c in v: v[c] = int(v[c], 16)
+    print('real shopfronts', len(L), 'of', len(on)); return L
+
 # Public-facing places only (shops, pubs, churches, schools). Names are matched to the map's own place records.
 SIGNS = """Nisa Local|Colley Gate Pharmacy|Chainmakers Fish And Chips Shop|Colley-Vape|Costcutter - The Broadstone|Paint & Barrel|
 The Wicklow Witch|Sam's hair salon|Domestic Appliance Repair Centre|Party Occasions|Vakas Balti|Grill Box - B63|World of Pizza|
@@ -534,7 +545,7 @@ def main():
     for x in infra:
         if x['g'].geom_type == 'Point' and x['class'] in ('bus_stop','crossing','traffic_signals','post_box','bench','bollard'):
             if abs(x['g'].x) < HX and abs(x['g'].y) < HZ: I[x['class']].append(pt(x['g'].coords[0]))
-    data = dict(nodes=nodes, edges=edges, buildings=blds, trees=trees, infra=I, rail=rail,
+    data = dict(nodes=nodes, edges=edges, buildings=blds, trees=trees, infra=I, rail=rail, look=shop_looks(blds),
         walls=[[*g['wall'][0], *g['wall'][1], g['t']] for g in gardens if g['t'] < 2]+fences, parked=[g['car'] for g in gardens if g['car']])
     with gzip.open(OUT/'map.json.gz','wt',9) as fo: json.dump(data, fo, separators=(',',':'))
 if __name__ == '__main__': main()
