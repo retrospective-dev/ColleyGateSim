@@ -4,7 +4,7 @@ using System.Text.Json;
 using ColleyGate.Engine;
 namespace ColleyGate.Game;
 
-public enum Surf : byte { Grass, Road, Pave, Drive, Yard, Path, Water, Wood, Field }
+public enum Surf : byte { Grass, Road, Pave, Drive, Yard, Path, Water, Wood, Field, Rail }
 
 public sealed class Edge
 {
@@ -20,7 +20,7 @@ public sealed class Building
 public sealed class MapJson
 {
     public float[][] nodes { get; set; } = []; public Edge[] edges { get; set; } = []; public Building[] buildings { get; set; } = []; public float[][] trees { get; set; } = [];
-    public Dictionary<string, float[][]> infra { get; set; } = new(); public float[][] walls { get; set; } = []; public float[][] parked { get; set; } = [];
+    public Dictionary<string, float[][]> infra { get; set; } = new(); public float[][] walls { get; set; } = []; public float[][] parked { get; set; } = []; public float[][][] rail { get; set; } = [];
 }
 public readonly struct Seg(Vector2 a, Vector2 b, float top) { public readonly Vector2 A = a, B = b; public readonly float Top = top; }
 

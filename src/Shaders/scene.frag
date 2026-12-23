@@ -45,7 +45,8 @@ void main(){
       else if(rd.y<0.) rm=mix(vec3(.26,.23,.2),vec3(.33,.3,.27),step(.5,fract(floor(hp.x*2.)*.5+floor(hp.z*2.)*.5))); else { float pn=step(.3,fract(hp.x*.55))*step(fract(hp.x*.55),.62)*step(.25,fract(hp.z*.7)); rm=mix(vec3(.5),vec3(3.2),pn); }
       rm*=.45+.55*exp(hp.z*.2); rm=mix(rm,g*.55,inb); if(d1.y<0.) rm=vec3(.34,.31,.27); a=mix(rm*.10,a,fr); em=rm*vec3(1.,.9,.74)*(1.-fr)*mix(.075,.5,uNight); spec=mix(.95,.15,fr); rough=mix(.03,.4,fr); } }
   else if(vM==8){ float t=ns(vP.xz*1.9+vP.y*2.3), t2=ns(vP.xy*5.+vP.zz*3.); a*=vT.rgb*(.5+.75*t)*(.7+.5*t2); N=normalize(N+.55*(vec3(t2,ns(vP.zy*6.),t)-.5)); ao=.75+.25*N.y; }
-  else if(vM==26){ vec2 g=(vUV+vC.a*3.)*1.9; vec2 id=floor(g), q=fract(g)-.5; float an=6.28*h1(id+vC.a); q=mat2(cos(an),-sin(an),sin(an),cos(an))*q; if(length(q*vec2(1.,1.9))>.43||length(vUV)>1.02) discard; a*=vT.rgb*(.62+.75*h1(id+7.))*(.8+.4*ns(vP.xz*.9)); ao=.45+.55*smoothstep(-.5,.9,N.y); }
+  else if(vM==26){ vec2 g=(vUV+vC.a*3.)*3.1; vec2 id=floor(g), q=fract(g)-.5; float an=6.28*h1(id+vC.a); q=mat2(cos(an),-sin(an),sin(an),cos(an))*q; if(length(q*vec2(1.,1.9))>.43||length(vUV)>1.02) discard; a*=vT.rgb*(.62+.75*h1(id+7.))*(.8+.4*ns(vP.xz*.9)); ao=.45+.55*smoothstep(-.5,.9,N.y); }
+  else if(vM==27){ float k=1.-smoothstep(.015,.09,fw); float g=mix(.5,h1(floor(w*17.+ns(w*9.)*1.5)),k); a=mix(vec3(.15,.13,.115),vec3(.27,.25,.23),g)*(.75+.5*ns(w*.35)); a*=1.-uWet*.3; }
   else if(vM==9){ float k=1.-smoothstep(.02,.12,fu); a*=1.-.28*k*smoothstep(.25,.5,abs(fract(vUV.x/.3)-.5)); a*=.85+.2*ns(vUV*vec2(.6,.12)); rough=.55; spec=.12; ao=mix(.7,1.,smoothstep(0.,2.,vUV.y)); }
   else if(vM==10){ vec2 r=vec2(ns(w*1.6+uTime*.5),ns(w*1.9-uTime*.4))-.5; N=normalize(vec3(r.x*.18,1,r.y*.18)); a=vec3(.035,.045,.03); rough=.05; spec=1.; }
   else if(vM==11){ em=a*uNight*vC.a*7.; a*=.6; }

@@ -1,5 +1,5 @@
 """Download the raw open data for Colley Gate (Overture Maps + AWS terrain tiles) into ./mapraw.
-   pip install pyarrow shapely pillow numpy scipy ; python tools/fetch_map.py"""
+   pip install pyarrow shapely pillow numpy scipy rasterio ; python tools/fetch_map.py"""
 import math, os, io, sys, urllib.request, pathlib, concurrent.futures as cf
 import numpy as np
 from PIL import Image
@@ -31,7 +31,18 @@ def tiles(z, w, s, e, n):
             im[(y-y0)*256:(y-y0+1)*256,(x-x0)*256:(x-x0+1)*256]=a
     np.savez(OUT/f'dem{z}.npz', h=im, x0=x0, y0=y0, z=z); return f'dem{z}: {im.shape} {im.min():.0f}..{im.max():.0f} m'
 
+def canopy():
+    """1 m canopy height (Meta / WRI, CC BY 4.0), cropped to the map."""
+    import rasterio; from rasterio.windows import from_bounds
+    R = 6378137; mx = lambda l: math.radians(l)*R; my = lambda l: math.asinh(math.tan(math.radians(l)))*R; k = 2**9
+    x, y = int((W+E+360)/720*k), int((1-math.asinh(math.tan(math.radians((S+N)/2)))/math.pi)/2*k)
+    q = ''.join(str((x>>i&1)|(y>>i&1)<<1) for i in range(8,-1,-1))
+    with rasterio.Env(AWS_NO_SIGN_REQUEST='YES', GDAL_DISABLE_READDIR_ON_OPEN='EMPTY_DIR'):
+        with rasterio.open(f'https://dataforgood-fb-data.s3.amazonaws.com/forests/v1/alsgedi_global_v6_float/chm/{q}.tif') as d:
+            a = d.read(1, window=from_bounds(mx(W),my(S),mx(E),my(N),d.transform))
+    np.savez(OUT/'canopy.npz', h=a, b=[W,S,E,N]); return f'canopy: {a.shape}, {(a>3).mean():.0%} tree cover'
+
 jobs = [(overture,a) for a in [('transportation','segment'),('buildings','building'),('base','land_use'),('base','land'),('base','water'),('places','place'),('base','infrastructure')]]
-jobs += [(tiles,(14,W-.01,S-.006,E+.01,N+.006)),(tiles,(11,W-.12,S-.07,E+.12,N+.07))]
+jobs += [(tiles,(15,W-.002,S-.002,E+.002,N+.002)),(tiles,(12,W-.12,S-.07,E+.12,N+.07)),(canopy,())]   # z15 here is the Environment Agency 2 m LIDAR ground model
 with cf.ThreadPoolExecutor(4) as p:
     for r in [p.submit(f,*a) for f,a in jobs]: print(r.result(), flush=True)

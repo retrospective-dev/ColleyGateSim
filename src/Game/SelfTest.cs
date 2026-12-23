@@ -10,6 +10,7 @@ public static class SelfTest
     public static int Run()
     {
         var sw = Stopwatch.StartNew(); var s = new Sim(new Font(false)); Console.WriteLine($"loaded in {sw.ElapsedMilliseconds} ms"); var map = s.Map; const float dt = 1 / 60f;
+        Check("surfaces", Enum.GetValues<Surf>().Length == App.MapColours.Length && map.Surface.Max() < App.MapColours.Length, $"{App.MapColours.Length} types");
         Check("start", map.StreetAt(s.Pos, out _) is "Windmill Hill" or "Colley Gate" && map.SurfaceAt(s.Pos) == Surf.Pave, $"{map.StreetAt(s.Pos, out _)}, {map.SurfaceAt(s.Pos)}"); Check("car waiting", s.Usable() != null || s.ParkedNear(s.Pos).Any(v => Vector2.Distance(v.Pos, s.Pos) < 12), "within 12 m");
         // player cannot walk through any building
         var r = new Random(1); int inside = 0; var home = s.Pos; for (int k = 0; k < 40; k++) { s.Pos = home; s.LookYaw = (float)r.NextDouble() * M.Tau; for (int i = 0; i < 240; i++) s.Update(dt, new() { Move = new(0, 1), Run = true }, false); foreach (var b in map.J.buildings) if (Inside(b.p, s.Pos)) inside++; } Check("walls are solid", inside == 0, $"{inside}/40 runs ended inside a building"); s.Pos = home;

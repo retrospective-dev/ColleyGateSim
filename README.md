@@ -26,11 +26,13 @@ OpenTK supplies only the OpenGL/GLFW bindings.
     dotnet run -c Release -- --shot out.png --car --hour 21 --weather 2 --sim 5 --throttle 0.6
 
 ## What is real and what is not
-Roads, street names, building footprints, most building heights, terrain, woods, streams, bus stops, post boxes, crossings and shop names/positions come from open data. Facades, roofs, colours, gardens, fences, parked cars and lamp posts are generated. To add or fix a shop sign, edit `SIGNS`/`SHORT` in `tools/bake_map.py` and bake again.
+Roads, street names, building footprints, most building heights, terrain (4 m grid from the 2 m LIDAR survey), tree positions and heights, woods, streams, the railway, bus stops, post boxes, crossings and shop names/positions come from open data. Facades, roofs, colours, gardens, fences, parked cars and lamp posts are generated. To add or fix a shop sign, edit `SIGNS`/`SHORT` in `tools/bake_map.py` and bake again.
 
 ## Data credits
 - Map data © OpenStreetMap contributors, ODbL, via Overture Maps Foundation (also Microsoft building footprints, ODbL, and Overture places)
 - Terrain Tiles on AWS (Mapzen/Tilezen and their sources)
+- Ground heights: Environment Agency LIDAR 2 m terrain model, © Environment Agency copyright and/or database right, Open Government Licence v3.0 (via Terrain Tiles)
+- Trees and woodland: High Resolution Canopy Height Maps by WRI and Meta, CC BY 4.0
 - Font: Inter, SIL Open Font License
 
 ## Licence

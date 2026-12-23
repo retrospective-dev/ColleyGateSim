@@ -8,14 +8,14 @@ from shapely.geometry import Point, LineString, Polygon, MultiPolygon, box
 from shapely.ops import substring
 from shapely.strtree import STRtree
 from PIL import Image, ImageDraw
-from scipy.ndimage import gaussian_filter, map_coordinates
+from scipy.ndimage import gaussian_filter, map_coordinates, maximum_filter, median_filter
 
 LON0, LAT0 = -2.0845, 52.4592
 KX, KZ = 111320*math.cos(math.radians(LAT0)), 111250.0
 HX, HZ = 1280, 1200          # half extents of the playable map
-TILE, CELL = 80, 10
+TILE, CELL = 80, 4
 OUT = pathlib.Path('assets'); OUT.mkdir(exist_ok=True)
-GRASS, ROAD, PAVE, DRIVE, YARD, PATH, WATER, WOOD, FIELD = range(9)
+GRASS, ROAD, PAVE, DRIVE, YARD, PATH, WATER, WOOD, FIELD, RAIL = range(10)
 
 def areal(g): return MultiPolygon(polys(g)) if g.geom_type != 'Polygon' else g
 def proj(g): return shapely.transform(g, lambda c: np.column_stack([(c[:,0]-LON0)*KX, -(c[:,1]-LAT0)*KZ]))
@@ -31,30 +31,135 @@ R2 = lambda v: round(float(v), 2)
 pt = lambda c: [R2(c[0]), R2(c[1])]
 
 # ---------------------------------------------------------------- terrain
-def bake_dem():
-    def sampler(z, sigma):
-        d = np.load(f'mapraw/dem{z}.npz'); h = gaussian_filter(d['h'], sigma); k = 2**z
-        def f(X, Z):
-            lon, lat = X/KX+LON0, -Z/KZ+LAT0
-            px = ((lon+180)/360*k-d['x0'])*256-.5
-            py = ((1-np.arcsinh(np.tan(np.radians(lat)))/math.pi)/2*k-d['y0'])*256-.5
-            return map_coordinates(h, [py, px], order=1, mode='nearest')
-        return f
-    fine, coarse = sampler(14, 1.6), sampler(11, .8)
-    def grid(f, hx, hz, step):
-        xs, zs = np.arange(-hx, hx+1, step), np.arange(-hz, hz+1, step)
-        X, Z = np.meshgrid(xs, zs); return f(X, Z).astype('<f4')
-    a = grid(fine, HX, HZ, CELL); b = grid(coarse, 7000, 7000, 100)
+def sampler(z, sigma):
+    d = np.load(f'mapraw/dem{z}.npz'); h = gaussian_filter(d['h'].astype('f8'), sigma) if sigma else d['h'].astype('f8'); k = 2**z
+    def f(X, Z):
+        lon, lat = np.asarray(X)/KX+LON0, -np.asarray(Z)/KZ+LAT0
+        px = ((lon+180)/360*k-d['x0'])*256-.5
+        py = ((1-np.arcsinh(np.tan(np.radians(lat)))/math.pi)/2*k-d['y0'])*256-.5
+        return map_coordinates(h, [py, px], order=1, mode='nearest')
+    return f
+
+def along(g, step):
+    n = max(2, int(g.length/step)+1); d = np.linspace(0, g.length, n)
+    return d, np.array([g.interpolate(x).coords[0] for x in d])
+
+def snap_stream(g, dem):
+    """Mapped streams are a few metres out in places: slide each point sideways into the bottom of the surveyed channel."""
+    if g.length < 12: return g
+    d, p = along(g, 5); t = np.gradient(p, axis=0); t /= np.maximum(np.hypot(*t.T), 1e-6)[:,None]; nrm = np.column_stack([-t[:,1], t[:,0]])
+    o = np.arange(-8, 8.1, 1); q = p[:,None]+nrm[:,None]*o[None,:,None]; h = dem(q[...,0], q[...,1])+.012*np.abs(o)
+    off = o[h.argmin(1)]; off = gaussian_filter(off, 1.6, mode='nearest')
+    return LineString(p+nrm*off[:,None])
+
+def bake_dem(edges, streams, ponds, roads):
+    """Heights from the Environment Agency LIDAR, plus the two things a bare-earth survey leaves out: bridge decks and a level water surface."""
+    fine, coarse = sampler(15, .55), sampler(12, .8)
+    xs, zs = np.arange(-HX, HX+1, CELL), np.arange(-HZ, HZ+1, CELL); X, Z = np.meshgrid(xs, zs); a = fine(X, Z)
+    P = shapely.points(X.ravel(), Z.ravel()); T = STRtree(P); flat = a.ravel()
+    raw = flat.copy()
+    for e, d0, d1 in edges:                                  # road bridges: carry the road straight across the gap
+        g = LineString(e['p']); L = g.length; d0, d1 = max(0, d0-9), min(L, d1+9)
+        if d1-d0 < 3: continue
+        A, B = (g.interpolate(x) for x in (d0, d1)); ha, hb = fine([A.x, B.x], [A.y, B.y]); w = e['w']/2+e['v']
+        for i in T.query(substring(g, d0, d1).buffer(w+6), predicate='contains'):
+            t = min(1, max(0, (g.project(P[i])-d0)/(d1-d0))); y = ha+(hb-ha)*t; k = min(1, max(0, (w+6-g.distance(P[i]))/3))
+            if y > flat[i]: flat[i] += (y-flat[i])*k
+    # unlabelled culverts and small bridges: where a road profile has an impossible kink, regrade that stretch only
+    look = lambda x, z: map_coordinates(flat.reshape(a.shape), [(np.asarray(z)+HZ)/CELL, (np.asarray(x)+HX)/CELL], order=1, mode='nearest')
+    for _ in range(2):
+        n = 0
+        for e in roads:
+            g = LineString(e['p'])
+            if e['c'] in ('service','unknown','track') or g.length < 14: continue
+            d, p = along(g, 2); h = look(p[:,0], p[:,1]); k = np.abs(h[4:]-2*h[2:-2]+h[:-4])/4
+            if k.max() < .1: continue
+            hot = np.zeros(len(d)); hot[2:-2][k > .1] = 1; hot = np.minimum(1, gaussian_filter(maximum_filter(hot, 13), 2))*np.clip(np.minimum(d, d[-1]-d)/6, 0, 1)
+            t = gaussian_filter(median_filter(h, 17, mode='nearest'), 5, mode='nearest'); w = e['w']/2+e['v']; n += 1; near = T.query(g.buffer(w+5), predicate='contains')
+            for i in near:
+                q = g.project(P[i]); m = np.interp(q, d, hot)*min(1, max(0, (w+5-g.distance(P[i]))/3))
+                if m > 0: flat[i] += (np.interp(q, d, t)-np.interp(q, d, h))*m
+        print('regraded', n, 'road stretches')
+    culvert = set(T.query([LineString(e['p']).buffer(e['w']/2+e['v']+3) for e in roads if e['c'] not in ('unknown','track')], predicate='contains')[1].tolist())   # water runs under roads, not through them
+    for g in streams:
+        for i in T.query(g.buffer(2.9), predicate='contains'):
+            if int(i) in culvert: continue
+            q = g.interpolate(g.project(P[i])); flat[i] = min(flat[i], float(fine([q.x], [q.y])[0])-.12)
+    for g in ponds:
+        ins = T.query(g, predicate='contains')
+        if len(ins): flat[ins] = np.percentile(flat[ins], 20)-.1
+    a = flat.reshape(a.shape).astype('<f4')
+    fx = np.arange(-7000, 7001, 50); FX, FZ = np.meshgrid(fx, fx); b = coarse(FX, FZ).astype('<f4')
     with gzip.open(OUT/'terrain.bin.gz', 'wb') as fo:
-        for g, hx, hz, st in ((a,HX,HZ,CELL),(b,7000,7000,100)):
+        for g, hx, hz, st in ((a,HX,HZ,CELL),(b,7000,7000,50)):
             fo.write(struct.pack('<5i', g.shape[1], g.shape[0], hx, hz, st)); fo.write(g.tobytes())
-    print('terrain', a.shape, a.min(), a.max())
+    # how faithful is the grid the game walks on?
+    rs = np.random.default_rng(1); u, v = rs.uniform(-HX, HX, 60000), rs.uniform(-HZ, HZ, 60000); ref = sampler(15, 0)(u, v)
+    e = map_coordinates(raw.reshape(a.shape), [(v+HZ)/CELL, (u+HX)/CELL], order=1)-ref
+    print(f'terrain {a.shape} {a.min():.1f}..{a.max():.1f} m, error against the survey: rms {e.std():.2f} m, 95% within {np.percentile(abs(e),95):.2f} m; changed cells {(abs(flat-raw)>.3).sum()}')
+
+def build_rail(seg):
+    """Track centre lines at surveyed height, level across bridges; tunnels are left out."""
+    dem = sampler(15, .8); out = []; bed = []; bx = box(-HX+3, -HZ+3, HX-3, HZ-3)
+    for s in seg:
+        if s['subtype'] != 'rail' or s['g'].geom_type != 'LineString': continue
+        g = s['g']; L = g.length; fl = [(f['values'], f['between'] or [0,1]) for f in s['rail_flags'] or []]
+        tun = [b for v, b in fl if 'is_tunnel' in v]; br = [b for v, b in fl if 'is_bridge' in v]
+        d, p = along(g, 5); f = d/L; keep = shapely.contains_xy(bx, p[:,0], p[:,1])
+        for a, b in tun: keep &= ~((f >= a) & (f <= b))
+        h = dem(p[:,0], p[:,1]); onb = np.zeros(len(d), bool)
+        for a, b in br:
+            m = (d >= a*L-6) & (d <= b*L+6); onb |= m; i = np.flatnonzero(m)
+            if len(i) and i[0] > 0 and i[-1] < len(d)-1: h[i] = np.interp(d[i], [d[i[0]-1], d[i[-1]+1]], [h[i[0]-1], h[i[-1]+1]])
+        h = gaussian_filter(h, 3)                             # track is graded: no bumps
+        i = 0
+        while i < len(d):
+            if not keep[i]: i += 1; continue
+            j = i
+            while j+1 < len(d) and keep[j+1]: j += 1
+            if j-i > 2:
+                out.append([[R2(p[k,0]), R2(p[k,1]), R2(h[k]), int(onb[k])] for k in range(i, j+1)])
+                k = i
+                while k < j:
+                    if onb[k]: k += 1; continue
+                    m = k
+                    while m < j and not onb[m+1]: m += 1
+                    if m > k: bed.append(LineString(p[k:m+1]).buffer(2.3, cap_style='flat'))
+                    k = m+1
+            i = j+1
+    print('rail', len(out), 'tracks', round(sum(len(t) for t in out)*5), 'm'); return out, bed
+
+def build_canopy():
+    """Real tree positions and heights from the 1 m canopy model, tallest first, spaced by crown size; and the wooded ground beneath."""
+    d = np.load('mapraw/canopy.npz'); W, S, E, N = d['b']; raw = d['h'].astype('f4'); H, WW = raw.shape
+    c = gaussian_filter(raw, 1.0); mpp = (E-W)*KX/WW; my = math.asinh(math.tan(math.radians(N))); sy = math.asinh(math.tan(math.radians(S)))
+    def world(r, q):
+        lat = np.degrees(np.arctan(np.sinh(my-(r+.5)/H*(my-sy)))); return (W+(q+.5)/WW*(E-W)-LON0)*KX, -(lat-LAT0)*KZ
+    rs = np.random.default_rng(3); peak = (c == maximum_filter(c, 5)) & (c > 2.6); r1, q1 = np.nonzero(peak); r2, q2 = np.nonzero(c > 3.2); m = rs.random(len(r2)) < .12; r2, q2 = r2[m], q2[m]
+    o1, o2 = np.argsort(-c[r1,q1]), rs.permutation(len(r2)); R, Q = np.r_[r1[o1], r2[o2]], np.r_[q1[o1], q2[o2]]
+    taken = np.zeros(c.shape, bool); T = []
+    for r, q in zip(R, Q):
+        if taken[r, q]: continue
+        h = float(c[r, q]); k = max(2, int((1.9+.29*h)/mpp)); T.append((r, q, max(h, float(raw[max(0,r-2):r+3, max(0,q-2):q+3].max())*.95)))
+        a, b = max(0, r-k), max(0, q-k); yy, xx = np.ogrid[a-r:min(H, r+k+1)-r, b-q:min(WW, q+k+1)-q]; taken[a:r+k+1, b:q+k+1] |= yy*yy+xx*xx <= k*k
+    T = np.array(T); x, z = world(T[:,0], T[:,1])
+    # woodland floor: broad areas under closed canopy
+    f = gaussian_filter((c > 4).astype('f4'), 5/mpp)[::3, ::3] > .55; import rasterio.features as rf
+    wood = []
+    for g, v in rf.shapes(f.astype('u1'), mask=f):
+        rings = []
+        for ring in g['coordinates']:
+            a = np.array(ring); X, Z = world(a[:,1]*3-.5, a[:,0]*3-.5); rings.append(np.column_stack([X, Z]))
+        p = Polygon(rings[0], rings[1:]).buffer(0)
+        if p.area > 250: wood += polys(p.buffer(2).buffer(-2).simplify(1.2))
+    print('canopy', len(T), 'trees, tallest', T[:,2].max().round(1), 'm; woodland', round(sum(w.area for w in wood)/1e4), 'ha'); return x, z, T[:,2], wood
 
 # ---------------------------------------------------------------- roads
 WIDTH = dict(trunk=7.4, primary=7.4, secondary=7.0, tertiary=6.6, unclassified=6.2, residential=5.6,
              living_street=5, service=3.8, unknown=3.6, track=3)
 PAVEMENT = dict(trunk=2.4, primary=2.2, secondary=2.1, tertiary=2, unclassified=1.8, residential=1.8, living_street=1.5)
 
+BRIDGES = []
 def build_roads(seg):
     use = collections.Counter(); roads = []; foot = []
     for s in seg:
@@ -87,6 +192,10 @@ def build_roads(seg):
             c = list(line.coords)
             if ow == -1: c = c[::-1]
             A, B = (a, b) if ow != -1 else (b, a)
+            for f in s['road_flags'] or []:
+                if 'is_bridge' in f['values']:
+                    lo, hi = f['between'] or [0,1]; lo, hi = max(lo, a['at']), min(hi, b['at'])
+                    if hi > lo: BRIDGES.append((len(edges), (lo-a['at'])*L if ow != -1 else (b['at']-hi)*L, (hi-a['at'])*L if ow != -1 else (b['at']-lo)*L))
             edges.append(dict(a=node(A['connector_id'], c[0]), b=node(B['connector_id'], c[-1]), p=[pt(q) for q in c],
                 w=w, c=s['class'], n=s['name'] or '', o=int(ow != 0), s=mph, v=PAVEMENT.get(s['class'], 0),
                 k=s['subclass'] or ''))
@@ -328,7 +437,6 @@ def bake_tile(t):
 TREES = []
 
 def main():
-    bake_dem()
     seg, land, lu, water, places, infra = (rows(n) for n in ('segment','land','land_use','water','place','infrastructure'))
     nodes, edges, foot = build_roads(seg)
     blds, gardens, B, fences = build_buildings(rows('building'), edges, places)
@@ -338,15 +446,19 @@ def main():
     pave = [L(e).buffer(e['w']/2+e['v'], quad_segs=6, cap_style='flat') for e in edges if e['v']]
     kinds = lambda src, ks: [p for x in src for p in polys(x['g']) if (x['class'] in ks or x['subtype'] in ks)]
     paths = [f['g'].buffer(.9) for f in foot]
-    streams = [w['g'].buffer({'river':3.5,'canal':5}.get(w['class'],1)) for w in water if 'Line' in w['g'].geom_type] + kinds(water, ('pond','reservoir','water','river','canal'))
-    streams = [s for s in streams if s.area < 4e5]
+    dem = sampler(15, .4); inb = box(-HX,-HZ,HX,HZ)
+    lines = [(w['class'], snap_stream(p, dem)) for w in water if 'Line' in w['g'].geom_type for p in getattr(w['g'].intersection(inb.buffer(40)), 'geoms', [w['g'].intersection(inb.buffer(40))]) if p.geom_type == 'LineString']
+    ponds = [p for p in kinds(water, ('pond','reservoir','water','river','canal')) if p.area < 4e5]
+    bake_dem([(edges[i], a, b) for i, a, b in BRIDGES], [g for _, g in lines], ponds, edges)
+    streams = [g.buffer({'river':2.6,'canal':5}.get(c, .9)) for c, g in lines]+ponds
+    tx, tz, th, canopy = build_canopy(); rail, bed = build_rail(seg)
     drives = [g['drive'] for g in gardens if g['drive'] is not None and g['drive'].is_valid]
     parking = [p for x in infra if x['class']=='parking' for p in polys(x['g'])]
     yard = kinds(lu, ('industrial','retail','pedestrian','hospital','construction'))+parking
     yard += [b['poly'].buffer(5) for b, r in zip(B, blds) if r['k'] == 'shop']
-    woods = kinds(land, ('wood','forest'))+kinds(lu, ('nature_reserve',))
+    woods = canopy
     fields = kinds(lu, ('pitch','park','playground','recreation_ground','meadow','farmland','grass','cemetery','grave_yard','allotments','school'))
-    stack = [(ROAD,road),(PAVE,pave),(DRIVE,drives),(PATH,paths),(WATER,streams),(YARD,yard),(WOOD,woods),(FIELD,fields),(GRASS,None)]
+    stack = [(ROAD,road),(PAVE,pave),(DRIVE,drives),(RAIL,bed),(PATH,paths),(WATER,streams),(YARD,yard),(WOOD,woods),(FIELD,fields),(GRASS,None)]
     global TREES; TREES = [STRtree(g) if g else None for _, g in stack]
     nx, nz = 2*HX//TILE, 2*HZ//TILE
     ras = np.zeros((nz*TILE*2, nx*TILE*2), 'u1')
@@ -355,35 +467,19 @@ def main():
         for ix, iz, blob, r in pool.imap_unordered(bake_tile, [(x,z) for x in range(nx) for z in range(nz)], 8):
             fo.write(blob); ras[iz*TILE*2:(iz+1)*TILE*2, ix*TILE*2:(ix+1)*TILE*2] = r
     with gzip.open(OUT/'surface.bin.gz','wb',6) as fo: fo.write(struct.pack('<2i', ras.shape[1], ras.shape[0])+ras.tobytes())
-    print('surfaces', np.bincount(ras.ravel(), minlength=9)//4)
-    # trees
+    print('surfaces', np.bincount(ras.ravel(), minlength=10)//4)
+    # trees: every one stands where the canopy survey has one
     rng = random.Random(5); bt = STRtree([b['poly'] for b in B]); trees = []
-    def free(x, z, r):
-        if abs(x) > HX-3 or abs(z) > HZ-3: return False
-        if ras[int((z+HZ)*2), int((x+HX)*2)] not in (GRASS, WOOD, FIELD): return False
-        return len(bt.query(Point(x, z), predicate='dwithin', distance=r)) == 0
-    for w in woods:
-        w = w.intersection(box(-HX,-HZ,HX,HZ)); a, b, c, d = w.bounds if not w.is_empty else (0,0,0,0)
-        for _ in range(int(min(w.envelope.area/38, 9000))):
-            x, z = rng.uniform(a,c), rng.uniform(b,d)
-            if shapely.contains_xy(w, x, z) and free(x, z, 3): trees.append([R2(x), R2(z), R2(rng.uniform(.8,1.6)), rng.randrange(4)])
-    for x in land:
-        if x['class']=='tree': trees.append([*pt(x['g'].coords[0]), 1.2, 0])
-    for b in blds:
-        if b['k']=='house' and b['d']>=0 and rng.random() < .42:
-            p = np.array(b['p']); i = b['d']; a, c = p[i], p[(i+1)%len(p)]; m = p.mean(0); n = m-(a+c)/2; n /= max(np.hypot(*n),.1)
-            q = m+n*rng.uniform(9,20)+np.array([-n[1],n[0]])*rng.uniform(-4,4)
-            if free(q[0], q[1], 2.2): trees.append([R2(q[0]), R2(q[1]), R2(rng.uniform(.4,.95)), rng.randrange(6)])
-    for f in fields:
-        for _ in range(int(min(f.length/22, 80))):
-            p = f.exterior.interpolate(rng.random()*f.length)
-            if free(p.x, p.y, 3): trees.append([R2(p.x), R2(p.y), R2(rng.uniform(.7,1.3)), rng.randrange(6)])
+    for x, z, h in zip(tx, tz, th):
+        if abs(x) > HX-3 or abs(z) > HZ-3 or ras[int((z+HZ)*2), int((x+HX)*2)] in (ROAD, WATER, RAIL, PATH): continue
+        if len(bt.query(Point(x, z), predicate='dwithin', distance=1.3)): continue
+        trees.append([R2(x), R2(z), R2(min(3.2, max(.33, h/7.6))), 5 if h > 6 and rng.random() < .07 else rng.randrange(5)])
     print('trees', len(trees))
     I = collections.defaultdict(list)
     for x in infra:
         if x['g'].geom_type == 'Point' and x['class'] in ('bus_stop','crossing','traffic_signals','post_box','bench','bollard'):
             if abs(x['g'].x) < HX and abs(x['g'].y) < HZ: I[x['class']].append(pt(x['g'].coords[0]))
-    data = dict(nodes=nodes, edges=edges, buildings=blds, trees=trees, infra=I,
+    data = dict(nodes=nodes, edges=edges, buildings=blds, trees=trees, infra=I, rail=rail,
         walls=[[*g['wall'][0], *g['wall'][1], g['t']] for g in gardens if g['t'] < 2]+fences, parked=[g['car'] for g in gardens if g['car']])
     with gzip.open(OUT/'map.json.gz','wt',9) as fo: json.dump(data, fo, separators=(',',':'))
 if __name__ == '__main__': main()

@@ -14,13 +14,13 @@ public sealed class World
     {
         map = m; font = f; nx = (int)(m.HX * 2) / Tile; nz = (int)(m.HZ * 2) / Tile; chunks = new Chunk[nx * nz]; for (int i = 0; i < chunks.Length; i++) chunks[i] = new();
         Ground(); FindSignals(); foreach (var b in m.J.buildings) Build(b);
-        Roads(); Furniture(); for (int i = 0; i < m.J.trees.Length; i++) At(Map.V(m.J.trees[i])).Trees.Add(i);
+        Roads(); Rails(); Furniture(); for (int i = 0; i < m.J.trees.Length; i++) At(Map.V(m.J.trees[i])).Trees.Add(i);
     }
     Chunk At(Vector2 p) => chunks[Math.Clamp((int)((p.X + map.HX) / Tile), 0, nx - 1) * nz + Math.Clamp((int)((p.Y + map.HZ) / Tile), 0, nz - 1)];
     static Vector3 V3(Vector2 p, float y) => new(p.X, y, p.Y);
 
     // ------------------------------------------------------------ ground
-    static readonly Mat[] SurfMat = [Mat.Grass, Mat.Asphalt, Mat.Paving, Mat.Blocks, Mat.Yard, Mat.Yard, Mat.Water, Mat.Woodland, Mat.Field];
+    static readonly Mat[] SurfMat = [Mat.Grass, Mat.Asphalt, Mat.Paving, Mat.Blocks, Mat.Yard, Mat.Yard, Mat.Water, Mat.Woodland, Mat.Field, Mat.Ballast];
     void Ground()
     {
         var b = Assets.Bytes("ground.bin.gz"); int o = 0; int I() { int v = BitConverter.ToInt32(b, o); o += 4; return v; } I(); I();
@@ -29,7 +29,7 @@ public sealed class World
             int ix = I(), iz = I(), nt = I(), nk = I(); var g = chunks[ix * nz + iz].Ground;
             for (int t = 0; t < nt; t++)
             {
-                int typ = I(), nv = I(), ni = I(); uint k = (uint)g.V.Count; var mat = SurfMat[typ]; float up = typ == 1 ? 0 : Map.Kerb;
+                int typ = I(), nv = I(), ni = I(); uint k = (uint)g.V.Count; var mat = SurfMat[typ]; float up = typ is 1 or 6 ? 0 : Map.Kerb;
                 for (int i = 0; i < nv; i++) { var p = new Vector2(I() / 100f, I() / 100f); var gr = map.Gradient(p); g.V.Add(new(map.On(p, up), Vector3.Normalize(new(-gr.X, 1, -gr.Y)), p, ~0u, mat)); }
                 for (int i = 0; i < ni; i++, o += 2) g.I.Add(k + BitConverter.ToUInt16(b, o));
             }
@@ -38,6 +38,31 @@ public sealed class World
                 Vector2 p = new(BitConverter.ToSingle(b, o), BitConverter.ToSingle(b, o + 4)), q = new(BitConverter.ToSingle(b, o + 8), BitConverter.ToSingle(b, o + 12)); uint kc = M.Rgba(.5f, .5f, .48f, 0);
                 g.Quad(map.On(p), map.On(q), map.On(q, Map.Kerb), map.On(p, Map.Kerb), kc, Mat.Paving); var n = -M.RightOf(M.Norm(q - p)) * -.14f; // kerb stone top, laid back over the pavement
                 g.Quad(map.On(p, Map.Kerb + .006f), map.On(q, Map.Kerb + .006f), map.On(q + n, Map.Kerb + .006f), map.On(p + n, Map.Kerb + .006f), kc, Mat.Paving);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------ railway
+    void Rails()
+    {
+        uint stone = M.Rgba(1, 1, 1), steel = M.Hex(0x7d7068), conc = M.Hex(0x8f8b82), girder = M.Hex(0x3c4a44);
+        foreach (var t in map.J.rail)
+        {
+            var P = t.Select(q => new Vector3(q[0], q[2] + .12f, q[1])).ToArray(); Vector3 Side(int i) { var d = P[Math.Min(i + 1, P.Length - 1)] - P[Math.Max(i - 1, 0)]; return Vector3.Normalize(new(-d.Z, 0, d.X)); }
+            float carry = 0;
+            for (int i = 0; i + 1 < P.Length; i++)
+            {
+                Vector3 a = P[i], b = P[i + 1], sa = Side(i), sb = Side(i + 1), u = Vector3.UnitY; var ch = At(new(a.X, a.Z)); var m = ch.Solid; bool deck = t[i][3] > 0 || t[i + 1][3] > 0; Vector2 a2 = new(a.X, a.Z), b2 = new(b.X, b.Z), dir = M.Norm(b2 - a2); float len = Vector3.Distance(a, b); var mid = (a + b) / 2;
+                if (map.SurfaceAt((a2 + b2) / 2) == Surf.Road && !deck) { carry = 0; continue; } // under a road bridge
+                m.Quad(a - sa * 1.55f, a + sa * 1.55f, b + sb * 1.55f, b - sb * 1.55f, stone, Mat.Ballast);
+                foreach (int s in new[] { -1, 1 })
+                {
+                    if (deck) { m.Quad(a + sa * 2.2f * s - u * .9f, b + sb * 2.2f * s - u * .9f, b + sb * 2.2f * s + u * 1.0f, a + sa * 2.2f * s + u * 1.0f, girder, Mat.Plain); m.Quad(a + sa * 1.55f * s, a + sa * 2.2f * s, b + sb * 2.2f * s, b + sb * 1.55f * s, stone, Mat.Ballast); }
+                    else m.Quad(a + sa * 1.55f * s, a + sa * 2.7f * s - u * .6f, b + sb * 2.7f * s - u * .6f, b + sb * 1.55f * s, stone, Mat.Ballast);
+                    Vector3 r0 = a + sa * .75f * s + u * .1f, r1 = b + sb * .75f * s + u * .1f, w0 = sa * .035f, w1 = sb * .035f, h = u * .14f; m.Quad(r0 - w0 + h, r0 + w0 + h, r1 + w1 + h, r1 - w1 + h, M.Hex(0xb9b4ae), Mat.Plain); foreach (int z in new[] { -1, 1 }) m.Quad(r0 + w0 * z, r1 + w1 * z, r1 + w1 * z + h, r0 + w0 * z + h, steel, Mat.Plain);
+                }
+                if (deck) m.Quad(a - sa * 2.2f - u * .9f, a + sa * 2.2f - u * .9f, b + sb * 2.2f - u * .9f, b - sb * 2.2f - u * .9f, girder, Mat.Plain);
+                for (; carry < len; carry += .7f) ch.Detail.Box(Vector3.Lerp(a, b, carry / len) + u * .04f, M.RightOf(dir), 1.28f, .07f, .125f, conc, Mat.Plain); carry -= len;
             }
         }
     }
