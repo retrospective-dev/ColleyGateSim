@@ -62,7 +62,7 @@ public sealed partial class App
     void Begin()
     {
         paused = title = false; titleCar = null; pages.Clear(); if (skyKept) { (sim.Sky.Hour, sim.Weather, sim.Sky.Cloud, sim.Sky.Rain, sim.Sky.Wet) = realSky; sim.Sky.Update(); skyKept = false; sim.Traffic.Cars.Clear(); sim.People.All.Clear(); if (sim.Online == null) sim.Fill(); }
-        if (straight && sim.Playing && sim.Story == 0) { sim.Say($"{sim.Giver.Name} has a job for you. Follow the pink dot"); if (!offscreen && sim.Modules.Saved.GetValueOrDefault("Scenes.Open") == 0) { sim.Modules.Saved["Scenes.Open"] = 1; sim.Add_On<Looks>().Mirror(Looks.Kind.All, () => sim.Add_On<Scenes>().Play("open")); } }
+        if (sim.Playing && sim.Story == 0 && !set.Begun && sim.Modules.Saved.GetValueOrDefault("Scenes.Open") == 0) { sim.Say($"{sim.Giver.Name} has a job for you. Follow the pink dot"); if (!offscreen) { sim.Modules.Saved["Scenes.Open"] = 1; sim.Add_On<Looks>().Mirror(Looks.Kind.All, () => sim.Add_On<Scenes>().Play("open")); } }
     }
     void TitleTick(float dt)
     {

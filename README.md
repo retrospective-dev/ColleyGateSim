@@ -37,7 +37,7 @@ Any Xbox-style controller works through XInput on Windows, menus included. Plug 
 | Right stick | Look | Look |
 | RT / LT | Hit or fire / aim or block | Accelerate / brake and reverse |
 | A | Jump, or dodge while blocking | Drift |
-| B | | Boost |
+| B | Close a list | Boost |
 | X | Doors, cars, people, boards | Get out, start a race |
 | Y | Change view | Change view |
 | LB / RB | Previous / next weapon | Horn / drift |
