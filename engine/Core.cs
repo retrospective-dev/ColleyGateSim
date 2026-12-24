@@ -3,7 +3,7 @@ using System.Numerics;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using OpenTK.Graphics.OpenGL4;
-namespace Phyrexian;
+namespace Bostin;
 
 /// Helpers for the embedded, gzipped assets.
 public static class Assets

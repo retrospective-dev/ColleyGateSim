@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Numerics;
-using Phyrexian;
+using Bostin;
 namespace ColleyGate.Game;
 
 /// Goes inside every building in the map. Run by --selftest.

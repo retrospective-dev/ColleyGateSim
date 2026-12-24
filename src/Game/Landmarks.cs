@@ -1,5 +1,5 @@
 using System.Numerics;
-using Phyrexian;
+using Bostin;
 namespace ColleyGate.Game;
 
 /// Buildings modelled by hand from photographs. Sources are in the README.
@@ -7,9 +7,9 @@ public sealed partial class World
 {
     bool Landmark(Building b)
     {
-        if (b.Signs.Any(s => s.name == "The Little Chop House")) { ChopHouse(b); return true; }
-        if (b.Signs.Any(s => s.name == "Round Of Beef") && b.p.Length == 6) { RoundOfBeef(b); return true; }
-        if (b.Signs.Any(s => s.name == "Golden Cup") && b.p.Length == 4) { GoldenCup(b); return true; }
+        if (b.Signs.Any(s => s.name == "The Merry Puddler")) { MerryPuddler(b); return true; }
+        if (b.Signs.Any(s => s.name == "Side Of Bacon") && b.p.Length == 6) { SideOfBacon(b); return true; }
+        if (b.Signs.Any(s => s.name == "Jade Teapot") && b.p.Length == 4) { JadeTeapot(b); return true; }
         return false;
     }
 
@@ -34,7 +34,7 @@ public sealed partial class World
         public void Window(bool side, float face, float x0, float x1, float y0, float y1, uint frame, float seed)
         { Panel(side, face, x0, x1, y0, y1, .03f, frame & 0xffffff | (uint)(seed * 255) << 24, Mat.Window); Panel(side, face, x0 - .06f, x1 + .06f, y0 - .09f, y0, .07f, 0xffe8e8e8); }
         public void Text(bool side, float face, float x, float y, string s, float size, float maxW, uint c) => font.World(D, s, side ? At(face, x, y) : At(x, face, y), side ? V(-Out) : V(U), MathF.Min(size, size * maxW / font.Width(s, size)), c);
-        public void Chimney(float s, float t, float y0, float y1, float hs, float ht, uint c, uint cap) { Box(s - hs, s + hs, t - ht, t + ht, y0, y1 - .45f, c, Mat.Render, false); Box(s - hs - .05f, s + hs + .05f, t - ht - .05f, t + ht + .05f, y1 - .45f, y1, cap, Mat.Brick, false); D.Cylinder(At(s, t, y1), At(s, t, y1 + .3f), .11f, .09f, 8, Phyrexian.M.Hex(0x3a3634), Mat.Plain); }
+        public void Chimney(float s, float t, float y0, float y1, float hs, float ht, uint c, uint cap) { Box(s - hs, s + hs, t - ht, t + ht, y0, y1 - .45f, c, Mat.Render, false); Box(s - hs - .05f, s + hs + .05f, t - ht - .05f, t + ht + .05f, y1 - .45f, y1, cap, Mat.Brick, false); D.Cylinder(At(s, t, y1), At(s, t, y1 + .3f), .11f, .09f, 8, Bostin.M.Hex(0x3a3634), Mat.Plain); }
         /// Splayed bay window standing on the pavement.
         public void Bay(float s0, float s1, float y0, float sill, float head, uint skirt, uint frame, float seed, Mat mat = Mat.Render)
         {
@@ -44,8 +44,8 @@ public sealed partial class World
         }
     }
 
-    /// The Little Chop House and the white terrace joined to it, Windmill Hill. From Geograph 6140144, with 1537822 for the parts it hides.
-    void ChopHouse(Building b)
+    /// The pub (the Merry Puddler) and the white terrace joined to it, Windmill Hill. From Geograph 6140144, with 1537822 for the parts it hides.
+    void MerryPuddler(Building b)
     {
         Vector2 a = Map.V(b.p[0]), c = Map.V(b.p[1]); float L = Vector2.Distance(a, c); var ch = At((a + c) / 2); var q = new Site(ch.Solid, ch.Detail, font, a, (c - a) / L);
         float Gnd(float s, float t) { var p = q.Pt(s, t); return map.Terrain(p.X, p.Y); }
@@ -64,15 +64,15 @@ public sealed partial class World
         q.Chimney(L - .42f, tr, back, ridge + 2.0f, .45f, .62f, white, brick); q.Chimney(sp + .3f, tr + .3f, back, ridge + 1.3f, .42f, .55f, white, brick);
         // street front: name boards, sashes, lean-to canopy over two bays, corner door
         float mid = (sp + L) / 2; void Board(bool side, float face, float x0, float x1, float y0, float y1) { q.Panel(side, face, x0 - .06f, x1 + .06f, y0 - .06f, y1 + .06f, .04f, M.Hex(0x8d877f)); q.Panel(side, face, x0, x1, y0, y1, .055f, board); }
-        Board(false, 0, sp + .3f, mid - .25f, top - 1.42f, top - .5f); Board(false, 0, mid + .15f, L - .3f, top - 1.42f, top - .5f); q.Text(false, -.07f, (sp + mid) / 2, top - .96f, "THE LITTLE", .6f, 3.6f, gold); q.Text(false, -.07f, (mid + L) / 2 - .07f, top - .96f, "CHOP HOUSE", .6f, 3.7f, gold);
+        Board(false, 0, sp + .3f, mid - .25f, top - 1.42f, top - .5f); Board(false, 0, mid + .15f, L - .3f, top - 1.42f, top - .5f); q.Text(false, -.07f, (sp + mid) / 2, top - .96f, "THE MERRY", .6f, 3.6f, gold); q.Text(false, -.07f, (mid + L) / 2 - .07f, top - .96f, "PUDDLER", .6f, 3.7f, gold);
         foreach (float s in new[] { sp + 2.2f, L - 3.2f }) q.Window(false, 0, s - .62f, s + .62f, band + .45f, band + 2.0f, frame, .25f);
         q.Slope(q.At(sp - .1f, -1.0f, band - .32f), q.At(L + .05f, -1.0f, band - .32f), q.At(L + .05f, 0, band + .08f), q.At(sp - .1f, 0, band + .08f), slate); q.Box(sp - .1f, L + .05f, -1.02f, -.94f, band - .5f, band - .3f, slate); foreach (float s in new[] { sp + .1f, L - .1f }) q.D.Cylinder(q.At(s, -.9f, band - .45f), q.At(s, -.02f, band - 1.3f), .045f, .045f, 5, slate, Mat.Plain);
         q.Bay(sp + 1.0f, sp + 3.3f, low, g + .55f, band - .42f, brown, frame, .62f); q.Bay(sp + 4.5f, sp + 7.0f, low, g + .55f, band - .42f, brown, frame, .66f); q.Panel(false, 0, sp + 3.55f, sp + 4.2f, g + .8f, g + 2.0f, .04f, cream); for (int i = 0; i < 6; i++) q.Panel(false, 0, sp + 3.65f, sp + 4.1f, g + .95f + i * .17f, g + 1.0f + i * .17f, .05f, board);
         q.Panel(false, 0, L - 1.65f, L - .65f, g, g + 2.15f, .04f, M.Hex(0x2a2627, 1), Mat.Door); q.D.Cylinder(q.At(L - .25f, -.08f, low), q.At(L - .25f, -.08f, top - .7f), .05f, .05f, 6, white, Mat.Plain); q.Box(L - .4f, L - .1f, -.2f, 0, top - .95f, top - .65f, M.Hex(0x2a2627));
         // hanging sign on its bracket
-        q.Box(sp + .12f, sp + .18f, -1.55f, 0, band + 2.42f, band + 2.48f, slate); q.D.Cylinder(q.At(sp + .15f, -.02f, band + 2.0f), q.At(sp + .15f, -1.0f, band + 2.42f), .02f, .02f, 5, slate, Mat.Plain); q.Box(sp + .11f, sp + .19f, -1.5f, -.45f, band + .95f, band + 2.3f, board); foreach (int z in new[] { -1, 1 }) { float s = sp + .15f + z * .055f; var r = z > 0 ? -q.Out : q.Out; var rt = new Vector3(r.X, 0, r.Y); font.World(q.D, "THE LITTLE", q.At(s, -.975f, band + 1.32f), rt, .13f, gold); font.World(q.D, "CHOP HOUSE", q.At(s, -.975f, band + 1.14f), rt, .15f, gold); }
+        q.Box(sp + .12f, sp + .18f, -1.55f, 0, band + 2.42f, band + 2.48f, slate); q.D.Cylinder(q.At(sp + .15f, -.02f, band + 2.0f), q.At(sp + .15f, -1.0f, band + 2.42f), .02f, .02f, 5, slate, Mat.Plain); q.Box(sp + .11f, sp + .19f, -1.5f, -.45f, band + .95f, band + 2.3f, board); foreach (int z in new[] { -1, 1 }) { float s = sp + .15f + z * .055f; var r = z > 0 ? -q.Out : q.Out; var rt = new Vector3(r.X, 0, r.Y); font.World(q.D, "THE MERRY", q.At(s, -.975f, band + 1.32f), rt, .13f, gold); font.World(q.D, "PUDDLER", q.At(s, -.975f, band + 1.14f), rt, .15f, gold); }
         // gable end towards the car park
-        Board(true, L, tr - 1.75f, tr + 1.75f, band + 2.45f, band + 3.6f); q.Text(true, L + .07f, tr, band + 3.33f, "THE LITTLE", .34f, 2.4f, gold); q.Text(true, L + .07f, tr, band + 2.84f, "CHOP HOUSE", .56f, 3.2f, gold);
+        Board(true, L, tr - 1.75f, tr + 1.75f, band + 2.45f, band + 3.6f); q.Text(true, L + .07f, tr, band + 3.33f, "THE MERRY", .34f, 2.4f, gold); q.Text(true, L + .07f, tr, band + 2.84f, "PUDDLER", .56f, 3.2f, gold);
         Board(true, L, 1.3f, 5.3f, band + .5f, band + 2.2f); q.Text(true, L + .07f, 3.3f, band + .82f, "ALE HOUSE", .38f, 3.0f, frame); Hop(q, L + .07f, 3.3f, band + 1.62f, gold);
         q.Window(true, L, 6.3f, 7.9f, band + .45f, band + 2.1f, frame, .1f); Board(true, L, 1.5f, 3.1f, g + .75f, g + 2.45f); q.Panel(true, L, 1.5f, 3.1f, g + .75f, g + 2.45f, .06f, cream); string[] ln = ["CASK ALES", "LIVE SPORTS", "PUB GAMES", "BEER GARDEN", "CAR PARK"]; for (int i = 0; i < 5; i++) q.Text(true, L + .075f, 2.3f, g + 2.22f - i * .27f - (i > 2 ? .12f : 0), ln[i], .19f, 1.35f, board);
         q.Box(L + .5f, L + 1.6f, 4.2f, 6.2f, Gnd(L + 1, 5) + .15f, Gnd(L + 1, 5) + 1.2f, M.Hex(0x7f8c93)); q.Box(L + .45f, L + 1.65f, 4.15f, 6.25f, Gnd(L + 1, 5) + 1.2f, Gnd(L + 1, 5) + 1.3f, M.Hex(0x2b86bd));

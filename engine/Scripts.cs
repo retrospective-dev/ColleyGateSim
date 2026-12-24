@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Emit;
 using Microsoft.CodeAnalysis.Text;
-namespace Phyrexian;
+namespace Bostin;
 
 /// Compiles every .cs file in a folder into modules, and swaps them when the files change.
 /// Files starting with an underscore are left alone. Scripts are ordinary programs with full access to the computer: only run ones you trust.
@@ -35,7 +35,7 @@ public sealed class Scripts(string dir, ModuleHost host, Assembly game, params s
     Dictionary<string, (bool on, Dictionary<string, object> kept)> Unload(Live l) { var o = new Dictionary<string, (bool, Dictionary<string, object>)>(); foreach (var m in l.Modules) { var k = new Dictionary<string, object>(); try { m.Keep(k); } catch (Exception) { k.Clear(); } o[m.GetType().FullName!] = (m.Enabled || m.Error != null, k); host.Remove(m); } l.Modules = new(); l.Home?.Unload(); l.Home = null; return o; }
     (byte[]?, byte[]?, string?) Compile(string name, string src)
     {
-        var opt = new CSharpParseOptions(LanguageVersion.Latest); var text = SourceText.From(src, System.Text.Encoding.UTF8); var head = string.Concat(new[] { "System", "System.Collections.Generic", "System.Linq", "System.Numerics", "Phyrexian" }.Concat(usings).Select(u => $"global using {u};"));
+        var opt = new CSharpParseOptions(LanguageVersion.Latest); var text = SourceText.From(src.Replace("using Phyrexian;", "using Bostin;"), System.Text.Encoding.UTF8); var head = string.Concat(new[] { "System", "System.Collections.Generic", "System.Linq", "System.Numerics", "Bostin" }.Concat(usings).Select(u => $"global using {u};"));
         var c = CSharpCompilation.Create("script_" + System.IO.Path.GetFileNameWithoutExtension(name) + "_" + Guid.NewGuid().ToString("N")[..8], [CSharpSyntaxTree.ParseText(text, opt, name), CSharpSyntaxTree.ParseText(SourceText.From(head, System.Text.Encoding.UTF8), opt, "usings")], References(), new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, optimizationLevel: OptimizationLevel.Release, nullableContextOptions: NullableContextOptions.Annotations));
         using var dll = new MemoryStream(); using var pdb = new MemoryStream(); var r = c.Emit(dll, pdb, options: new EmitOptions(debugInformationFormat: DebugInformationFormat.PortablePdb)); if (r.Success) return (dll.ToArray(), pdb.ToArray(), null);
         var e = r.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).OrderBy(d => d.Location.SourceSpan.Start).ToList(); return (null, null, string.Join("\n", e.Take(4).Select(d => $"line {d.Location.GetLineSpan().StartLinePosition.Line + 1}: {d.GetMessage()}")) + (e.Count > 4 ? $"\nand {e.Count - 4} more" : ""));

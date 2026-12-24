@@ -1,6 +1,6 @@
 using System.Diagnostics;
 using System.Numerics;
-using Phyrexian;
+using Bostin;
 namespace ColleyGate.Game;
 
 /// Headless play-throughs of the driving, races, police and guns: `--selftest --action`, `--selftest --race` (RACE=0..7 for one).

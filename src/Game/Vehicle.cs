@@ -1,5 +1,5 @@
 using System.Numerics;
-using Phyrexian;
+using Bostin;
 namespace ColleyGate.Game;
 
 /// Single-track tyre model on real terrain, tuned for quick, planted arcade handling, with sprung body motion and circle-based collision.

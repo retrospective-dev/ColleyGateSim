@@ -4,7 +4,7 @@ using System.Net.Sockets;
 using System.Numerics;
 using System.Security.Cryptography;
 using System.Text;
-namespace Phyrexian;
+namespace Bostin;
 
 /// Little-endian message writer.
 public sealed class Writer

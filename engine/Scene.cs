@@ -1,7 +1,7 @@
 using System.Numerics;
 using System.Text.Json;
 using OpenTK.Graphics.OpenGL4;
-namespace Phyrexian;
+namespace Bostin;
 
 /// What a game shows the editor: the ground to build on and how to draw it.
 public interface IStage
@@ -26,7 +26,7 @@ public sealed class Entity
 }
 public sealed class Scene
 {
-    public string Engine { get; set; } = "Phyrexian"; public int Version { get; set; } = 1; public List<ModelDef> Models { get; set; } = new(); public List<Entity> Entities { get; set; } = new();
+    public string Engine { get; set; } = "Bostin"; public int Version { get; set; } = 1; public List<ModelDef> Models { get; set; } = new(); public List<Entity> Entities { get; set; } = new();
     static readonly JsonSerializerOptions Opt = new() { WriteIndented = true, Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() } };
     public string ToJson() => JsonSerializer.Serialize(this, Opt);
     public static Scene FromJson(string s) { var c = JsonSerializer.Deserialize<Scene>(s, Opt) ?? new(); if (c.Version > 1) throw new InvalidDataException("This world was saved by a newer version of the engine"); return c; }

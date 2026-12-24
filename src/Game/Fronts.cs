@@ -1,5 +1,5 @@
 using System.Numerics;
-using Phyrexian;
+using Bostin;
 namespace ColleyGate.Game;
 
 /// Shopfronts that change: the sign, the colours, what is in the window and what has been thrown through it.
@@ -11,8 +11,8 @@ public sealed partial class App
     public static uint Wares(string? name)
     {
         if (name == null) return 0; string t = " " + name.ToLowerInvariant() + " "; bool Has(params string[] w) => w.Any(t.Contains);
-        if (Has("suds", "laund", "wash")) return 8; if (Has("rug", "carpet", "floor")) return 7; if (Has("tyre", "motor", "auto", "garage", " mot ")) return 5; if (Has(" arms ", " inn ", "beef", "witch", " bar ", "tavern", "barrel")) return 6; if (Has("bake", "bakes", "cake")) return 3;
-        if (Has("groom", "barber", "hair", "beauty", "nail", "salon", "tan ", "cut above")) return 2; if (Has("game", "geek", "comput", "phone", "coin", "tech", "repair")) return 4; if (Has("pizza", "grill", "balti", "chop", "fish", "kebab", "chicken", "saporito", "chinese", "cafe", "cob", "tandoori", "curry", "burger", "batter", "kitchen")) return 1; return 0;
+        if (Has("suds", "laund", "wash")) return 8; if (Has("rug", "carpet", "floor")) return 7; if (Has("tyre", "motor", "auto", "garage", " mot ")) return 5; if (Has(" arms ", " inn ", "bacon", "puddler", "witch", " bar ", "tavern", "barrel")) return 6; if (Has("bake", "bakes", "cake")) return 3;
+        if (Has("groom", "barber", "hair", "beauty", "nail", "salon", "tan ", "cut above")) return 2; if (Has("game", "geek", "comput", "phone", "coin", "tech", "repair")) return 4; if (Has("pizza", "grill", "balti", "chop", "fish", "kebab", "chicken", "chinese", "cafe", "cob", "tandoori", "curry", "burger", "batter", "kitchen")) return 1; return 0;
     }
     static string TheirSign(Place p) => "Grubb's " + p.What;
     Front Paper(Place p)

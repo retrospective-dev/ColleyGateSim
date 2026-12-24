@@ -1,6 +1,6 @@
 using System.Diagnostics;
 using System.Numerics;
-using Phyrexian;
+using Bostin;
 namespace ColleyGate.Game;
 
 /// Headless checks of the simulation: `ColleyGate --selftest`.
@@ -11,7 +11,7 @@ public static partial class SelfTest
     {
         if (part == "update") { Updates.Test(Check); Console.WriteLine(fails == 0 ? "ALL PASSED" : $"{fails} FAILED"); return fails; } ModuleHost.Strict = true; if (part == "scripts") { ScriptTest.Run(Check, new Sim(new Font(false))); Console.WriteLine(fails == 0 ? "ALL PASSED" : $"{fails} FAILED"); return fails; }
         if (part == "jobs") { MissionTest.Run(Check, new Sim(new Font(false)), Environment.GetEnvironmentVariable("JOB") is { } jk ? int.Parse(jk) : -1); Console.WriteLine(fails == 0 ? "ALL PASSED" : fails + " FAILED"); return fails; }
-        if (part is "action" or "race" or "empire" or "turf" or "extras") { var a = new Sim(new Font(false)); if (part == "action") ActionTest.Action(Check, a); else if (part == "empire") EmpireTest.Run(Check, a); else if (part == "turf") TurfTest.Run(Check, a); else if (part == "extras") ExtrasTest.Run(Check, a); else ActionTest.Race(Check, a, Environment.GetEnvironmentVariable("RACE") is { } rk ? int.Parse(rk) : -1); Console.WriteLine(fails == 0 ? "ALL PASSED" : $"{fails} FAILED"); return fails == 0 ? 0 : 1; }
+        if (part is "action" or "race" or "empire" or "turf" or "extras" or "pad") { var a = new Sim(new Font(false)); if (part == "action") ActionTest.Action(Check, a); else if (part == "empire") EmpireTest.Run(Check, a); else if (part == "turf") TurfTest.Run(Check, a); else if (part == "extras") ExtrasTest.Run(Check, a); else if (part == "pad") PadTest.Run(Check, a); else ActionTest.Race(Check, a, Environment.GetEnvironmentVariable("RACE") is { } rk ? int.Parse(rk) : -1); Console.WriteLine(fails == 0 ? "ALL PASSED" : $"{fails} FAILED"); return fails == 0 ? 0 : 1; }
         if (part == "reach") { var rs = new Sim(new Font(false)); InteriorTest.Reach(Check, rs, 1.8f); Fence(Check, rs); Console.WriteLine(fails == 0 ? "ALL PASSED" : $"{fails} FAILED"); return fails == 0 ? 0 : 1; }
         if (part == "walk") { WallTest(Check); InteriorTest.Walk(Check, new Sim(new Font(false)), Environment.GetEnvironmentVariable("WALK") is { } wk ? int.Parse(wk) : -1, 4); Console.WriteLine(fails == 0 ? "ALL PASSED" : $"{fails} FAILED"); return fails == 0 ? 0 : 1; }
         if (part == "inside") { InteriorTest.Run(Check, new World(new Map(), new Font(false))); Console.WriteLine(fails == 0 ? "ALL PASSED" : $"{fails} FAILED"); return fails == 0 ? 0 : 1; }

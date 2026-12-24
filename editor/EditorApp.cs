@@ -4,7 +4,7 @@ using OpenTK.Graphics.OpenGL4;
 using OpenTK.Windowing.Common;
 using OpenTK.Windowing.Desktop;
 using OpenTK.Windowing.GraphicsLibraryFramework;
-namespace Phyrexian.Editing;
+namespace Bostin.Editing;
 
 /// Puts the editor in a window. `make` builds the game's stage once the graphics are ready.
 public sealed class EditorApp
@@ -12,7 +12,7 @@ public sealed class EditorApp
     readonly NativeWindow win; public readonly Editor Editor; readonly bool offscreen;
     public EditorApp(int w, int h, bool offscreen, Func<Font, (IStage, Project)> make)
     {
-        this.offscreen = offscreen; win = new(new NativeWindowSettings { Title = "Phyrexian Editor", ClientSize = new(w, h), API = ContextAPI.OpenGL, APIVersion = new(4, 5), Profile = ContextProfile.Core, Flags = ContextFlags.ForwardCompatible, StartVisible = false, Vsync = offscreen ? VSyncMode.Off : VSyncMode.On, DepthBits = 0 });
+        this.offscreen = offscreen; win = new(new NativeWindowSettings { Title = "Bostin Editor", ClientSize = new(w, h), API = ContextAPI.OpenGL, APIVersion = new(4, 5), Profile = ContextProfile.Core, Flags = ContextFlags.ForwardCompatible, StartVisible = false, Vsync = offscreen ? VSyncMode.Off : VSyncMode.On, DepthBits = 0 });
         win.Context.MakeCurrent(); if (!offscreen) { GL.ClearColor(.07f, .08f, .09f, 1); GL.Clear(ClearBufferMask.ColorBufferBit); win.Context.SwapBuffers(); win.IsVisible = true; } var font = new Font(); var (stage, project) = make(font); Editor = new(stage, new Renderer { Font = font }, new Ui(font), project);
     }
     public void Run()
@@ -24,7 +24,7 @@ public sealed class EditorApp
             win.NewInputFrame(); NativeWindow.ProcessWindowEvents(false); double now = clock.Elapsed.TotalSeconds; float dt = (float)Math.Min(now - last, .1); last = now; var fb = win.FramebufferSize; if (fb.X < 16 || fb.Y < 16) { Thread.Sleep(30); continue; } var k = win.KeyboardState; var m = win.MouseState; float px = (float)fb.X / Math.Max(1, win.ClientSize.X) / MathF.Max(.6f, fb.Y / 900f);
             var io = new Input { Mouse = new Vector2(m.X, m.Y) * px, Delta = new(m.Delta.X, m.Delta.Y), Wheel = m.ScrollDelta.Y, Left = m.IsButtonDown(MouseButton.Left), Right = m.IsButtonDown(MouseButton.Right), Ctrl = k.IsKeyDown(Keys.LeftControl) || k.IsKeyDown(Keys.RightControl), Shift = k.IsKeyDown(Keys.LeftShift) || k.IsKeyDown(Keys.RightShift), Text = text };
             foreach (var q in Enum.GetValues<Keys>()) { if (q <= Keys.Unknown) continue; if (k.IsKeyPressed(q)) io.Pressed.Add(q); if (k.IsKeyDown(q)) io.Held.Add(q); } io.Dropped.AddRange(dropped); dropped.Clear(); text = "";
-            win.CursorState = io.Right ? CursorState.Grabbed : CursorState.Normal; Editor.Update(io, dt); Editor.Draw(fb.X, fb.Y, 0); win.Context.SwapBuffers(); string t = "Phyrexian Editor" + (Editor.Dirty ? " - unsaved changes" : ""); if (t != title) win.Title = title = t;
+            win.CursorState = io.Right ? CursorState.Grabbed : CursorState.Normal; Editor.Update(io, dt); Editor.Draw(fb.X, fb.Y, 0); win.Context.SwapBuffers(); string t = "Bostin Editor" + (Editor.Dirty ? " - unsaved changes" : ""); if (t != title) win.Title = title = t;
         }
     }
     /// Draws to a picture instead of the screen, for tests.

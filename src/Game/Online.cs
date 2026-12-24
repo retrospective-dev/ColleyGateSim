@@ -1,6 +1,6 @@
 using System.Diagnostics;
 using System.Numerics;
-using Phyrexian;
+using Bostin;
 namespace ColleyGate.Game;
 
 /// Everything others need to draw a player.

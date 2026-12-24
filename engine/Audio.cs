@@ -1,5 +1,5 @@
 using System.Runtime.InteropServices;
-namespace Phyrexian;
+namespace Bostin;
 
 /// Procedural sound: every sample is synthesised, there are no audio files. Output is WinMM on Windows, silent elsewhere.
 public sealed class Audio : IDisposable

@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 using System.Text.Json;
-namespace Phyrexian;
+namespace Bostin;
 
 /// Keeps an installed game up to date. Every build carries update.json, a list of its files with their SHA-256. A newer list at
 /// the address is fetched in the background, changed files are downloaded beside the game and checked, and they are swapped in

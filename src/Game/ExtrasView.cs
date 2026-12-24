@@ -1,5 +1,5 @@
 using System.Numerics;
-using Phyrexian;
+using Bostin;
 namespace ColleyGate.Game;
 
 /// Billboards, speed cameras, the taxi, the Pit and the achievements page.
@@ -34,7 +34,7 @@ public sealed partial class App
 
     void ExtraHud(float W, float H)
     {
-        var s = sim; if (!s.Playing) return; if (s.AtPit) Hint(W, H, "E", $"Fight in the Pit. Your best is round {s.Count("Pit rounds"):0} of 10");
+        var s = sim; if (!s.Playing) return; if (s.AtPit) Hint(W, H, Prompt.Or("E", "X"), $"Fight in the Pit. Your best is round {s.Count("Pit rounds"):0} of 10");
         if (Near(s.Pit.At, 70) && s.Job == null && Project(s.On(s.Pit.At, 2.4f), W, H) is { } pp) Outline("THE PIT", pp.X, pp.Y - 30, 34, M.Hex(0xff8a3a));
         if (s.Cabbing) { Outline("TAXI", W - 26, H - 330, 40, M.Hex(0xffd21f), 1); Outline($"{s.Fares} in a row", W - 26, H - 286, 24, M.Hex(0xffffff), 1); }
         if (s.Job is { } j) { if (j.Now.What == Do.Carry) { Outline(j.Load > .7f ? "Steady" : j.Load > .45f ? "Careful!" : "It's going everywhere!", 32, 178, 24, M.Hex(0xffffff), 0); Bar(34, 212, 220, 13, (j.Load - .25f) / .75f, j.Load > .5f ? M.Hex(0x8cf07a) : M.Hex(0xff5a3a)); } if (j.Now.What == Do.Hold) { Outline($"{MathF.Max(0, j.Left):0} s", 32, 72, 40, M.Hex(0xffd21f), 0); if (j.Far > 0) Outline("Get back there!", 32, 120, 26, M.Hex(0xff5a3a), 0); } }
@@ -48,6 +48,6 @@ public sealed partial class App
     void FeatPage(float W, float H)
     {
         var all = Sim.AllFeats; float w = MathF.Min(1180, W - 40), h = MathF.Min(860, H - 30), x = W / 2 - w / 2, y = H / 2 - h / 2; ui.Rect(0, 0, W, H, M.Hex(0x15101a, .45f)); ui.Brush(x, y, w, h, M.Hex(0xf6ecd4, .985f)); ui.BrushText("Achievements", x + 34, y + 12, 58, Gold); ui.Text($"{sim.Feats.Count} of {all.Length}", x + w - 40, y + 36, 24, Ink, 1);
-        int rows = (all.Length + 1) / 2; float rh = (h - 140) / rows; for (int i = 0; i < all.Length; i++) { var f = all[i]; bool got = sim.Feats.Contains(f.Name); float cx = x + 34 + i / rows * (w / 2 - 14), cy = y + 88 + i % rows * rh; ui.Enso(cx + 11, cy + rh * .42f, 9, 1, got ? M.Hex(0x2f9c46) : M.Hex(0xc8bda2), true); ui.Text(f.Name, cx + 32, cy + 1, 18, got ? Ink : Dim); ui.Text(f.How, cx + 32, cy + 20, 14, Dim); if (!got) { float v = MathF.Min(f.Have(sim), f.Need); ui.Text(f.Need == 1 ? "" : f.Need > 9000 ? $"{v / f.Need:P0}" : $"{v:n0} / {f.Need:n0}", cx + w / 2 - 74, cy + 6, 15, Dim, 1); } } ui.Text("Enter or Esc to go back", W / 2, y + h - 32, 16, Dim, .5f);
+        int rows = (all.Length + 1) / 2; float rh = (h - 140) / rows; for (int i = 0; i < all.Length; i++) { var f = all[i]; bool got = sim.Feats.Contains(f.Name); float cx = x + 34 + i / rows * (w / 2 - 14), cy = y + 88 + i % rows * rh; ui.Enso(cx + 11, cy + rh * .42f, 9, 1, got ? M.Hex(0x2f9c46) : M.Hex(0xc8bda2), true); ui.Text(f.Name, cx + 32, cy + 1, 18, got ? Ink : Dim); ui.Text(f.How, cx + 32, cy + 20, 14, Dim); if (!got) { float v = MathF.Min(f.Have(sim), f.Need); ui.Text(f.Need == 1 ? "" : f.Need > 9000 ? $"{v / f.Need:P0}" : $"{v:n0} / {f.Need:n0}", cx + w / 2 - 74, cy + 6, 15, Dim, 1); } } ui.Text(Prompt.Or("Enter or Esc to go back", "B to go back"), W / 2, y + h - 32, 16, Dim, .5f);
     }
 }

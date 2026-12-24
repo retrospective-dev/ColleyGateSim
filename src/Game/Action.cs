@@ -1,5 +1,5 @@
 using System.Numerics;
-using Phyrexian;
+using Bostin;
 using OpenTK.Windowing.GraphicsLibraryFramework;
 namespace ColleyGate.Game;
 
@@ -92,7 +92,7 @@ public sealed partial class App
         {
             float x = W - 24 - 176, by = H - 24 - 176 - 46; Outline("BOOST", x, by - 24, 20, M.Hex(0x7be8ff), 0); Bar(x, by, 176, 13, c.Boost, c.Boosting ? M.Hex(0xffffff) : M.Hex(0x22c7e8)); if (c.Hp < 99) { Bar(x, by - 42, 176, 9, c.Hp / 100, c.Hp < 30 ? M.Hex(0xff3a2a) : M.Hex(0xffa52a)); }
             if (s.DriftShown > 25) Outline($"DRIFT {s.DriftShown:0}", W / 2, H * .70f, 40 + MathF.Min(s.DriftShown / 40, 22), M.Hex(0xffd21f)); else if (s.LastDriftT > 0 && s.LastDrift > 60) Outline($"{(s.LastDrift > 900 ? "BOSTIN'!" : s.LastDrift > 450 ? "TIDY!" : "NICE!")}  +{s.LastDrift:0}", W / 2, H * .70f - (2.2f - s.LastDriftT) * 14, 46, M.Hex(0xffffff, M.Clamp(s.LastDriftT * 2, 0, 1)));
-            if (s.Car.Speed < 6 && s.StartHere() is { } st) { float w = 520; ui.Brush(W / 2 - w / 2, H - 236, w, 116, Panel); ui.BrushText(st.def.Name, W / 2, H - 230, 40, Gold, .5f); ui.Text($"{st.def.Where}.  First prize £{st.def.Prize}." + (s.Best.TryGetValue(st.def.Name, out float b) ? $"  Best {Clock(b)}" : ""), W / 2, H - 182, 16, Ink, .5f); ui.Text("Press E to race.  Drive off to leave it.", W / 2, H - 156, 16, Dim, .5f); }
+            if (s.Car.Speed < 6 && s.StartHere() is { } st) { float w = 520; ui.Brush(W / 2 - w / 2, H - 236, w, 116, Panel); ui.BrushText(st.def.Name, W / 2, H - 230, 40, Gold, .5f); ui.Text($"{st.def.Where}.  First prize £{st.def.Prize}." + (s.Best.TryGetValue(st.def.Name, out float b) ? $"  Best {Clock(b)}" : ""), W / 2, H - 182, 16, Ink, .5f); ui.Text(Prompt.Or("Press E to race.  Drive off to leave it.", "Press X to race.  Drive off to leave it."), W / 2, H - 156, 16, Dim, .5f); }
             if (s.Held != Gun.Fists && !s.Frozen) Cross(W, H);
         }
         else { if (s.Held != Gun.Fists && !s.Inside && !s.Frozen) Cross(W, H); if (s.StartHere() is { } st2) Hint(W, H - 60, "!", $"{st2.def.Name}: come back in a car"); }
@@ -106,6 +106,6 @@ public sealed partial class App
     {
         if (r.Count > 0) { int n = (int)MathF.Ceiling(r.Count); if (n <= 3) Outline(n.ToString(), W / 2, H * .22f, 150 + 60 * (r.Count % 1), M.Hex(0xffd21f)); } else if (r.Time < 1.1f && r.Finished < 0) Outline("GO!", W / 2, H * .22f, 190, M.Hex(0x8cf07a));
         if (r.Finished >= 0) { float w = 560, x = W / 2 - w / 2, y = 120; ui.Brush(x, y, w, 330, Panel); ui.BrushText(r.Place == 1 ? "YOU WON!" : $"{Sim.Ordinal(r.Place)} place", W / 2, y + 12, 72, Gold, .5f); ui.BrushText(r.Def.Name, W / 2, y + 96, 30, Ink, .5f); ui.Text($"Time {Clock(r.Time)}" + (r.Record ? "   New best!" : ""), W / 2, y + 144, 22, Ink, .5f); ui.Text(r.Won > 0 ? $"Winnings £{r.Won}" : "No prize money this time", W / 2, y + 178, 22, Ink, .5f); var l = r.Rivals.OrderBy(q => q.Out ? 1e9f : q.Done >= 0 ? q.Done : 1e6f - q.Dr.D).Select(q => q.Name).ToList(); l.Insert(Math.Min(r.Place - 1, l.Count), "You"); ui.Text(string.Join("   ", l.Select((n, i) => $"{i + 1} {n}")), W / 2, y + 226, 17, Dim, .5f); ui.Text("Prize money goes to the first three", W / 2, y + 270, 15, Dim, .5f); return; }
-        Outline(Sim.Ordinal(r.Place), 30, 18, 84, r.Place == 1 ? M.Hex(0xffd21f) : M.Hex(0xffffff), 0); Outline($"of {r.Rivals.Count + 1}", 34, 104, 28, M.Hex(0xffffff), 0); Outline(Clock(r.Time), 30, 140, 34, M.Hex(0xffffff), 0); if (r.Def.Laps > 1) Outline($"Lap {r.LapNo} of {r.Def.Laps}", 30, 180, 30, M.Hex(0x7be8ff), 0); else Outline($"{M.Clamp((r.D - Race.Grid) / (r.End - Race.Grid), 0, 1) * 100:0}%", 30, 180, 30, M.Hex(0x7be8ff), 0); ui.Text("Backspace to give up", 34, 222, 14, M.Hex(0xffffff, .8f)); if (r.Wrong > .8f) Outline("WRONG WAY", W / 2, H * .24f, 80, M.Hex(0xff3a2a));
+        Outline(Sim.Ordinal(r.Place), 30, 18, 84, r.Place == 1 ? M.Hex(0xffd21f) : M.Hex(0xffffff), 0); Outline($"of {r.Rivals.Count + 1}", 34, 104, 28, M.Hex(0xffffff), 0); Outline(Clock(r.Time), 30, 140, 34, M.Hex(0xffffff), 0); if (r.Def.Laps > 1) Outline($"Lap {r.LapNo} of {r.Def.Laps}", 30, 180, 30, M.Hex(0x7be8ff), 0); else Outline($"{M.Clamp((r.D - Race.Grid) / (r.End - Race.Grid), 0, 1) * 100:0}%", 30, 180, 30, M.Hex(0x7be8ff), 0); ui.Text(Prompt.Or("Backspace to give up", "Hold D-pad down to give up"), 34, 222, 14, M.Hex(0xffffff, .8f)); if (r.Wrong > .8f) Outline("WRONG WAY", W / 2, H * .24f, 80, M.Hex(0xff3a2a));
     }
 }

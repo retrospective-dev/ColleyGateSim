@@ -1,5 +1,5 @@
 using System.Numerics;
-using Phyrexian;
+using Bostin;
 namespace ColleyGate.Game;
 
 public sealed partial class Interior
@@ -8,9 +8,9 @@ public sealed partial class Interior
     readonly struct Frame(MeshBuilder m, Vector2 back, Vector2 u, Vector2 v, float floor)
     {
         public Vector3 P(float a, float b, float y) { var p = back + u * a + v * b; return new(p.X, floor + y, p.Y); }
-        public void Box(float u0, float u1, float v0, float v1, float y0, float y1, uint c, Mat mat = Phyrexian.Mat.Solid) => m.Box(P((u0 + u1) / 2, (v0 + v1) / 2, (y0 + y1) / 2), u, (u1 - u0) / 2, (y1 - y0) / 2, (v1 - v0) / 2, c, mat, true);
-        public void Tube(float a, float b, float y0, float y1, float r, uint c) => m.Cylinder(P(a, b, y0), P(a, b, y1), r, r, 10, c, Phyrexian.Mat.Solid);
-        public void Ball(float a, float b, float y, Vector3 s, uint c) => m.Blob(P(a, b, y), s, 1, c, Phyrexian.Mat.Solid);
+        public void Box(float u0, float u1, float v0, float v1, float y0, float y1, uint c, Mat mat = Bostin.Mat.Solid) => m.Box(P((u0 + u1) / 2, (v0 + v1) / 2, (y0 + y1) / 2), u, (u1 - u0) / 2, (y1 - y0) / 2, (v1 - v0) / 2, c, mat, true);
+        public void Tube(float a, float b, float y0, float y1, float r, uint c) => m.Cylinder(P(a, b, y0), P(a, b, y1), r, r, 10, c, Bostin.Mat.Solid);
+        public void Ball(float a, float b, float y, Vector3 s, uint c) => m.Blob(P(a, b, y), s, 1, c, Bostin.Mat.Solid);
         public void Legs(float hu, float v0, float v1, float h, uint c) { foreach (float a in new[] { -hu, hu - .06f }) foreach (float b in new[] { v0, v1 - .06f }) Box(a, a + .06f, b, b + .06f, 0, h, c); }
     }
     static uint H(int c) => M.Hex(c); T Any<T>(params T[] a) => a[r.Next(a.Length)];
@@ -113,22 +113,22 @@ public sealed partial class Interior
     static Vector3 V3(Vector2 p, float y) => new(p.X, y, p.Y);
     void Shape(MeshBuilder m, Room q, Random rng)
     {
-        float y0 = Floors[q.Level], y1 = Tops[q.Level]; bool wet = q.Use is "bath" or "kitchen", bare = q.Use is "works" or "garage" or "store", shop = q.Use is "market" or "takeaway" or "salon" or "corridor" or "class"; uint wc = H(bare ? 0xb9b3a6 : Paper[rng.Next(Paper.Length)]), fc = H(bare ? 0x9a978f : wet || shop ? 0xe4dcc8 : rng.Next(2) == 0 ? 0xa9743f : Carpets[rng.Next(Carpets.Length)]); var fm = bare ? Phyrexian.Mat.Solid : wet || shop ? Phyrexian.Mat.FloorTile : (fc & 0xffffff) == (H(0xa9743f) & 0xffffff) ? Phyrexian.Mat.Boards : Phyrexian.Mat.Carpet;
-        if (q.Use is "pub" or "church" or "games" or "hall") { fc = H(0x8a5a30); fm = Phyrexian.Mat.Boards; } wc = wc & 0xffffff | (bare || wet ? 40u : 255u) << 24; var ax = axis; var ay = new Vector2(-ax.Y, ax.X); var tris = Ears(q.In); Rect? hole = Floors.Count > 1 && q.Stairs ? StairRect() : null;
+        float y0 = Floors[q.Level], y1 = Tops[q.Level]; bool wet = q.Use is "bath" or "kitchen", bare = q.Use is "works" or "garage" or "store", shop = q.Use is "market" or "takeaway" or "salon" or "corridor" or "class"; uint wc = H(bare ? 0xb9b3a6 : Paper[rng.Next(Paper.Length)]), fc = H(bare ? 0x9a978f : wet || shop ? 0xe4dcc8 : rng.Next(2) == 0 ? 0xa9743f : Carpets[rng.Next(Carpets.Length)]); var fm = bare ? Bostin.Mat.Solid : wet || shop ? Bostin.Mat.FloorTile : (fc & 0xffffff) == (H(0xa9743f) & 0xffffff) ? Bostin.Mat.Boards : Bostin.Mat.Carpet;
+        if (q.Use is "pub" or "church" or "games" or "hall") { fc = H(0x8a5a30); fm = Bostin.Mat.Boards; } wc = wc & 0xffffff | (bare || wet ? 40u : 255u) << 24; var ax = axis; var ay = new Vector2(-ax.Y, ax.X); var tris = Ears(q.In); Rect? hole = Floors.Count > 1 && q.Stairs ? StairRect() : null;
         void Flat(float y, bool up, uint c, Mat mt, Rect? cut) { foreach (var t in tris) foreach (var piece in cut is { } h ? Minus(t, h) : [t]) { uint k = (uint)m.V.Count; foreach (var p in piece) m.V.Add(new(V3(p, y), up ? Vector3.UnitY : -Vector3.UnitY, new(Vector2.Dot(p, ax), Vector2.Dot(p, ay)), c, mt)); for (uint i = 1; i + 1 < piece.Length; i++) { m.I.Add(k); m.I.Add(k + i); m.I.Add(k + i + 1); } } }
-        Flat(y0, true, fc, fm, q.Level > 0 ? hole : null); Flat(y1, false, H(0xf6f0e2), Phyrexian.Mat.Solid, q.Level + 1 < Floors.Count ? hole : null);
+        Flat(y0, true, fc, fm, q.Level > 0 ? hole : null); Flat(y1, false, H(0xf6f0e2), Bostin.Mat.Solid, q.Level + 1 < Floors.Count ? hole : null);
         uint trim = H(bare ? 0x8f8a80 : 0xfaf6ea); int n = q.S.Count; for (int i = 0; i < n; i++)
         {
             Vector2 a = q.In[i], d = q.S[i].D, o = -q.S[i].In * q.S[i].T; float len = Vector2.Dot(q.In[(i + 1) % n] - a, d); if (len < .02f) continue; var hs = Openings(q, i); var cuts = new SortedSet<float> { 0, len }; foreach (var h in hs) { cuts.Add(h.a); cuts.Add(h.b); } var xs = cuts.ToArray(); Vector3 At(float s, float y, float t) => V3(a + d * s, y) + new Vector3(o.X, 0, o.Y) * t;
             for (int k = 0; k + 1 < xs.Length; k++)
             {
-                float s0 = xs[k], s1 = xs[k + 1], mid = (s0 + s1) / 2, y = y0; if (s1 - s0 < 1e-4f) continue; var here = hs.Where(h => h.a < mid && h.b > mid).OrderBy(h => h.y0).ToList(); void Face(float lo, float hi) { if (hi - lo > .002f) m.Quad(At(s1, lo, 0), At(s0, lo, 0), At(s0, hi, 0), At(s1, hi, 0), wc, Phyrexian.Mat.Wallpaper, new(s1, lo - y0), new(s0, hi - y0)); }
-                foreach (var h in here) { Face(y, h.y0); y = MathF.Max(y, h.y1); } Face(y, y1); if (here.Count == 0 || here[0].y0 > y0 + .12f) { var p0 = At(s0, y0, 0) - new Vector3(o.X, 0, o.Y) * (.014f / q.S[i].T); var p1 = At(s1, y0, 0) - new Vector3(o.X, 0, o.Y) * (.014f / q.S[i].T); var u = new Vector3(0, .11f, 0); m.Quad(p1, p0, p0 + u, p1 + u, trim, Phyrexian.Mat.Solid); m.Quad(p1 + u, p0 + u, At(s0, y0 + .11f, 0), At(s1, y0 + .11f, 0), trim, Phyrexian.Mat.Solid); }
+                float s0 = xs[k], s1 = xs[k + 1], mid = (s0 + s1) / 2, y = y0; if (s1 - s0 < 1e-4f) continue; var here = hs.Where(h => h.a < mid && h.b > mid).OrderBy(h => h.y0).ToList(); void Face(float lo, float hi) { if (hi - lo > .002f) m.Quad(At(s1, lo, 0), At(s0, lo, 0), At(s0, hi, 0), At(s1, hi, 0), wc, Bostin.Mat.Wallpaper, new(s1, lo - y0), new(s0, hi - y0)); }
+                foreach (var h in here) { Face(y, h.y0); y = MathF.Max(y, h.y1); } Face(y, y1); if (here.Count == 0 || here[0].y0 > y0 + .12f) { var p0 = At(s0, y0, 0) - new Vector3(o.X, 0, o.Y) * (.014f / q.S[i].T); var p1 = At(s1, y0, 0) - new Vector3(o.X, 0, o.Y) * (.014f / q.S[i].T); var u = new Vector3(0, .11f, 0); m.Quad(p1, p0, p0 + u, p1 + u, trim, Bostin.Mat.Solid); m.Quad(p1 + u, p0 + u, At(s0, y0 + .11f, 0), At(s1, y0 + .11f, 0), trim, Bostin.Mat.Solid); }
             }
             foreach (var h in hs)
             { // the sides of the hole, then a frame
-                m.Quad(At(h.a, h.y0, 0), At(h.a, h.y0, 1), At(h.a, h.y1, 1), At(h.a, h.y1, 0), trim, Phyrexian.Mat.Solid); m.Quad(At(h.b, h.y0, 1), At(h.b, h.y0, 0), At(h.b, h.y1, 0), At(h.b, h.y1, 1), trim, Phyrexian.Mat.Solid); m.Quad(At(h.a, h.y1, 0), At(h.b, h.y1, 0), At(h.b, h.y1, 1), At(h.a, h.y1, 1), trim, Phyrexian.Mat.Solid); m.Quad(At(h.a, h.y0, 0), At(h.b, h.y0, 0), At(h.b, h.y0, 1), At(h.a, h.y0, 1), h.hole is { IsDoor: false } ? trim : H(0x6d5a48), Phyrexian.Mat.Solid);
-                void Bar(float s0, float s1, float lo, float hi, float t, float th, uint c) => m.Box((At(s0, lo, t) + At(s1, hi, t)) / 2, d, (s1 - s0) / 2, (hi - lo) / 2, th, c, Phyrexian.Mat.Solid, true);
+                m.Quad(At(h.a, h.y0, 0), At(h.a, h.y0, 1), At(h.a, h.y1, 1), At(h.a, h.y1, 0), trim, Bostin.Mat.Solid); m.Quad(At(h.b, h.y0, 1), At(h.b, h.y0, 0), At(h.b, h.y1, 0), At(h.b, h.y1, 1), trim, Bostin.Mat.Solid); m.Quad(At(h.a, h.y1, 0), At(h.b, h.y1, 0), At(h.b, h.y1, 1), At(h.a, h.y1, 1), trim, Bostin.Mat.Solid); m.Quad(At(h.a, h.y0, 0), At(h.b, h.y0, 0), At(h.b, h.y0, 1), At(h.a, h.y0, 1), h.hole is { IsDoor: false } ? trim : H(0x6d5a48), Bostin.Mat.Solid);
+                void Bar(float s0, float s1, float lo, float hi, float t, float th, uint c) => m.Box((At(s0, lo, t) + At(s1, hi, t)) / 2, d, (s1 - s0) / 2, (hi - lo) / 2, th, c, Bostin.Mat.Solid, true);
                 if (h.hole is { IsDoor: false } win)
                 {
                     uint c = win.Colour | 0xff000000; float w = h.b - h.a, th = .05f; Bar(h.a, h.b, h.y0, h.y0 + th, .8f, .025f, c); Bar(h.a, h.b, h.y1 - th, h.y1, .8f, .025f, c); Bar(h.a, h.a + th, h.y0, h.y1, .8f, .025f, c); Bar(h.b - th, h.b, h.y0, h.y1, .8f, .025f, c); int bars = win.Kind == Hole.Glass ? (int)MathF.Round(w / 1.5f) : w > 1.3f ? 3 : w > .8f ? 2 : 1; for (int k = 1; k < bars; k++) { float s = h.a + w * k / bars; Bar(s - .02f, s + .02f, h.y0, h.y1, .8f, .02f, c); }
@@ -138,20 +138,20 @@ public sealed partial class Interior
             }
         }
         // a lamp overhead, or a row of tubes in the bigger rooms
-        void Lamp(Vector2 c) { if (!World.Within(q.In, c) || hole is { } hr && hr.Hits(new(c, ax, .2f, .2f))) return; if (Homely || q.Use is "pub" or "church" || q.Level > 0) { float drop = MathF.Min(.35f, y1 - y0 - 1.95f); if (drop > .1f) m.Cylinder(V3(c, y1), V3(c, y1 - drop), .012f, .012f, 5, H(0x3a3634), Phyrexian.Mat.Solid, false); drop = MathF.Max(drop, .06f); m.Blob(V3(c, y1 - drop - .04f), new(.075f, .07f, .075f), 1, H(0xffe2a0), Phyrexian.Mat.Glow); if (Homely && drop > .1f) m.Cylinder(V3(c, y1 - drop - .06f), V3(c, y1 - drop + .10f), .19f, .11f, 12, H(Cloth[(Shell.Id + n) % Cloth.Length]), Phyrexian.Mat.Solid, false); } else m.Box(V3(c, y1 - .05f), ax, .62f, .04f, .08f, H(0xfff2cc), Phyrexian.Mat.Glow, true); }
+        void Lamp(Vector2 c) { if (!World.Within(q.In, c) || hole is { } hr && hr.Hits(new(c, ax, .2f, .2f))) return; if (Homely || q.Use is "pub" or "church" || q.Level > 0) { float drop = MathF.Min(.35f, y1 - y0 - 1.95f); if (drop > .1f) m.Cylinder(V3(c, y1), V3(c, y1 - drop), .012f, .012f, 5, H(0x3a3634), Bostin.Mat.Solid, false); drop = MathF.Max(drop, .06f); m.Blob(V3(c, y1 - drop - .04f), new(.075f, .07f, .075f), 1, H(0xffe2a0), Bostin.Mat.Glow); if (Homely && drop > .1f) m.Cylinder(V3(c, y1 - drop - .06f), V3(c, y1 - drop + .10f), .19f, .11f, 12, H(Cloth[(Shell.Id + n) % Cloth.Length]), Bostin.Mat.Solid, false); } else m.Box(V3(c, y1 - .05f), ax, .62f, .04f, .08f, H(0xfff2cc), Bostin.Mat.Glow, true); }
         float u0 = q.In.Min(p => Vector2.Dot(p, ax)), u1 = q.In.Max(p => Vector2.Dot(p, ax)), v0 = q.In.Min(p => Vector2.Dot(p, ay)), v1 = q.In.Max(p => Vector2.Dot(p, ay)), gap = q.Area > 500 ? 9 : 5; int nu = Math.Max(1, (int)((u1 - u0) / gap)), nv = Math.Max(1, (int)((v1 - v0) / gap)); for (int x = 0; x < nu; x++) for (int z = 0; z < nv; z++) Lamp(ax * M.Lerp(u0, u1, (x + .5f) / nu) + ay * M.Lerp(v0, v1, (z + .5f) / nv));
     }
     void Flight(MeshBuilder m, int j)
     {
         float lo = Floors[j], hi = Floors[j + 1], top = Tops[j]; int n = Math.Max(8, (int)MathF.Round((hi - lo) / .19f)); uint side = H(0xefe6d2), tread = H(Carpets[Shell.Id % Carpets.Length]); var ax = StairU;
-        for (int k = 0; k < n; k++) { float s0 = Run * k / n, s1 = Run * (k + 1) / n, y = M.Lerp(lo, hi, (k + 1f) / n), b = j == 0 ? lo : MathF.Max(lo, y - .34f); if (k == n - 1) y -= .004f; var c = StairAt + StairU * (s0 + s1) / 2 + StairV * StairW / 2; m.Box(V3(c, (b + y) / 2), ax, (s1 - s0) / 2, (y - b) / 2, StairW / 2 - .01f, side, Phyrexian.Mat.Solid, true); m.Box(V3(c, y + .006f), ax, (s1 - s0) / 2, .008f, StairW / 2 - .12f, tread, Phyrexian.Mat.Carpet); }
+        for (int k = 0; k < n; k++) { float s0 = Run * k / n, s1 = Run * (k + 1) / n, y = M.Lerp(lo, hi, (k + 1f) / n), b = j == 0 ? lo : MathF.Max(lo, y - .34f); if (k == n - 1) y -= .004f; var c = StairAt + StairU * (s0 + s1) / 2 + StairV * StairW / 2; m.Box(V3(c, (b + y) / 2), ax, (s1 - s0) / 2, (y - b) / 2, StairW / 2 - .01f, side, Bostin.Mat.Solid, true); m.Box(V3(c, y + .006f), ax, (s1 - s0) / 2, .008f, StairW / 2 - .12f, tread, Bostin.Mat.Carpet); }
         // handrail up the open side, and the edge of the opening above
-        uint wood = H(0x7a4e2c); Vector2 e = StairAt + StairV * (StairW - .04f); Vector3 P(float f, float up) => V3(e + StairU * Run * f, M.Lerp(lo, hi, f) + up); m.Cylinder(P(0, .95f), P(1, .95f), .03f, .03f, 7, wood, Phyrexian.Mat.Solid); foreach (float f in new[] { 0f, 1f }) m.Cylinder(P(f, 0), P(f, 1.02f), .045f, .045f, 8, wood, Phyrexian.Mat.Solid); for (int k = 1; k < n; k++) m.Cylinder(P((k + .0f) / n, 0), P((k + .0f) / n, .93f), .013f, .013f, 5, side, Phyrexian.Mat.Solid, false);
-        var h = StairRect(); for (int i = 0; i < 4; i++) { var a = h.Corner(new[] { 0, 1, 3, 2 }[i]); var b = h.Corner(new[] { 1, 3, 2, 0 }[i]); m.Quad(V3(a, top), V3(b, top), V3(b, hi), V3(a, hi), side, Phyrexian.Mat.Solid); }
+        uint wood = H(0x7a4e2c); Vector2 e = StairAt + StairV * (StairW - .04f); Vector3 P(float f, float up) => V3(e + StairU * Run * f, M.Lerp(lo, hi, f) + up); m.Cylinder(P(0, .95f), P(1, .95f), .03f, .03f, 7, wood, Bostin.Mat.Solid); foreach (float f in new[] { 0f, 1f }) m.Cylinder(P(f, 0), P(f, 1.02f), .045f, .045f, 8, wood, Bostin.Mat.Solid); for (int k = 1; k < n; k++) m.Cylinder(P((k + .0f) / n, 0), P((k + .0f) / n, .93f), .013f, .013f, 5, side, Bostin.Mat.Solid, false);
+        var h = StairRect(); for (int i = 0; i < 4; i++) { var a = h.Corner(new[] { 0, 1, 3, 2 }[i]); var b = h.Corner(new[] { 1, 3, 2, 0 }[i]); m.Quad(V3(a, top), V3(b, top), V3(b, hi), V3(a, hi), side, Bostin.Mat.Solid); }
     }
     void Rail(MeshBuilder m, int level)
     {
-        if (level + 1 < Floors.Count) return; uint wood = H(0x7a4e2c), white = H(0xefe6d2); float y = Floors[level]; Vector2 a = StairAt, b = StairAt + StairV * StairW, c = b + StairU * Run; void Run_(Vector2 p, Vector2 q) { m.Cylinder(V3(p, y + .95f), V3(q, y + .95f), .03f, .03f, 7, wood, Phyrexian.Mat.Solid); int n = (int)(Vector2.Distance(p, q) / .13f); for (int k = 1; k < n; k++) { var x = Vector2.Lerp(p, q, (float)k / n); m.Cylinder(V3(x, y), V3(x, y + .94f), .013f, .013f, 5, white, Phyrexian.Mat.Solid, false); } foreach (var x in new[] { p, q }) m.Cylinder(V3(x, y), V3(x, y + 1.03f), .045f, .045f, 8, wood, Phyrexian.Mat.Solid); } Run_(a, b); Run_(b, c);
+        if (level + 1 < Floors.Count) return; uint wood = H(0x7a4e2c), white = H(0xefe6d2); float y = Floors[level]; Vector2 a = StairAt, b = StairAt + StairV * StairW, c = b + StairU * Run; void Run_(Vector2 p, Vector2 q) { m.Cylinder(V3(p, y + .95f), V3(q, y + .95f), .03f, .03f, 7, wood, Bostin.Mat.Solid); int n = (int)(Vector2.Distance(p, q) / .13f); for (int k = 1; k < n; k++) { var x = Vector2.Lerp(p, q, (float)k / n); m.Cylinder(V3(x, y), V3(x, y + .94f), .013f, .013f, 5, white, Bostin.Mat.Solid, false); } foreach (var x in new[] { p, q }) m.Cylinder(V3(x, y), V3(x, y + 1.03f), .045f, .045f, 8, wood, Bostin.Mat.Solid); } Run_(a, b); Run_(b, c);
     }
     /// Ear clipping. Copes with the odd shapes map footprints come in.
     public static List<Vector2[]> Ears(Vector2[] poly)

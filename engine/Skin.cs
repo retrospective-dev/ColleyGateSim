@@ -1,7 +1,7 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
 using OpenTK.Graphics.OpenGL4;
-namespace Phyrexian;
+namespace Bostin;
 
 /// A corner of a mesh that bends: up to four bones pull on it.
 [StructLayout(LayoutKind.Sequential)]

@@ -1,5 +1,5 @@
 using System.Numerics;
-using Phyrexian;
+using Bostin;
 namespace ColleyGate.Game;
 
 /// Golden gnomes tucked away round town, in the same places every time so that the ones already found can be remembered.

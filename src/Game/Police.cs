@@ -1,5 +1,5 @@
 using System.Numerics;
-using Phyrexian;
+using Bostin;
 namespace ColleyGate.Game;
 
 /// The law. Trouble fills the heat meter; when it is full they come for you, in greater numbers the longer it goes on, until they catch you or lose sight of you for long enough.

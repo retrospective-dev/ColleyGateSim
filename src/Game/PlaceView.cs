@@ -1,5 +1,5 @@
 using System.Numerics;
-using Phyrexian;
+using Bostin;
 namespace ColleyGate.Game;
 
 /// Boards outside property, the page for each, calls to answer and places on the map.
@@ -34,17 +34,17 @@ public sealed partial class App
         }
         float ty = y + 88; foreach (var (a, t, f) in info) { ui.Text(a, x + 2, ty, 18, Dim); ui.Text(t, x + (a == "" ? 2 : 84), ty, 18, Ink); if (f >= 0) Bar(x + 380, ty + 6, 210, 11, M.Clamp(f, 0, 1), f < .15f ? M.Hex(0xff5a3a) : M.Hex(0x35c24a)); ty += 28; } ty = y + 182;
         for (int i = 0; i < l.Count; i++) { var c = l[i]; float ry = ty + i * 42; bool on = i == placeRow; if (on) ui.Brush(x - 8, ry - 3, w + 8, 41, c.Can ? Gold : M.Hex(0x8a7c70)); uint col = on ? M.Hex(0xfdf6e3) : c.Can ? Ink : M.Hex(0xa89c8c); ui.BrushText(c.Text, x + 10, ry, 27, col); ui.BrushText(c.Note, x + w - 16, ry, 27, col, 1); } if (l.Count == 0) ui.Text("Shops and warehouses you own will be listed here", x + 2, ty, 18, Dim);
-        if (l.Count > 0 && l[Math.Clamp(placeRow, 0, l.Count - 1)].Hint is { Length: > 0 } hint) ui.Text(hint, x + 2, y + h - 52, 18, Ink); ui.Text(s.Page == "" ? "Up and down to choose    Enter to do it    E to leave" : "Up and down to choose    Enter to do it    E to go back", x + w / 2, y + h - 22, 16, Dim, .5f); Outline($"£{s.Cash:n0}", W - 26, 22, 40, M.Hex(0x8cf07a), 1); Outline(s.Title, W - 26, 70, 26, M.Hex(0xffd21f), 1);
+        if (l.Count > 0 && l[Math.Clamp(placeRow, 0, l.Count - 1)].Hint is { Length: > 0 } hint) ui.Text(hint, x + 2, y + h - 52, 18, Ink); ui.Text(s.Page == "" ? Prompt.Or("Up and down to choose    Enter to do it    E to leave", "Up and down to choose    A to do it    B to leave") : Prompt.Or("Up and down to choose    Enter to do it    E to go back", "Up and down to choose    A to do it    B to go back"), x + w / 2, y + h - 22, 16, Dim, .5f); Outline($"£{s.Cash:n0}", W - 26, 22, 40, M.Hex(0x8cf07a), 1); Outline(s.Title, W - 26, 70, 26, M.Hex(0xffd21f), 1);
         SignBox(W, H); if (s.ToastT > 0) { float a = M.Clamp(s.ToastT * 2, 0, 1), tw = ui.BrushWidth(s.Toast, 27) + 60; ui.Brush(W * .72f - tw / 2, H - 120, tw, 52, M.Hex(0xf4e8cc, .95f * a)); ui.BrushText(s.Toast, W * .72f, H - 116, 27, M.Hex(0x2b1a1c, a), .5f); }
     }
     void TypeSign(OpenTK.Windowing.GraphicsLibraryFramework.KeyboardState k)
     {
-        if (typed.Length > 22) typed = typed[..22]; if (k.IsKeyPressed(OpenTK.Windowing.GraphicsLibraryFramework.Keys.Backspace) && typed.Length > 0) typed = typed[..^1]; if (k.IsKeyPressed(OpenTK.Windowing.GraphicsLibraryFramework.Keys.Enter)) { sim.Rename(typed); typing = 0; }
+        if (typed.Length > 22) typed = typed[..22]; if (Hit(OpenTK.Windowing.GraphicsLibraryFramework.Keys.Backspace) && typed.Length > 0) typed = typed[..^1]; if (Hit(OpenTK.Windowing.GraphicsLibraryFramework.Keys.Enter)) { sim.Rename(typed); typing = 0; }
     }
-    void SignBox(float W, float H) { if (typing != 3) return; ui.Brush(W / 2 - 330, H / 2 - 90, 660, 180, Ink); ui.Brush(W / 2 - 322, H / 2 - 82, 644, 164, Panel); ui.Text("What should the sign say?", W / 2, H / 2 - 64, 20, Dim, .5f); ui.BrushText(typed + (time * 2 % 1 < .5f ? "|" : " "), W / 2, H / 2 - 34, 46, Ink, .5f); ui.Text("Enter to hang it    Esc to leave it    Empty for the old name", W / 2, H / 2 + 44, 16, Dim, .5f); }
+    void SignBox(float W, float H) { if (typing != 3) return; ui.Brush(W / 2 - 330, H / 2 - 90, 660, 180, Ink); ui.Brush(W / 2 - 322, H / 2 - 82, 644, 164, Panel); ui.Text("What should the sign say?", W / 2, H / 2 - 64, 20, Dim, .5f); ui.BrushText(typed + (time * 2 % 1 < .5f ? "|" : " "), W / 2, H / 2 - 34, 46, Ink, .5f); ui.Text(Prompt.Or("Enter to hang it    Esc to leave it    Empty for the old name", "Up and down for letters, right to add    A to hang it    B to leave it"), W / 2, H / 2 + 44, 16, Dim, .5f); }
     void TipHud(float W, float H)
     {
-        if (sim.Ringing is not { } t || !sim.Playing) return; float w = MathF.Max(ui.BrushWidth(t.Text, 27) + 60, 420), x = W / 2 - w / 2 + MathF.Sin(time * 40) * 3 * MathF.Max(0, 1 - (t.For - t.Left) * 2), y = 104; ui.Brush(x, y, w, 104, Panel); float nw = ui.BrushWidth(t.From, 28) + 36; ui.Brush(x + 18, y - 24, nw, 42, sim.Duty ? M.Hex(0x1c3f9c) : Gold); ui.BrushText(t.From, x + 18 + nw / 2, y - 21, 28, M.Hex(0xfdf6e3), .5f); ui.BrushText(t.Text, W / 2, y + 22, 27, Ink, .5f); ui.Text("N to answer", W / 2, y + 62, 17, Dim, .5f); Bar(x + 30, y + 90, w - 60, 5, t.Left / t.For, M.Hex(0x22c7e8));
+        if (sim.Ringing is not { } t || !sim.Playing) return; float w = MathF.Max(ui.BrushWidth(t.Text, 27) + 60, 420), x = W / 2 - w / 2 + MathF.Sin(time * 40) * 3 * MathF.Max(0, 1 - (t.For - t.Left) * 2), y = 104; ui.Brush(x, y, w, 104, Panel); float nw = ui.BrushWidth(t.From, 28) + 36; ui.Brush(x + 18, y - 24, nw, 42, sim.Duty ? M.Hex(0x1c3f9c) : Gold); ui.BrushText(t.From, x + 18 + nw / 2, y - 21, 28, M.Hex(0xfdf6e3), .5f); ui.BrushText(t.Text, W / 2, y + 22, 27, Ink, .5f); ui.Text(Prompt.Or("N to answer", "D-pad up to answer"), W / 2, y + 62, 17, Dim, .5f); Bar(x + 30, y + 90, w - 60, 5, t.Left / t.For, M.Hex(0x22c7e8));
     }
     /// Numbered on the map, with the names down the side.
     void MapPlaces(Func<Vector2, Vector2> P, float W, float x1)

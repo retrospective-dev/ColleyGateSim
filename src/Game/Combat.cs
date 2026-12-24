@@ -1,5 +1,5 @@
 using System.Numerics;
-using Phyrexian;
+using Bostin;
 namespace ColleyGate.Game;
 
 /// Lad: fists. Bat: longer reach, hits harder. Hard: big, slow, cannot be blocked for free or knocked about. Thrower: keeps away and lobs bottles.

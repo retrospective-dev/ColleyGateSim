@@ -8,12 +8,12 @@
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="$(GameFiles)/ColleyGate.dll" />
-    <Reference Include="$(GameFiles)/Phyrexian.dll" />
+    <Reference Include="$(GameFiles)/Bostin.dll" />
     <Using Include="System" />
     <Using Include="System.Collections.Generic" />
     <Using Include="System.Linq" />
     <Using Include="System.Numerics" />
-    <Using Include="Phyrexian" />
+    <Using Include="Bostin" />
     <Using Include="ColleyGate.Game" />
   </ItemGroup>
 </Project>

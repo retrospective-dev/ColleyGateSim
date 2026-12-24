@@ -1,5 +1,5 @@
 using System.Numerics;
-using Phyrexian;
+using Bostin;
 namespace ColleyGate.Game;
 
 public enum Do { Go, Collect, Smash, Tail, Wreck, Lose, Beat, Stop, Nab, Brawl, Boards, Carry, Flash, Hold, Drift }

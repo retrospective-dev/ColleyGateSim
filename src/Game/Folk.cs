@@ -1,6 +1,6 @@
 using System.Numerics;
-using Phyrexian;
-using static Phyrexian.Clay;
+using Bostin;
+using static Bostin.Clay;
 namespace ColleyGate.Game;
 
 /// The people: sculpted in clay, standing with their arms half out, and weighted to a skeleton that `App.Figure` poses.

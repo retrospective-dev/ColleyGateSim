@@ -1,5 +1,5 @@
 using System.Numerics;
-namespace Phyrexian;
+namespace Bostin;
 
 /// Sculpting with distances: shapes that melt into one another, and the mesh that wraps them.
 public static class Clay

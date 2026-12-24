@@ -2,7 +2,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using System.Security.Cryptography;
-using Phyrexian;
+using Bostin;
 namespace ColleyGate.Game;
 
 public static class Updates
@@ -23,7 +23,7 @@ public static class Updates
     static string Sum(byte[] b) => Convert.ToHexStringLower(SHA256.HashData(b));
     public static void Test(Action<string, bool, string> check)
     {
-        string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "phyrexian-update-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(dir); int port; using (var t = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0)) { t.Start(); port = ((IPEndPoint)t.LocalEndpoint).Port; }
+        string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bostin-update-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(dir); int port; using (var t = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0)) { t.Start(); port = ((IPEndPoint)t.LocalEndpoint).Port; }
         var served = new Dictionary<string, byte[]>(); var web = new HttpListener(); web.Prefixes.Add($"http://127.0.0.1:{port}/"); web.Start(); int asked = 0;
         var loop = Task.Run(() => { while (true) { HttpListenerContext c; try { c = web.GetContext(); } catch { return; } asked++; var p = Uri.UnescapeDataString(c.Request.Url!.AbsolutePath)[1..]; if (served.TryGetValue(p, out var b)) { c.Response.ContentLength64 = b.Length; c.Response.OutputStream.Write(b); } else c.Response.StatusCode = 404; c.Response.Close(); } });
         byte[] T(string s) => Encoding.UTF8.GetBytes(s); byte[] ListOf(string v, Dictionary<string, byte[]> f) => JsonSerializer.SerializeToUtf8Bytes(new Updater.Manifest(v, "game.exe", [.. f.Select(q => new Updater.Item(q.Key, q.Value.Length, Sum(q.Value)))]));

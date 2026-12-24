@@ -1,5 +1,5 @@
 using System.Numerics;
-using Phyrexian;
+using Bostin;
 namespace ColleyGate.Game;
 
 /// Sets up the action for `--shot x.png --scene drift|race|chase|shoot|boom|nicked`, so that it can be looked at without playing.

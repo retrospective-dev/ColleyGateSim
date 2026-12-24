@@ -1,5 +1,5 @@
 using System.Numerics;
-using Phyrexian;
+using Bostin;
 namespace ColleyGate.Game;
 
 /// Plays every job from the first word to the pay-out with a computer at the wheel: `--selftest --jobs` (JOB=0..21 for one).

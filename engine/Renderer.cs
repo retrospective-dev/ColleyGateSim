@@ -1,6 +1,6 @@
 using System.Numerics;
 using OpenTK.Graphics.OpenGL4;
-namespace Phyrexian;
+namespace Bostin;
 
 public struct Light { public Vector3 Pos; public float Range; public Vector3 Color; public Vector3 Dir; public float Cone; }
 

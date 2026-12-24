@@ -3,7 +3,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Numerics;
 using System.Text;
-using Phyrexian;
+using Bostin;
 namespace ColleyGate.Game;
 
 /// Checks of importing, scenes and networking, run by --selftest.
@@ -22,7 +22,7 @@ public static class EngineTest
     static bool Throws(Action a) { try { a(); return false; } catch (Exception e) when (e is InvalidDataException or System.Text.Json.JsonException or FileNotFoundException) { return true; } }
     public static void Run(Action<string, bool, string> check)
     {
-        string dir = Directory.CreateTempSubdirectory("phyrexian").FullName;
+        string dir = Directory.CreateTempSubdirectory("bostin").FullName;
         try
         {
             string f = System.IO.Path.Combine(dir, "crate.glb"); File.WriteAllBytes(f, SampleGlb(true)); var m = Gltf.Load(f); var c = m.Parts[0].Mesh.V[0].C;

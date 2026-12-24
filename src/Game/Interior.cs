@@ -1,5 +1,5 @@
 using System.Numerics;
-using Phyrexian;
+using Bostin;
 namespace ColleyGate.Game;
 
 /// The inside of one building, or of one shop in a row: rooms, stairs, furniture and what you can walk on.
@@ -72,9 +72,9 @@ public sealed partial class Interior
     {
         var on = Doors.SelectMany(d => Shell.B.Signs.Where(g => g.edge == d.Ref.Door.Edge)).Select(g => g.name).ToList(); if (Shell.Cuts.Count > 0) foreach (var d in Doors) { var g = Shell.B.Signs.Where(x => x.edge == d.Ref.Door.Edge).ToList(); int units = Shell.Cuts.Count(c => c.edge == d.Ref.Door.Edge) + 1, u = (int)(d.Ref.Door.Mid / Shell.Len(d.Ref.Door.Edge) * units); if (g.Count > 0) { on = u < g.Count ? [g[u].name] : []; break; } }
         if (Shell.Names is { } names) { var d = Doors.FirstOrDefault(d => d.Ref.Door.Edge == Shell.Cuts[0].edge); on = [names[d == null ? ^1 : Math.Min(names.Length - 1, Shell.Cuts.Count(c => c.s < d.Ref.Door.Mid))]]; }
-        Name = on.FirstOrDefault() ?? (Shell.Cuts.Count == 0 ? Shell.B.Signs.FirstOrDefault().name : null) ?? ""; if (Shell.B.Signs.Any(g => g.name == "The Little Chop House") && Doors.Any(d => d.Ref.Door.S0 > 6 && d.Ref.Door.Floor == Shell.Floor)) { Name = "The Little Chop House"; return "pub"; } string t = " " + Name.ToLowerInvariant() + " "; bool Has(params string[] w) => w.Any(t.Contains);
+        Name = on.FirstOrDefault() ?? (Shell.Cuts.Count == 0 ? Shell.B.Signs.FirstOrDefault().name : null) ?? ""; if (Shell.B.Signs.Any(g => g.name == "The Merry Puddler") && Doors.Any(d => d.Ref.Door.S0 > 6 && d.Ref.Door.Floor == Shell.Floor)) { Name = "The Merry Puddler"; return "pub"; } string t = " " + Name.ToLowerInvariant() + " "; bool Has(params string[] w) => w.Any(t.Contains);
         if (Has("church", "chapel", "gospel", "mosque", "temple")) return "church"; if (Has("cradley nick")) return "office"; if (Has("batter", "cob father")) return "takeaway"; if (Has("legless")) return "pub"; if (Has("cut above")) return "salon"; if (Has("insert coin")) return "games"; if (Has("school", "academy", "college", "nursery", "pre-school")) return "school"; if (Shell.B.k == "civic") return "hall"; if (Shell.B.k is "flats") return "flats"; if (Shell.B.k == "garage") return "garage";
-        if (Has(" inn ", " arms ", " pub ", "round of beef", "tavern", "ale ", " bar ", "witch", "social club", "working men")) return "pub"; if (Has("groom", "barber", "hair", "beauty", "nail", "salon", "tan")) return "salon"; if (Has("pizza", "grill", "balti", "chop", "fish", "kebab", "chicken", "saporito", "chinese", "cafe", "sandwich", "bak", "tandoori", "curry", "kitchen", "burger")) return "takeaway";
+        if (Has(" inn ", " arms ", " pub ", "side of bacon", "merry puddler", "tavern", "ale ", " bar ", "witch", "social club", "working men")) return "pub"; if (Has("groom", "barber", "hair", "beauty", "nail", "salon", "tan")) return "salon"; if (Has("pizza", "grill", "balti", "chop", "fish", "kebab", "chicken", "chinese", "cafe", "sandwich", "bak", "tandoori", "curry", "kitchen", "burger")) return "takeaway";
         if (Has("vintage gamer", "geek", "repair", "comput", "phone", "game", "tech")) return "games"; if (Has("supermarket", "tesco", "co-op", "lidl", "aldi", "spar", "asda", "convenience", "news", "store", "off licen", "market", "pharmacy", "chemist")) return "market"; if (Shell.B.k == "shop") return "shop"; if (Shell.B.k == "shed") return Name != "" && Has("gym", "fitness") ? "hall" : "works"; return "home";
     }
     bool Homely => Kind is "home" or "flats"; bool Trade => Kind is "shop" or "market" or "games" or "salon" or "takeaway" or "pub";
@@ -84,7 +84,7 @@ public sealed partial class Interior
     Rect Mat(DoorRef d, float deep) => new(d.At - d.Out * deep / 2, new(d.Out.Y, -d.Out.X), d.Door.Width / 2 + .05f, deep / 2);
     void Plan()
     {
-        float y0 = Doors.Count > 0 ? Doors.OrderBy(d => d.Ref.Door.Kind).First().Ref.Door.Floor : Shell.Floor, eave = Shell.Eave - .05f; Floors.Add(y0); int want = Kind is "works" or "garage" or "church" ? 1 : Math.Max(1, Shell.B.f); if (Shell.B.Signs.Any(g => g.name == "The Little Chop House")) want = 2;
+        float y0 = Doors.Count > 0 ? Doors.OrderBy(d => d.Ref.Door.Kind).First().Ref.Door.Floor : Shell.Floor, eave = Shell.Eave - .05f; Floors.Add(y0); int want = Kind is "works" or "garage" or "church" ? 1 : Math.Max(1, Shell.B.f); if (Shell.B.Signs.Any(g => g.name == "The Merry Puddler")) want = 2;
         for (int k = 1; k < want; k++) { float y = MathF.Max(Shell.Floor + k * Shell.Storey, Floors[^1] + 2.4f); if (y + 2.0f > eave) break; Floors.Add(y); }
         // a middle corridor for the big blocks, the same on every floor
         float area = MathF.Abs(AreaOf(outline)); (Vector2 c, Vector2 u)? hallA = null, hallB = null; Rect hall = default; if (!open && area > 170 && (Kind is "flats" or "school" or "hall" || Kind == "home" && area > 230)) FindHall(ref hallA, ref hallB, ref hall);

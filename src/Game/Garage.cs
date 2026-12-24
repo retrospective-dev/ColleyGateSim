@@ -1,5 +1,5 @@
 using System.Numerics;
-using Phyrexian;
+using Bostin;
 namespace ColleyGate.Game;
 
 /// One of the player's cars: what it costs, or 0 for one that has to be won.
@@ -16,7 +16,7 @@ public struct Loose { public Vector3 At, Vel, Col; public int Kind; }
 public sealed partial class Sim
 {
     public static readonly Deal[] Deals = [
-        new(CarKind.Nova, "The Supernova", 0, new(.96f, .96f, .95f), "Yours. Weighs nothing, turns on a sixpence, free to fix"), new(CarKind.Hatch, "Little Red", 120, new(.86f, .10f, .08f), "Small, honest and easy to park"), new(CarKind.MilkFloat, "Two Pints", 90, new(.92f, .96f, .98f), "Goes nowhere fast. Clinks a lot"),
+        new(CarKind.Nova, "The Supernova", 0, new(.96f, .96f, .95f), "Weighs nothing, turns on a sixpence, free to fix"), new(CarKind.Hatch, "Little Red", 120, new(.86f, .10f, .08f), "Small, honest and easy to park"), new(CarKind.MilkFloat, "Two Pints", 90, new(.92f, .96f, .98f), "Goes nowhere fast. Clinks a lot"),
         new(CarKind.Mini, "Nipper", 150, new(.10f, .55f, .30f), "Tiny, light and full of beans"), new(CarKind.Estate, "Sunday Best", 200, new(.20f, .42f, .62f), "Room for the dog and the wallpaper"), new(CarKind.Saloon, "The Rep", 260, new(.42f, .45f, .52f), "Quick, comfy and wants to sell you a kitchen"),
         new(CarKind.Van, "White Lightning", 300, new(.95f, .95f, .94f), "Own the outside lane"), new(CarKind.IceCream, "Ninety-Nine", 420, new(.98f, .95f, .86f), "Heavy, tough and covered in sprinkles"), new(CarKind.Buggy, "Mudlark", 550, new(1.0f, .55f, .05f), "Happier on grass than on tarmac"),
         new(CarKind.Pickup, "The Gaffer", 650, new(.12f, .30f, .62f), "Hard as nails, climbs anything"), new(CarKind.Bus, "Last Bus", 800, new(.72f, .07f, .10f), "Eleven tons. Everyone gets out of the way"), new(CarKind.Muscle, "Bostin' Brute", 1000, new(.98f, .42f, .04f), "Loud, wide and always sideways"),

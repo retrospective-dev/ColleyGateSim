@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Numerics;
 using OpenTK.Graphics.OpenGL4;
-using Phyrexian;
+using Bostin;
 namespace ColleyGate.Game;
 
 /// Fixed views, timed on the processor and the graphics card, so two builds or two machines can be compared.

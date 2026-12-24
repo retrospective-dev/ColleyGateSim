@@ -1,5 +1,5 @@
 using System.Numerics;
-using Phyrexian;
+using Bostin;
 namespace ColleyGate.Game;
 
 /// One of Slick Homes' billboards. They do not come back.
@@ -34,7 +34,7 @@ public sealed partial class Sim
     static readonly string[] chat = ["\"Do you know a quick way?\"", "\"I'm not in a rush. Well, I am.\"", "\"Last driver talked the whole way. I loved it.\"", "\"Is that smell you or the car?\"", "\"Mind the cat. No, the other cat.\"", "\"My nan drives faster than this.\"", "\"Can you wait outside? I might not be long.\"", "\"I've left the iron on.\""];
     public void ToggleCab()
     {
-        if (!Playing) return; if (Cabbing) { StopCab(); return; } if (Job != null || Race != null || Wanted || Duty || Frozen) { Say("Not right now"); return; } if (Car is not { Wreck: false }) { Say("You need a car to be a taxi"); return; } Cabbing = true; Fares = 0; fareIn = 1; Say("Taxi light's on. J to stop");
+        if (!Playing) return; if (Cabbing) { StopCab(); return; } if (Job != null || Race != null || Wanted || Duty || Frozen) { Say("Not right now"); return; } if (Car is not { Wreck: false }) { Say("You need a car to be a taxi"); return; } Cabbing = true; Fares = 0; fareIn = 1; Say(Prompt.Or("Taxi light's on. J to stop", "Taxi light's on. D-pad right to stop"));
     }
     void StopCab() { if (!Cabbing) return; Cabbing = false; if (Job?.Cab == true) { var a = Job; Drop(); _ = a; } Rider = null; Best_("Fares in a row", Fares); Say(Fares > 0 ? $"Taxi light's off. {Fares} fares" : "Taxi light's off"); }
     void Cab(float dt)

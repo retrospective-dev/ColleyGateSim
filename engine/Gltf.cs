@@ -2,7 +2,7 @@ using System.Buffers.Binary;
 using System.Numerics;
 using System.Text.Json;
 using StbImageSharp;
-namespace Phyrexian;
+namespace Bostin;
 
 public sealed class Picture { public int W, H; public byte[] Rgba = []; }
 public sealed class ModelPart { public readonly MeshBuilder Mesh = new(); public Picture? Image; }

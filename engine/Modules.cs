@@ -1,5 +1,5 @@
 using System.Diagnostics;
-namespace Phyrexian;
+namespace Bostin;
 
 /// One self-contained piece of a game: a built-in system or a script. Override only what it needs.
 public abstract class Module

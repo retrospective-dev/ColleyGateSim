@@ -1,5 +1,5 @@
 using System.Numerics;
-using Phyrexian;
+using Bostin;
 namespace ColleyGate.Game;
 
 /// Something fitted to a car at a phone box, in three stages.
@@ -72,6 +72,6 @@ public sealed partial class App
             var p = Sim.Parts[i]; int n = sim.StageOf(d.Kind, i); float ry = y + 86 + i * 58; if (i == partAt) ui.Rect(x - 10, ry - 4, 430, 54, M.Hex(0x15101a, .13f), 5); ui.BrushText(p.Name, x + 2, ry - 2, 28, Ink); ui.Text(n < Sim.Stages ? "Next: " + p.Stages[n] : p.Stages[n - 1] + ", the best there is", x + 4, ry + 29, 14, Dim);
             for (int q = 0; q < Sim.Stages; q++) { ui.Rect(x + 214 + q * 40, ry + 13, 34, 16, M.Hex(0x15101a), 4); ui.Rect(x + 216 + q * 40, ry + 15, 30, 12, q < n ? Gold : M.Hex(0xcfc4ae), 3); } ui.Text(n < Sim.Stages ? $"£{Sim.PartPrice(d.Kind, n + 1)}" : "Done", x + 412, ry + 11, 18, n < Sim.Stages && sim.Cash >= Sim.PartPrice(d.Kind, n + 1) ? Ink : Dim, 1);
         }
-        int now = sim.StageOf(d.Kind, partAt); bool full = now >= Sim.Stages, can = !full && sim.Cash >= Sim.PartPrice(d.Kind, now + 1); ui.Brush(x - 8, y + 326, 430, 56, can ? Gold : M.Hex(0x8a7c70)); ui.BrushText(full ? "Nothing left to fit" : $"Fit it for £{Sim.PartPrice(d.Kind, now + 1)}", x + 206, y + 331, 34, M.Hex(0xfdf6e3), .5f); ui.Text(Sim.Parts[partAt].Does + ".  Tab for cars", x + 206, y + 392, 16, Dim, .5f);
+        int now = sim.StageOf(d.Kind, partAt); bool full = now >= Sim.Stages, can = !full && sim.Cash >= Sim.PartPrice(d.Kind, now + 1); ui.Brush(x - 8, y + 326, 430, 56, can ? Gold : M.Hex(0x8a7c70)); ui.BrushText(full ? "Nothing left to fit" : $"Fit it for £{Sim.PartPrice(d.Kind, now + 1)}", x + 206, y + 331, 34, M.Hex(0xfdf6e3), .5f); ui.Text(Sim.Parts[partAt].Does + Prompt.Or(".  Tab for cars", ".  X for cars"), x + 206, y + 392, 16, Dim, .5f);
     }
 }

@@ -1,17 +1,17 @@
 using System.Diagnostics;
 using System.Numerics;
 using OpenTK.Windowing.GraphicsLibraryFramework;
-using Phyrexian;
-using Phyrexian.Editing;
+using Bostin;
+using Bostin.Editing;
 namespace ColleyGate.Game;
 
-/// Opens the Phyrexian Editor on this game's map.
+/// Opens the Bostin Editor on this game's map.
 public static class EditorMain
 {
     public static int Run(string[] args)
     {
         string? O(string n) { int i = Array.IndexOf(args, n); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
-        bool test = args.Contains("--shot"); string? content = O("--content"); string? temp = null; if (test && content == null) content = temp = Directory.CreateTempSubdirectory("phyrexian").FullName;
+        bool test = args.Contains("--shot"); string? content = O("--content"); string? temp = null; if (test && content == null) content = temp = Directory.CreateTempSubdirectory("bostin").FullName;
         try
         {
             string root = ""; var app = new EditorApp(1600, 900, test, f => { var s = new Sim(f, content); s.World.Upload(); root = s.Project.Root; return (s.World, s.Project); });

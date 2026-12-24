@@ -1,5 +1,5 @@
 using System.Numerics;
-using Phyrexian;
+using Bostin;
 using OpenTK.Graphics.OpenGL4;
 namespace ColleyGate.Game;
 

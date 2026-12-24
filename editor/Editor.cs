@@ -1,8 +1,8 @@
 using System.Globalization;
 using System.Numerics;
 using OpenTK.Windowing.GraphicsLibraryFramework;
-using Phyrexian;
-namespace Phyrexian.Editing;
+using Bostin;
+namespace Bostin.Editing;
 
 /// One frame of input, so the editor can be driven by a window or by a test.
 public sealed class Input
@@ -157,7 +157,7 @@ public sealed class Editor
     }
     void Top(float W)
     {
-        Panel(8, 8, W - 16, TopH - 8); ui.Text("Phyrexian Editor", 22, 17, 19, Dark); float x = 190; if (Button("Import model", x, 14, 116)) Browse(); x += 124; if (Button(Dirty ? "Save *" : "Save", x, 14, 72)) Save(); x += 80; if (Button("Undo", x, 14, 60)) Undo(); x += 68; if (Button("Redo", x, 14, 60)) Redo(); x += 82;
+        Panel(8, 8, W - 16, TopH - 8); ui.Text("Bostin Editor", 22, 17, 19, Dark); float x = 190; if (Button("Import model", x, 14, 116)) Browse(); x += 124; if (Button(Dirty ? "Save *" : "Save", x, 14, 72)) Save(); x += 80; if (Button("Undo", x, 14, 60)) Undo(); x += 68; if (Button("Redo", x, 14, 60)) Redo(); x += 82;
         if (Button("Add player start", x, 14, 130, placingSpawn)) { placingSpawn = !placingSpawn; Placing = null; } x += 138; if (Button("Snap 0.5 m", x, 14, 96, snap)) snap = !snap; x += 104; if (Button($"Time {(int)Sky.Hour:00}:00", x, 14, 94)) Sky.Hour = ((int)Sky.Hour + 2) % 24; x += 102; if (Play != null && Button("Play from here", x, 14, 122)) { if (Save()) { Play(Eye); Say("Starting the game. Save here to update it while it runs."); } }
     }
     void Left(float H)

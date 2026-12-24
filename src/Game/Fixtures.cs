@@ -1,5 +1,5 @@
 using System.Numerics;
-using Phyrexian;
+using Bostin;
 namespace ColleyGate.Game;
 
 public enum Fixed { Lamp, Nameplate, BusStop, Shelter, PostBox, Signal, Wall, Hedge, Fence }
@@ -48,7 +48,7 @@ public sealed partial class Sim
     /// Noise, sparks and trouble for what has just been flattened, and putting it back once nobody is looking.
     void Street(float dt)
     {
-        if (Car is { } sc && MathF.Abs(now.Move.Y) > .5f && sc.Speed < 1.2f && !Frozen && Race is not { Count: > 0 }) { if ((boxed += dt) > 3) { boxed = -12; Say("Boxed in? R puts you back on the road"); } } else boxed = MathF.Min(boxed + dt, 0); Map.Breakable = Playing; for (; seenBroken < Map.Broken.Count; seenBroken++)
+        if (Car is { } sc && MathF.Abs(now.Move.Y) > .5f && sc.Speed < 1.2f && !Frozen && Race is not { Count: > 0 }) { if ((boxed += dt) > 3) { boxed = -12; Say(Prompt.Or("Boxed in? R puts you back on the road", "Boxed in? Click the right stick to get back on the road")); } } else boxed = MathF.Min(boxed + dt, 0); Map.Breakable = Playing; for (; seenBroken < Map.Broken.Count; seenBroken++)
         {
             var f = Map.Broken[seenBroken]; Felled?.Invoke(f); if (Vector2.DistanceSquared(f.At, Focus) > 120 * 120) continue; Audio.Thud(f.Kind is Fixed.Hedge or Fixed.Nameplate ? .15f : .45f); var at = On(f.At, .6f); var push = new Vector3(f.Push.X, 2, f.Push.Y) * .1f;
             bool mine = Car != null && Vector2.DistanceSquared(f.At, Car.Pos) < 36; if (f.Kind is Fixed.Lamp or Fixed.Signal) Show(FxKind.Spark, On(f.At, 1.2f), push, 1.6f); else Show(FxKind.Smoke, at, push * .5f, f.Kind == Fixed.Wall ? 1 : .6f); if (f.Kind == Fixed.PostBox) for (int i = 0; i < 8 && Bits.Count < 60; i++) Bits.Add(new() { At = at, Vel = new(f.Push.X * .4f + 3 * MathF.Cos(i * 2.4f), 5 + i * .4f, f.Push.Y * .4f + 3 * MathF.Sin(i * 2.4f)), Kind = 4, Col = new(.95f, .93f, .86f) });

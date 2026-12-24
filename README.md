@@ -27,6 +27,26 @@ Walk up to any door and press E. Every building in the map can be entered, and e
 
 Doors are not shared between players: each player opens their own.
 
+## Controller
+
+Any Xbox-style controller works through XInput on Windows, menus included. Plug it in whenever you like; the prompts change to match whatever you touched last, and the game pauses if the controller is unplugged. Stick speed, rumble and inverted look are in the menu. For a PlayStation or other controller, start the game through Steam, which makes it look like an Xbox one.
+
+| | On foot | In a car |
+|---|---|---|
+| Left stick | Walk, all the way to run | Steer |
+| Right stick | Look | Look |
+| RT / LT | Hit or fire / aim or block | Accelerate / brake and reverse |
+| A | Jump, or dodge while blocking | Drift |
+| B | | Boost |
+| X | Doors, cars, people, boards | Get out, start a race |
+| Y | Change view | Change view |
+| LB / RB | Previous / next weapon | Horn / drift |
+| D-pad | Up: answer. Left: lights. Right: taxi light. Hold down: give up a job | The same |
+| Right stick click | | Back to the road |
+| Back / Start | Full map / menu | The same |
+
+In menus: D-pad or left stick to move, A to choose, B to go back, X for upgrades at a phone box. When a name is asked for, up and down change the letter and right adds one.
+
 ## Driving, racing and trouble
 
 - **Drifting:** at speed, steer and tap Space. Steer into the slide to tighten it, ease off to widen it, hold the other way to flick into the next bend, and let go to straighten up. Slides fill the boost bar (Shift).
@@ -77,7 +97,7 @@ The Windows game looks for a newer version when it starts, fetches only the file
 
 Updates come from the `windows` folder on `main`. To send one out: raise `<Version>` in `ColleyGate.csproj`, publish, run `python tools/package.py <published folder> windows`, then commit and push. The checks prove a file arrived intact, not who wrote it, so anyone who can push to `main` can update everybody's game.
 
-## Phyrexian Engine
+## Bostin Engine
 
 The engine is its own library in `engine/` and knows nothing about Colley Gate. A game implements `IStage` (ground height and how to draw itself) and gets the rest.
 
@@ -86,13 +106,14 @@ The engine is its own library in `engine/` and knows nothing about Colley Gate. 
 - `engine/Clay.cs` - sculpting with shapes that melt together, turned into smooth meshes; `engine/Skin.cs` - meshes that bend with a skeleton
 - `engine/Scene.cs` - the content folder (`content/world.json` and `content/models`), placed entities, collision outlines
 - `engine/Updater.cs` - fetches, checks and swaps in new versions
+- `engine/Pad.cs` - controllers through XInput: dead zones, held-button repeat, rumble
 - `engine/Net.cs` - UDP: connection handshake, ordered reliable messages, newest-wins updates
-- `editor/` - the Phyrexian Editor
+- `editor/` - the Bostin Editor
 - `src/Game` - the game: map, vehicles, traffic, pedestrians, multiplayer session (`Online.cs`), HUD
 
 ### Editor
 
-Run `Phyrexian Editor.cmd` in the Windows build, or `dotnet run -c Release --project ColleyGate.csproj -- --editor`.
+Run `Bostin Editor.cmd` in the Windows build, or `dotnet run -c Release --project ColleyGate.csproj -- --editor`.
 
 1. Drop a `.glb` on the window or press Import model. In Blender: File > Export > glTF 2.0.
 2. Click the ground to place it. Shift places several; Q and E turn it.
@@ -126,19 +147,19 @@ OpenTK supplies only the OpenGL/GLFW bindings, StbImageSharp reads pictures insi
 
 ## Test
     dotnet run -c Release -- --selftest
-    dotnet run -c Release -- --selftest --inside     # or --walk, --reach, --engine, --town, --action, --empire, --race, --jobs, --scripts for one part
+    dotnet run -c Release -- --selftest --inside     # or --walk, --reach, --engine, --town, --action, --empire, --race, --jobs, --pad, --scripts for one part
     dotnet run -c Release -- --shot out.png --car --hour 21 --weather 2 --sim 5 --throttle 0.6
     dotnet run -c Release -- --shot out.png --scene drift --sim 1.1   # or race, chase, shoot, boom, police, nicked, phone, booth, lineup, faces, leap, tumble, talk, giver, job, gnome, smash, place, cop, mine, front, grubb, page, ending
 
 ## What is real and what is not
-Roads, street names, building footprints, most building heights, terrain (4 m grid from the 2 m LIDAR survey), tree positions and heights, woods, streams, the railway, bus stops, post boxes, crossings and shop names/positions come from open data. Facades, roofs, colours, gardens, fences, parked cars, lamp posts and everything indoors are generated. The Little Chop House and the terrace joined to it, the Round of Beef and the boarded-up row at the Colley Lane corner are modelled from photographs (`src/Game/Landmarks.cs`); the parts no photograph shows are guessed. A shopfront's real colours and layout go in `tools/shops.json`. To add or fix a shop sign, edit `SIGNS`/`SHORT` in `tools/bake_map.py` and bake again.
+Roads, street names, building footprints, most building heights, terrain (4 m grid from the 2 m LIDAR survey), tree positions and heights, woods, streams, the railway, bus stops, post boxes, crossings and shop positions come from open data. The names of shops, pubs, schools and churches are made up, apart from Vintage Gamer. Facades, roofs, colours, gardens, fences, parked cars, lamp posts and everything indoors are generated. Two pubs with the shops joined to them and the boarded-up row at the Colley Lane corner are modelled from photographs (`src/Game/Landmarks.cs`); the parts no photograph shows are guessed. A shopfront's real colours and layout go in `tools/shops.json`. To change a made-up name, edit `MADE_UP` in `tools/bake_map.py` and bake again.
 
 ## Data credits
 - Map data © OpenStreetMap contributors, ODbL, via Overture Maps Foundation (also Microsoft building footprints, ODbL, and Overture places)
 - Terrain Tiles on AWS (Mapzen/Tilezen and their sources)
 - Ground heights: Environment Agency LIDAR 2 m terrain model, © Environment Agency copyright and/or database right, Open Government Licence v3.0 (via Terrain Tiles)
 - Trees and woodland: High Resolution Canopy Height Maps by WRI and Meta, CC BY 4.0
-- Modelled by eye from photographs on Geograph (CC BY-SA 2.0): The Little Chop House and the Saporito shopfront from [6140144](https://www.geograph.org.uk/photo/6140144) and [1537822](https://www.geograph.org.uk/photo/1537822); the Round of Beef from [1537821](https://www.geograph.org.uk/photo/1537821) and [6140136](https://www.geograph.org.uk/photo/6140136); the row at the Colley Lane corner from [7415088](https://www.geograph.org.uk/photo/7415088). No photographs are included in the game.
+- Modelled by eye from photographs on Geograph (CC BY-SA 2.0): a pub and a shopfront from [6140144](https://www.geograph.org.uk/photo/6140144) and [1537822](https://www.geograph.org.uk/photo/1537822); a second pub from [1537821](https://www.geograph.org.uk/photo/1537821) and [6140136](https://www.geograph.org.uk/photo/6140136); the row at the Colley Lane corner from [7415088](https://www.geograph.org.uk/photo/7415088). No photographs are included in the game.
 - Fonts: Inter, and Bangers by The Bangers Project Authors for the comic lettering (`licences/Bangers-OFL.txt`), both SIL Open Font License
 
 ## Licence

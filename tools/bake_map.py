@@ -279,6 +279,37 @@ SHORT = {'Costcutter - The Broadstone':'Costcutter','Chainmakers Fish And Chips 
 ORDER = {n: i for row in (['Saporito','Grill Box','Vakas Balti'],) for i, n in enumerate(row)}
 CIVIC = ('Library','Centre','Church','School','Hospital','Club','Methodist')
 
+# No real business, school or church is named in the game. Signs are swapped for made-up ones once everything has been matched.
+# Trade words matter: Interior.Theme and World.Wares read them to pick the rooms and the window stock.
+MADE_UP = {'The Park Lane Tavern': 'The Crooked Kettle Tavern', 'Cradley Community Centre': 'The Big Room Community Centre', "Little Hands Children's Centre": "Wobbly Blocks Children's Centre",
+ 'Cradley Library': 'Town Library', 'Cradley Sports & Social Club': 'Bostin Sports & Social Club', 'The Elms Health Centre': 'Nettlebed Health Centre',
+ "St Peter's Church": "St Wulfgar's Church", 'Serviceline Midlands': 'Spanner & Daughters', 'Cradley CE Primary School': 'Anvil Rise Primary School',
+ 'Angel Ales': 'Cloudy Pint Ales', 'Overend Methodist Church': 'Lantern Row Church', 'Randhawa Stores': 'Odds & Ends Stores',
+ 'Drive In Autocentres': 'Bodge It Autocentre', 'Timbertree Primary School': 'Conker Bank Primary School', 'Haden Vale Pharmacy': 'Sniffles Pharmacy',
+ 'Black Country Caravans': 'Wobbly Wheels Caravans', 'The Chainmaker': 'The Rusty Link', 'Colley Lane Fish Bar': 'The Slippery Haddock Fish Shop',
+ 'Lyde Green Tyres': 'Roundabout Tyres', 'Party Occasions': 'Pop Goes The Party', 'West Midlands Hospital': 'Thistledown Hospital',
+ 'Premier Convenience': 'Top Of The Hill Convenience', 'The Gift Horse': 'The Ribbon Box', 'Decorrum': 'Paste & Paper',
+ 'The Laurels': 'The Magpies', 'Windmill Supermarket': 'Sunny Side Supermarket', 'Chinnar Balti Tandoori': 'Ginger Lantern Balti',
+ 'The Little Chop House': 'The Merry Puddler', 'Saporito': 'Wonky Slice Pizza', 'Grill Box': 'Hot Coals Grill',
+ 'Vakas Balti': 'Copper Ladle Balti', 'The Wicklow Witch': 'The Cackling Crow Inn', 'Paint & Barrel': 'Doodles & Daubs',
+ 'Appliance Repairs': 'Plugs & Fuses Repairs', 'Vision Grooming': 'Sharp Side Grooming', 'Vintage Gamer': 'Vintage Gamer',
+ 'Fixit-geek': 'Cracked Screen Phones', "Sam's hair salon": 'Curl Up Hair Salon', 'Colleygate Barbers': 'Clipper Row Barbers',
+ "Sam's": "Dolly's", 'Ants Antiques': 'Attic Treasure Antiques', 'Colley Gate Pharmacy': 'Spoonful Pharmacy',
+ 'Nisa Local': 'Nip In Stores', 'Colley Vape': 'Cumulus Vape', 'Golden Cup': 'Jade Teapot',
+ 'Chainmakers Fish & Chips': "Battered Bob's Fish & Chips", 'Rainbow Street': 'Marzipan Lane', 'RS Motors and Parts': 'Grease Monkey Motors',
+ 'PW Europarts': 'Nuts & Bolts Autoparts', 'Round Of Beef': 'Side Of Bacon', 'Halesowen Roofing': 'Slate Of The Art Roofing',
+ 'Windmill Launderette': 'Bubble Trouble Launderette', 'Oshenna': 'Velvet Moon', 'Bud-dys': "Buster's",
+ 'Flooring Surgeons': 'Underfoot Flooring', 'Builders Mart': 'Brick & Bag Builders', 'Che Bello': 'Fancy That',
+ 'Post Office': 'Parcels & Post', 'GS Convenience': 'Open Late Convenience', 'CRW Barbers': 'Short Back Barbers',
+ 'Bhandal Dental Practice': 'Pearly Row Dental Practice', 'Colley Gate Computers': 'Control Alt Computers', "Gate Barber's": 'The Hot Towel Barbers',
+ "Beecher's Chippy": "Vinegar Joe's Fish Shop", 'Costcutter': 'Penny Pincher Stores', 'Maan News': 'Paper Round News',
+ 'Lutley Oak': 'The Stumpy Oak'}
+def rename(blds):
+    for b in blds:
+        for s in b.get('s', []):
+            if s[0] not in MADE_UP: raise SystemExit(f'MADE_UP has no name for {s[0]!r}')
+            s[0] = MADE_UP[s[0]]
+
 def load_scan(rects):
     """The 1 m LIDAR surface, aligned to the building footprints. None if it was not downloaded."""
     f = pathlib.Path('mapraw/dsm.npz')
@@ -549,6 +580,7 @@ def main():
     for x in infra:
         if x['g'].geom_type == 'Point' and x['class'] in ('bus_stop','crossing','traffic_signals','post_box','bench','bollard'):
             if abs(x['g'].x) < HX and abs(x['g'].y) < HZ: I[x['class']].append(pt(x['g'].coords[0]))
+    rename(blds)
     data = dict(nodes=nodes, edges=edges, buildings=blds, trees=trees, infra=I, rail=rail, look=shop_looks(blds),
         walls=[[*g['wall'][0], *g['wall'][1], g['t']] for g in gardens if g['t'] < 2]+fences, parked=[g['car'] for g in gardens if g['car']])
     with gzip.open(OUT/'map.json.gz','wt',9) as fo: json.dump(data, fo, separators=(',',':'))
