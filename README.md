@@ -12,7 +12,9 @@ From source (.NET 10 SDK):
 
 The Windows build is in [`windows`](windows): download the whole folder (or the repository zip) and run `ColleyGate.exe`. Keep the `content` folder beside it.
 
-Controls are listed on the start screen (Esc brings it back). F3 shows debug information.
+Controls are listed on the start screen (Esc brings it back). F3 shows the frame rate and debug information.
+
+**Speed.** "Hold 100 fps" in the menu lowers edge smoothing first, then resolution, when the graphics card can't keep up, and puts them back when it can. `Benchmark.cmd` times eight fixed views and writes `benchmark.txt`. A building's rooms are only built and drawn once one of its doors opens.
 
 ## Going inside
 

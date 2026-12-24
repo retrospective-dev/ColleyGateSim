@@ -5,8 +5,8 @@ try
 {
     if (args.Contains("--selftest")) return SelfTest.Run(new[] { "engine", "town", "inside", "walk", "reach", "action", "race" }.FirstOrDefault(x => args.Contains("--" + x)));
     if (args.Contains("--editor")) return EditorMain.Run(args);
-    bool shot = args.Contains("--shot"); int w = 1600, h = 900; int i = Array.IndexOf(args, "--size"); if (i >= 0) { var q = args[i + 1].Split('x'); w = int.Parse(q[0]); h = int.Parse(q[1]); }
-    var app = new App(w, h, shot, Array.IndexOf(args, "--content") is var ci and >= 0 && ci + 1 < args.Length ? args[ci + 1] : null); if (shot) app.Shot(args, w, h); else app.Run(args); return 0;
+    bool shot = args.Contains("--shot"), bench = args.Contains("--bench"); int w = 1600, h = 900; int i = Array.IndexOf(args, "--size"); if (i >= 0) { var q = args[i + 1].Split('x'); w = int.Parse(q[0]); h = int.Parse(q[1]); }
+    var app = new App(w, h, shot || bench && args.Contains("--offscreen"), Array.IndexOf(args, "--content") is var ci and >= 0 && ci + 1 < args.Length ? args[ci + 1] : null); if (bench) return app.Bench(args, w, h, args.Contains("--offscreen")); if (shot) app.Shot(args, w, h); else app.Run(args); return 0;
 }
 catch (Exception e)
 {

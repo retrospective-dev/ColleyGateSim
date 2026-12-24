@@ -149,7 +149,7 @@ public sealed class Editor
     public void Draw(int w, int h, int target)
     {
         rend.Resize(w, h); rend.Time = time; Sky.Update(); rend.SetCamera(Eye, Matrix4x4.CreateLookAt(Eye, Eye + Forward, Vector3.UnitY), 1); rend.Lights.Clear(); view.Prepare(Eye, ghost is { Kind: "model" } ? [ghost] : null);
-        rend.Shadows(Sky, (i, f, s, si) => { stage.DrawShadow(i, f, Eye, s, si); view.Draw(si); }); rend.Scene(Sky, (f, s, si) => { stage.DrawScene(f, Eye, s, si, 420); view.Draw(si); }); rend.Post(target, Sky);
+        rend.Shadows(Sky, (i, f, s, si) => { stage.DrawShadow(i, f, Eye, s, si); view.Draw(si); }); rend.Scene(Sky, (f, s, si) => { stage.DrawScene(f, Eye, s, si, 420); view.Draw(si); }); rend.Post(target, Sky, w, h);
         ui.Begin(w, h); panels.Clear(); hotNow = null; float W = ui.Screen.X, H = ui.Screen.Y;
         foreach (var e in Scene.Entities) if (e.Kind == "spawn" && Vector2.Distance(new(e.X, e.Z), new(Eye.X, Eye.Z)) < 250) { Outline(e, M.Hex(0x2f7fb8)); if (Project2D(new(e.X, stage.Height(e.X, e.Z) + e.Lift + 2.1f, e.Z)) is { } p) ui.Text("Player start", p.X, p.Y - 16, 14, White, .5f); } else if (e.Kind == "model" && view.Asset(e.Model) == null) Outline(e, Red);
         if (ghost != null) Outline(ghost, M.Hex(0xf2c230)); if (Current is { } cur) Outline(cur, M.Hex(0xff8a1f));

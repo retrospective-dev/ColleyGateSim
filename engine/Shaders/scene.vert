@@ -4,6 +4,7 @@ layout(location=5) in mat4 iM; layout(location=9) in vec4 iT;
 #endif
 uniform mat4 uVP; uniform float uTime;
 out vec3 vP, vN, vL; centroid out vec3 vQ; out vec2 vUV; out vec4 vC; flat out int vM; flat out vec4 vT;
+invariant gl_Position;
 void main(){
   vec4 p = vec4(aP,1); vec3 n = aN; vT = vec4(1,1,1,0); vL = aP;
 #ifdef INSTANCED

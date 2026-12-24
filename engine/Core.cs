@@ -151,6 +151,7 @@ public sealed class InstancedMesh
         for (int i = 0; i < 5; i++) { GL.EnableVertexAttribArray(5 + i); GL.VertexAttribPointer(5 + i, 4, VertexAttribPointerType.Float, false, 80, i * 16); GL.VertexAttribDivisor(5 + i, 1); }
         GL.BindVertexArray(0);
     }
+    public int Tris => mesh.Count / 3;
     public void Dispose() { mesh.Dispose(); GL.DeleteBuffer(buf); }
     public void Add(in Matrix4x4 m, Vector4 tint) => Items.Add(new(m, tint));
     public unsafe void Upload()

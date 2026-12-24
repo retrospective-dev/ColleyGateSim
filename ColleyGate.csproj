@@ -4,7 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>ColleyGate</RootNamespace>
     <AssemblyName>ColleyGate</AssemblyName>
-    <Version>0.9.0</Version>
+    <Version>0.10.0</Version>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -20,6 +20,7 @@
     <ProjectReference Include="engine/Phyrexian.csproj" />
     <ProjectReference Include="editor/Phyrexian.Editor.csproj" />
     <Content Include="content/**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <Content Include="Benchmark.cmd" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <Content Include="Phyrexian Editor.cmd" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>
 </Project>
