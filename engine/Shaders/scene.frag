@@ -62,7 +62,7 @@ void main(){
   else if(vM==14){ vec2 b=w/vec2(.42,.21); b.x+=mod(floor(b.y),2.)*.5; vec2 f=fract(b); float k=1.-smoothstep(.02,.09,fw), j=1.-smoothstep(.04,.10,min(f.x,min(f.y,1.-f.y))); a=mix(vec3(.50,.24,.15),vec3(.44,.36,.30),step(.5,ns(w*.03+20.)))*(1.-.35*j*k*step(.42,ns(w*.8)))*mix(.92,1.06,step(.5,h1(floor(b)))); id=.55; }
   else if(vM==15){ a=sat(a,1.5)*1.12; a*=mix(.93,1.04,cut(.52,ns(vUV*vec2(.35,1.1)),.04)); a*=1.-.18*dabs(vUV,1.3,.25,vec2(.36,.035)); id=.22; if(vC.a<.5) ink=0.; }
   else if(vM==17){ a=vec3(.42,.38,.34)*mix(.88,1.06,cut(.5,ns(w*.16)*.6+ns(w*.9)*.4,.03)); a*=1.-.18*dabs(w,1.4,.3,vec2(.4,.05)); gloss=uWet*.25; id=.52; }
-  else if(vM==19) em=a*1.6;
+  else if(vM==19){ if(vT.rgb==vec3(1.)) em=a*1.6; else { em=a*vT.rgb*.62; a*=vT.rgb*.25; } }
   else if(vM==20){ float on=mod(vT.a,2.); em=vec3(1.,.93,.7)*on*mix(.35,1.8,uNight); a=vec3(.85,.88,.82); id=.14; gloss=.6; }
   else if(vM==21){ float on=mod(vT.a,2.), br=step(1.5,vT.a); em=vec3(1,.05,.02)*(on*.45+br*1.3); a=vec3(.60,.03,.02); id=.16; }
   else if(vM==22){ float di=fract((vL.z*1.1+vL.y*1.2+vL.x*.6)*.75), sh=step(.60,di)*step(di,.76)+step(.82,di)*step(di,.86); a=mix(vec3(.06,.15,.22),vec3(.13,.29,.38),cut(1.2,vL.y,.15)); a=mix(a,vec3(.62,.85,.90),sh*.6); id=.18; }

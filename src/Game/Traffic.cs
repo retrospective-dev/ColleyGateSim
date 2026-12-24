@@ -5,8 +5,8 @@ namespace ColleyGate.Game;
 /// Cars that drive on the left, give way, obey signals, follow each other and recover from shunts.
 public sealed class Traffic
 {
-    public sealed class Car(Vehicle v) { public Vehicle V = v; public Path Cur = null!; public Path Lane = null!, Next = null!; public Path? Conn; public float D, Speed, Stun, Wait, YawOff; public Vector2 Off; public int Holding = -1; public float Sw, SwT, SwLeft; public bool Blocked, Gone; }
-    readonly Map map; readonly World world; readonly Dictionary<int, Path> lanes = new(); readonly Dictionary<(Path, Path), Path> conns = new(); readonly bool[] usable; public readonly List<Car> Cars = new(); readonly Dictionary<int, List<Car>> busy = new(); readonly Random r = new(11); public int Target = 45; public float Time; public int Completed;
+    public sealed class Car(Vehicle v) { public Vehicle V = v; public Path Cur = null!; public Path Lane = null!, Next = null!; public Path? Conn; public float D, Speed, Stun, Wait, YawOff; public Vector2 Off; public int Holding = -1; public float Sw, SwT, SwLeft; public bool Blocked, Gone; public float Scared; }
+    readonly Map map; readonly World world; readonly Dictionary<int, Path> lanes = new(); readonly Dictionary<(Path, Path), Path> conns = new(); readonly bool[] usable; public readonly List<Car> Cars = new(); readonly Dictionary<int, List<Car>> busy = new(); readonly Random r = new(11); public int Target = 70; public float Time; public int Completed;
     public static readonly Vector3[] Colours = [new(.78f, .79f, .8f), new(.12f, .12f, .13f), new(.42f, .44f, .47f), new(.9f, .9f, .88f), new(.12f, .2f, .42f), new(.55f, .07f, .08f), new(.25f, .27f, .3f), new(.15f, .33f, .5f), new(.1f, .24f, .17f), new(.75f, .32f, .08f), new(.6f, .55f, .42f)];
     public Traffic(Map m, World w)
     {
@@ -45,6 +45,8 @@ public sealed class Traffic
     {
         int m = map.At[node].OrderBy(i => map.Edges[i].Rank).First(); var e = map.Edges[m]; var ax = M.Norm(e.a == node ? e.Pts[1] - e.Pts[0] : e.Pts[^1] - e.Pts[^2]); bool main = MathF.Abs(Vector2.Dot(ax, heading)) > .72f; float t = Time % 36; if (!main) t = (t + 18) % 36; return t < 13 ? Lamp.Green : t < 16 ? Lamp.Amber : t > 34.5f ? Lamp.RedAmber : Lamp.Red;
     }
+    /// Hands a car over to someone else: a thief, or an explosion.
+    public void Take(Car c) { c.Gone = true; Release(c); Cars.Remove(c); }
     void Release(Car c) { if (c.Holding >= 0 && busy.TryGetValue(c.Holding, out var l)) l.Remove(c); c.Holding = -1; }
     bool MayEnter(Car c, float dist)
     {
@@ -87,7 +89,7 @@ public sealed class Traffic
         foreach (var c in Cars)
         {
             if (c.Stun > 0) { c.Stun -= dt; c.V.Slide(map, dt); c.V.Braking = true; if (c.Stun <= 0) { c.Sw = c.SwT = 0; var q = c.Cur.Pos(c.D, out var qd); c.Off = c.V.Pos - q; c.YawOff = M.Wrap(c.V.Yaw - M.Yaw(qd)); c.Speed = 0; if (c.Off.Length() > 9) c.Gone = true; } continue; }
-            float want = c.Cur.Limit * (.86f + .14f * ((c.GetHashCode() & 15) / 15f)); if (c.V.S.Kind == CarKind.Bus) want *= .8f; float left = c.Cur.Len - c.D; void Slow(float v, float d) => want = MathF.Min(want, MathF.Sqrt(v * v + 2 * 2.4f * MathF.Max(d, 0)));
+            float want = c.Cur.Limit * (.86f + .14f * ((c.GetHashCode() & 15) / 15f)); if (c.V.S.Kind == CarKind.Bus) want *= .8f; if (c.Scared > 0) { c.Scared -= dt; want *= 1.6f; } float left = c.Cur.Len - c.D; void Slow(float v, float d) => want = MathF.Min(want, MathF.Sqrt(v * v + 2 * 2.4f * MathF.Max(d, 0)));
             if (c.Cur == c.Lane) { if (c.Conn != null) { Slow(c.Conn.Limit, left); float hl = c.V.S.Len / 2; if (left < 8 + c.Speed * c.Speed / 5 && !MayEnter(c, left)) { Slow(0, left - hl - .8f); if (left - hl < .9f) want = 0; } } } else { Slow(c.Next.Limit, left); Slow(MathF.Sqrt(5 * MathF.Max(c.Next.Len - c.V.S.Len / 2 - 1, .5f)), left); } // able to stop within a short link
             if (c.Conn != null && c.Cur == c.Lane) Slow(MathF.Sqrt(5 * MathF.Max(c.Next.Len - c.V.S.Len / 2 - 1, .5f)), left + c.Conn.Len);
             float look = 5 + c.Speed * c.Speed / 5.5f + c.Speed * .5f, gap = Clear(c, look, obs, c.SwT, out var what); // pull out around anything left standing in the lane, once nothing is coming
@@ -102,29 +104,62 @@ public sealed class Traffic
     }
 }
 
-/// Pedestrians walk the pavements, always turning left, so they circle blocks without stepping into the road.
+/// Pedestrians walk the pavements, always turning left, so they circle blocks without stepping into the road. Some stand about talking, some jog.
+/// Nobody dies: whatever hits them, they tumble, lie there a moment, get up and run for it.
 public sealed class People
 {
-    public sealed class Ped { public Vector2 Pos, Dir, Push; public float D, Speed, Phase, Scale, Pause, Fall; public Path P = null!; public int Edge, Style; public bool Fwd; public Vector3 Skin, Top, Legs, Hair; }
-    readonly Map map; readonly World world; readonly Random r = new(3); public readonly List<Ped> All = new(); public int Target = 60; static readonly Vector3[] Skins = [new(.86f, .66f, .54f), new(.93f, .75f, .64f), new(.55f, .36f, .25f), new(.38f, .24f, .17f), new(.74f, .54f, .4f)];
-    public People(Map m, World w) { map = m; world = w; }
+    public sealed class Ped
+    {
+        public Vector2 Pos, Dir, Push; public float D, Speed, Phase, Scale, Pause; public Path P = null!; public int Edge, Style; public bool Fwd; public Vector3 Skin, Top, Legs, Hair;
+        /// Down counts the seconds left on the ground, Fear the seconds left running away.
+        public float Down, Fear, Lift, Tilt; public Vector3 Fly; public bool Talk, Officer; public Vector2 Threat; public float Seed; public Vector2 Stand; public bool Upright => Down <= 0;
+    }
+    readonly Map map; readonly World world; readonly Random r = new(3); public readonly List<Ped> All = new(); public int Target = 110; static readonly Vector3[] Skins = [new(.86f, .66f, .54f), new(.93f, .75f, .64f), new(.55f, .36f, .25f), new(.38f, .24f, .17f), new(.74f, .54f, .4f)];
+    static readonly Vector3[] Clothes = [new(.86f, .20f, .16f), new(.16f, .36f, .74f), new(.95f, .74f, .18f), new(.20f, .58f, .36f), new(.92f, .91f, .86f), new(.14f, .15f, .20f), new(.52f, .26f, .62f), new(.94f, .50f, .18f), new(.38f, .72f, .80f), new(.92f, .46f, .60f), new(.46f, .48f, .52f), new(.56f, .36f, .24f)], Trousers = [new(.15f, .22f, .42f), new(.12f, .12f, .15f), new(.34f, .34f, .38f), new(.50f, .42f, .30f), new(.24f, .34f, .55f), new(.30f, .20f, .16f)];
+    static readonly Vector3[] Hairs = [new(.10f, .07f, .06f), new(.24f, .14f, .08f), new(.42f, .26f, .12f), new(.78f, .60f, .28f), new(.58f, .22f, .10f), new(.62f, .62f, .64f)];
+    readonly int[] walks;
+    public People(Map m, World w) { map = m; world = w; walks = Enumerable.Range(0, m.Edges.Length).Where(i => m.Edges[i].v > 0 && m.Edges[i].Len >= 12).ToArray(); }
     Path Walk(int i, bool f) { var e = map.Edges[i]; var pts = f ? e.Pts : e.Pts.Reverse().ToArray(); int A = f ? e.a : e.b, B = f ? e.b : e.a; float o = e.w / 2 + e.v * .5f, ra = map.At[A].Count > 2 ? MathF.Min(world.NodeR(A) + 1, e.Len * .4f) : 0, rb = map.At[B].Count > 2 ? MathF.Min(world.NodeR(B) + 1, e.Len * .4f) : 0; var raw = new Path(pts); var l = new List<Vector2>(); float end = e.Len - rb; int n = Math.Max(1, (int)((end - ra) / 4)); // hug the kerb where buildings pinch the pavement
         for (int k = 0; k <= n; k++) { var c = raw.Pos(ra + (end - ra) * k / n, out var d); var left = -M.RightOf(d); float q = o; while (q > e.w / 2 + .3f && map.Blocked(c, c + left * (q + .35f))) q -= .25f; l.Add(c + left * q); } return new Path(l); }
-    Vector3 C() { var c = Traffic.Colours[r.Next(Traffic.Colours.Length)]; return c * (.5f + (float)r.NextDouble() * .5f); }
+    Ped Dress(Ped p) { p.Scale = .90f + (float)r.NextDouble() * .19f; p.Skin = Skins[r.Next(Skins.Length)]; p.Top = Clothes[r.Next(Clothes.Length)] * (.72f + .28f * (float)r.NextDouble()); p.Legs = Trousers[r.Next(Trousers.Length)]; p.Hair = Hairs[r.Next(Hairs.Length)]; p.Style = r.Next(9); p.Seed = (float)r.NextDouble() * 20; return p; }
+    /// Someone standing where they are told, not on a pavement: shop staff and customers.
+    public Ped Extra(Vector2 at, Vector2 dir) => Dress(new() { P = new Path([at, at + dir * .1f]), Pos = at, Stand = at, Dir = dir, Pause = 1e9f });
+    /// The driver of a stolen car, not hanging around.
+    public void Turfed(Vector2 at, Vector2 threat) { var (e, d) = Closest(at); if (e < 0) return; var p = Walk(e, true); All.Add(Dress(new() { P = p, D = M.Clamp(d, 0, p.Len), Edge = e, Fwd = true, Pos = at, Dir = M.Norm(at - threat), Speed = 1.4f, Fear = 9, Threat = threat })); }
+    (int, float) Closest(Vector2 p) { int b = -1; float bd = 1e9f, bs = 0; foreach (int i in walks) { var e = map.Edges[i]; float at = 0; for (int k = 1; k < e.Pts.Length; k++) { var a = e.Pts[k - 1]; var ab = e.Pts[k] - a; float l = ab.Length(), t = M.Clamp(Vector2.Dot(p - a, ab) / MathF.Max(l * l, 1e-6f), 0, 1), d = Vector2.DistanceSquared(p, a + ab * t); if (d < bd) { bd = d; b = i; bs = at + t * l; } at += l; } } return (b, bs); }
     public void Spawn(Vector2 near, float min, float max, Func<Vector2, bool>? hidden)
     {
         for (int t = 0; t < 30; t++)
-        { int i = r.Next(map.Edges.Length); var e = map.Edges[i]; if (e.v <= 0 || e.Len < 12) continue; if (Vector2.Distance(e.Pts[0], near) > max + e.Len) continue; bool f = r.Next(2) == 0; var p = Walk(i, f); float d = (float)r.NextDouble() * p.Len; var q = p.Pos(d, out var dir); float s = Vector2.Distance(q, near); if (s < min || s > max || hidden != null && s < 60 && !hidden(q)) continue; if (MathF.Abs(q.X) > map.HX - 20 || MathF.Abs(q.Y) > map.HZ - 20) continue;
-            All.Add(new() { P = p, D = d, Edge = i, Fwd = f, Pos = q, Dir = dir, Speed = 1.05f + (float)r.NextDouble() * .6f, Scale = .92f + (float)r.NextDouble() * .15f, Skin = Skins[r.Next(Skins.Length)], Top = C(), Legs = C() * .6f, Style = r.Next(9), Hair = new Vector3(.25f, .17f, .1f) * (float)(r.NextDouble() * 1.6) }); return; }
+        {
+            int i = walks[r.Next(walks.Length)]; var e = map.Edges[i]; if (Vector2.Distance(e.Pts[0], near) > max + e.Len) continue; if (e.Rank > 4 && r.NextDouble() < .45) continue; bool f = r.Next(2) == 0; var p = Walk(i, f); float d = (float)r.NextDouble() * p.Len; var q = p.Pos(d, out var dir); float s = Vector2.Distance(q, near); if (s < min || s > max || hidden != null && s < 60 && !hidden(q)) continue; if (MathF.Abs(q.X) > map.HX - 20 || MathF.Abs(q.Y) > map.HZ - 20) continue;
+            double k = r.NextDouble(); if (k < .22 && d > 1 && d < p.Len - 1)
+            { // two or three people stood talking
+                int n = r.Next(3) == 0 ? 3 : 2; for (int j = 0; j < n; j++) { float a = j * M.Tau / n + (float)r.NextDouble() * .5f; var o = new Vector2(MathF.Cos(a), MathF.Sin(a)) * .52f; if (map.Push(q + o, .25f) != Vector2.Zero || map.SurfaceAt(q + o) == Surf.Road) continue; All.Add(Dress(new() { P = p, D = d, Edge = i, Fwd = f, Pos = q + o, Stand = q + o, Dir = -M.Norm(o), Speed = 1.2f, Talk = true, Phase = (float)r.NextDouble() * 6 })); } return;
+            }
+            All.Add(Dress(new() { P = p, D = d, Edge = i, Fwd = f, Pos = q, Dir = dir, Speed = k > .93 ? 2.9f : 1.05f + (float)r.NextDouble() * .6f })); return;
+        }
+    }
+    /// Sends someone flying. `vel` is what hit them.
+    public static void Knock(Ped p, Vector3 vel, float seconds = 3.2f) { p.Fly = vel; p.Lift = MathF.Max(p.Lift, .05f); p.Down = seconds + p.Seed * .06f; p.Talk = false; if (p.Pause > 1e6f) p.Pause = 0; p.Fear = 10; }
+    public void Scare(Vector2 at, float radius, float seconds = 8) { foreach (var p in All) if (Vector2.DistanceSquared(p.Pos, at) < radius * radius) { p.Fear = MathF.Max(p.Fear, seconds); p.Threat = at; p.Talk = false; } }
+    /// Tumbling and lying about. True while they are at it.
+    public static bool Tumble(Ped p, Map map, float dt)
+    {
+        if (p.Down <= 0) return false; if (p.Lift > 0 || p.Fly.Y > 0) { p.Fly.Y -= 13 * dt; p.Lift += p.Fly.Y * dt; p.Tilt += dt * (3 + new Vector2(p.Fly.X, p.Fly.Z).Length() * .8f); if (p.Lift <= 0) { p.Lift = 0; p.Fly.Y = p.Fly.Y < -4 ? -p.Fly.Y * .3f : 0; if (p.Fly.Y > 0) p.Lift = .01f; p.Fly.X *= .6f; p.Fly.Z *= .6f; } }
+        else { p.Down -= dt; float k = MathF.Exp(-5 * dt); p.Fly.X *= k; p.Fly.Z *= k; float flat = MathF.Round((p.Tilt - M.Pi / 2) / M.Tau) * M.Tau + M.Pi / 2; p.Tilt += (flat - p.Tilt) * M.Damp(9, dt); if (p.Down < .7f) p.Tilt = M.Lerp(0, M.Pi / 2, M.Smooth(0, .7f, p.Down)); if (p.Down <= 0) { p.Tilt = 0; p.Down = 0; p.Fly = default; } }
+        p.Pos += new Vector2(p.Fly.X, p.Fly.Z) * dt; p.Pos += map.Push(p.Pos, .3f, p.Lift); return true;
     }
     public void Update(float dt, Vector2 focus, Func<Vector2, bool>? hidden, IEnumerable<Vehicle> cars)
     {
-        All.RemoveAll(p => Vector2.Distance(p.Pos, focus) > 190); if (All.Count < Target) Spawn(focus, 25, 150, hidden); var near = cars.Where(v => v.Speed > 1.2f).ToList();
+        All.RemoveAll(p => Vector2.DistanceSquared(p.Pos, focus) > 190 * 190); for (int i = 0; i < 3 && All.Count < Target; i++) Spawn(focus, 25, 160, hidden); var near = cars.Where(v => v.Speed > 1.2f).ToList();
         foreach (var p in All)
         {
-            foreach (var v in near) { var rel = p.Pos - v.Pos; if (rel.LengthSquared() > 200) continue; float a = Vector2.Dot(rel, M.Norm(v.Vel)), l = M.Cross(M.Norm(v.Vel), rel); if (a > -2 && a < 2 + v.S.Len / 2 + v.Speed * .8f && MathF.Abs(l) < v.S.Wid / 2 + .75f && map.SurfaceAt(v.Pos + v.F * 2) != Surf.Road | MathF.Abs(l) < v.S.Wid / 2 + .3f) { p.Push += M.RightOf(M.Norm(v.Vel)) * (l >= 0 ? 1 : -1) * 16 * dt; p.Pause = 1.2f; } } // leap clear
-            p.Push *= MathF.Exp(-1.2f * dt); if (p.Push.Length() > 3) p.Push = M.Norm(p.Push) * 3; if (p.Pause > 0) { p.Pause -= dt; p.Phase *= .9f; } else { p.D += p.Speed * dt; p.Phase += p.Speed * dt * 4.1f; }
-            if (p.D >= p.P.Len) Turn(p); var q = p.P.Pos(MathF.Min(p.D, p.P.Len), out var dir); var to = q + p.Push; var d = to - p.Pos; float mv = d.Length(); p.Pos += mv > 6 * dt ? d / mv * 6 * dt : d; p.Dir = M.Norm(Vector2.Lerp(p.Dir, dir, M.Damp(6, dt)));
+            if (Tumble(p, map, dt)) { if (p.Down <= 0) p.Push = p.Pos - p.P.Pos(M.Clamp(p.D, 0, p.P.Len), out _); continue; }
+            foreach (var v in near) { var rel = p.Pos - v.Pos; if (rel.LengthSquared() > 200) continue; float a = Vector2.Dot(rel, M.Norm(v.Vel)), l = M.Cross(M.Norm(v.Vel), rel); if (a > -2 && a < 2 + v.S.Len / 2 + v.Speed * .8f && MathF.Abs(l) < v.S.Wid / 2 + .75f && map.SurfaceAt(v.Pos + v.F * 2) != Surf.Road | MathF.Abs(l) < v.S.Wid / 2 + .3f) { if (p.Talk) { p.Talk = false; p.Push = p.Pos - p.P.Pos(p.D, out _); } p.Push += M.RightOf(M.Norm(v.Vel)) * (l >= 0 ? 1 : -1) * 16 * dt; p.Pause = 1.2f; } } // leap clear
+            if (p.Talk) { p.Phase += dt * 2; continue; }
+            p.Fear -= dt; bool run = p.Fear > 0; float sign = 1; if (run) { p.P.Pos(M.Clamp(p.D, 0, p.P.Len), out var pd); sign = Vector2.Dot(pd, p.Pos - p.Threat) < 0 ? -1 : 1; if (p.Pause > 0) p.Pause -= dt * 2; }
+            float far = p.Push.Length(); p.Push *= MathF.Exp((far > 3 ? -.6f : -1.2f) * dt); if (p.Pause > 0) { p.Pause -= dt; p.Phase *= .9f; } else { float sp = run ? MathF.Max(4.4f, p.Speed) * p.Scale : p.Speed; p.D += sp * sign * dt; p.Phase += sp * dt * (sp > 2.5f ? 2.6f : 4.1f); if (p.D < 0) { p.D = 0; p.Pause = .4f; } }
+            if (p.D >= p.P.Len) Turn(p); var q = p.P.Pos(MathF.Min(p.D, p.P.Len), out var dir); var to = q + p.Push; var d = to - p.Pos; float mv = d.Length(); p.Pos += mv > 6 * dt ? d / mv * 6 * dt : d; p.Dir = M.Norm(Vector2.Lerp(p.Dir, dir * sign, M.Damp(6, dt)));
         }
     }
     void Turn(Ped p)

@@ -29,7 +29,7 @@ public sealed class Remote { public int Id; public string Name = ""; public read
 /// Playing together. The host keeps the roll of players, the state of parked vehicles, the time and the weather, and checks how fast everyone moves.
 public sealed class Online : IDisposable
 {
-    public const int Port = 27750; const uint Version = 1; const double Delay = .1; enum Msg : byte { Name = 1, Left, Take, Park, Eject, Correct, State, All }
+    public const int Port = 27750; const uint Version = 2; const double Delay = .1; enum Msg : byte { Name = 1, Left, Take, Park, Eject, Correct, State, All }
     readonly Sim sim; readonly NetHost? host; readonly NetClient? client; readonly string name; readonly Stopwatch clock = Stopwatch.StartNew(); double nextSend; public readonly Dictionary<int, Remote> Others = new(); readonly Dictionary<int, int> drivers = new(); readonly Dictionary<int, byte[]> moved = new(); bool welcomed;
     public bool IsHost => host != null; public int Me => client?.Link.Id ?? 0; public bool Connecting => client?.Link.State == LinkState.Connecting; public string? Ended => client?.Link.State == LinkState.Closed ? client.Link.Reason : null; public int Ping => client == null ? 0 : (int)(client.Link.Rtt * 1000); public int BoundPort => host?.Port ?? 0; public double Loss { set { if (host != null) host.Loss = value; if (client != null) client.Loss = value; } } public int Corrections;
     static string Clean(string s) { s = new string(s.Where(c => !char.IsControl(c)).Take(16).ToArray()).Trim(); return s == "" ? "Player" : s; }

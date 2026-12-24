@@ -25,6 +25,18 @@ Walk up to any door and press E. Every building in the map can be entered, and e
 
 Doors are not shared between players: each player opens their own.
 
+## Driving, racing and trouble
+
+- **Drifting:** at speed, steer and tap Space. Steer into the slide to tighten it, ease off to widen it, hold the other way to flick into the next bend, and let go to straighten up. Slides fill the boost bar (Shift).
+- **Racing:** stop a car on an orange ring and press E. Four races on real roads against five others. Prizes go to the first three; best times are kept.
+- **Weapons:** fists, a pistol that never runs out, and a shotgun and SMG that use ammunition found around town. They don't work indoors or near schools.
+- **Police:** trouble fills the ring round the minimap. When it is full they come after you. Stay out of sight to empty it; stop near them and you are nicked and fined.
+- Nobody dies. People who are hit get up again.
+
+- `src/Game/Vehicle.cs` - driving and drifting; `src/Game/Roads.cs` - route finding and computer drivers
+- `src/Game/Race.cs`, `src/Game/Police.cs`, `src/Game/Weapons.cs` - the rules; `src/Game/Action.cs` - effects and HUD
+- `src/Game/ActionTest.cs` - plays all of it without a screen
+
 ## Phyrexian Engine
 
 The engine is its own library in `engine/` and knows nothing about Colley Gate. A game implements `IStage` (ground height and how to draw itself) and gets the rest.
@@ -49,7 +61,7 @@ Right mouse + WASD flies, wheel changes speed. Collision is a box or a circle ar
 
 ### Playing together
 
-One player picks Host a game; the others pick Join a game and type the host's address. Everyone needs the same version and the same `content` folder. On one network, use the host's local address and allow the game through Windows Firewall. Over the internet, the host forwards UDP port 27750. Up to 16 players. Traffic and pedestrians are off while playing together. Traffic between players is not encrypted. The host limits how fast others can move, but this is not full cheat protection.
+One player picks Host a game; the others pick Join a game and type the host's address. Everyone needs the same version and the same `content` folder. On one network, use the host's local address and allow the game through Windows Firewall. Over the internet, the host forwards UDP port 27750. Up to 16 players. Traffic, pedestrians, police, races and guns are off while playing together. Traffic between players is not encrypted. The host limits how fast others can move, but this is not full cheat protection.
 
 - `assets` – baked map, embedded in the exe
 - `tools` – the bake: `fetch_map.py` (download), `bake_map.py`, `bake_font.py`
@@ -58,8 +70,9 @@ OpenTK supplies only the OpenGL/GLFW bindings, and StbImageSharp reads pictures 
 
 ## Test
     dotnet run -c Release -- --selftest
-    dotnet run -c Release -- --selftest --inside     # or --walk, --reach, --engine, --town for one part
+    dotnet run -c Release -- --selftest --inside     # or --walk, --reach, --engine, --town, --action, --race for one part
     dotnet run -c Release -- --shot out.png --car --hour 21 --weather 2 --sim 5 --throttle 0.6
+    dotnet run -c Release -- --shot out.png --scene drift --sim 1.1   # or race, chase, shoot, boom, police, nicked
 
 ## What is real and what is not
 Roads, street names, building footprints, most building heights, terrain (4 m grid from the 2 m LIDAR survey), tree positions and heights, woods, streams, the railway, bus stops, post boxes, crossings and shop names/positions come from open data. Facades, roofs, colours, gardens, fences, parked cars, lamp posts and everything indoors are generated. The Little Chop House and the terrace joined to it, the Round of Beef and the boarded-up row at the Colley Lane corner are modelled from photographs (`src/Game/Landmarks.cs`); the parts no photograph shows are guessed. A shopfront's real colours and layout go in `tools/shops.json`. To add or fix a shop sign, edit `SIGNS`/`SHORT` in `tools/bake_map.py` and bake again.

@@ -32,6 +32,8 @@ public static class Detailed
         [CarKind.Saloon] = new([-1, .64f, -.95f, .74f, -.42f, .91f, 0, .93f, .65f, .98f, .95f, .97f, 1, .88f], [-1, .64f, -.95f, .74f, -.42f, .92f, -.05f, 1.37f, .18f, 1.43f, .38f, 1.38f, .70f, 1.0f, .95f, .97f, 1, .88f], [.10f, .15f, .47f, .52f], [-.34f, .13f, .50f], .68f),
         [CarKind.Estate] = new([-1, .65f, -.95f, .75f, -.43f, .92f, 0, .94f, .9f, 1.0f, 1, .92f], [-1, .65f, -.95f, .75f, -.43f, .93f, -.05f, 1.40f, .2f, 1.46f, .84f, 1.42f, .97f, 1.02f, 1, .92f], [.10f, .15f, .48f, .54f], [-.35f, .13f, .51f], .93f),
         [CarKind.Van] = new([-1, .80f, -.95f, .95f, -.72f, 1.10f, 0, 1.14f, 1, 1.12f], [-1, .80f, -.95f, .95f, -.72f, 1.12f, -.42f, 1.84f, -.25f, 1.96f, .9f, 1.97f, 1, 1.93f], [-.08f, 1.1f, 2, 3], [-.52f, -.10f], .0f),
+        [CarKind.Sports] = new([-1, .56f, -.95f, .66f, -.38f, .84f, 0, .86f, .7f, .97f, .97f, 1.0f, 1, .90f], [-1, .56f, -.95f, .66f, -.36f, .85f, .06f, 1.22f, .26f, 1.27f, .48f, 1.20f, .86f, 1.0f, .97f, 1.0f, 1, .90f], [.20f, .25f, .56f, .62f], [-.26f, .30f], .66f),
+        [CarKind.Police] = new([-1, .64f, -.95f, .74f, -.42f, .91f, 0, .93f, .65f, .98f, .95f, .97f, 1, .88f], [-1, .64f, -.95f, .74f, -.42f, .92f, -.05f, 1.37f, .18f, 1.43f, .38f, 1.38f, .70f, 1.0f, .95f, .97f, 1, .88f], [.10f, .15f, .47f, .52f], [-.34f, .13f, .50f], .68f),
     };
     public static MeshBuilder Car(CarSpec s)
     {
@@ -70,6 +72,12 @@ public static class Detailed
         float gy = P(-L, 3).Y; m.Box(X(0, gy + .035f, -L - .004f), Vector2.UnitX, W * .30f, .055f, .012f, dark, Mat.Solid, true); m.Cylinder(X(0, gy + .045f, -L - .01f), X(0, gy + .045f, -L - .026f), .04f, .038f, 14, chrome, Mat.Solid); m.Box(X(0, .335f, -L - .004f), Vector2.UnitX, W * .42f, .05f, .012f, dark, Mat.Solid, true);
         m.Box(X(0, .435f, -L - .018f), Vector2.UnitX, .26f, .055f, .008f, M.Hex(0xf2f2ee), Mat.Solid); float py = van ? .52f : s.Kind == CarKind.Saloon ? .70f : .66f; m.Box(X(0, py, L + .012f), Vector2.UnitX, .26f, .055f, .008f, M.Hex(0xf0c21c), Mat.Solid); if (van) { m.Box(X(0, 1.1f, L + .004f), Vector2.UnitX, .008f, .75f, .004f, dark, Mat.Solid); foreach (int sd in new[] { -1, 1 }) m.Box(X(sd * .42f, 1.5f, L + .006f), Vector2.UnitX, .3f, .24f, .006f, dark, Mat.CarGlass); }
         else if (s.Kind == CarKind.Estate) foreach (int sd in new[] { -1, 1 }) m.Cylinder(X(sd * W * .66f, 1.47f, 0), X(sd * W * .66f, 1.46f, L * .75f), .014f, .014f, 6, chrome, Mat.Solid); m.Cylinder(X(0, Soft(sh.Roof, .1f, .04f), L * .45f), X(0, Soft(sh.Roof, .1f, .04f) + .2f, L * .56f), .006f, .003f, 5, dark, Mat.Solid);
+        if (s.Kind == CarKind.Sports) { foreach (int sd in new[] { -1, 1 }) m.Box(X(sd * W * .55f, 1.08f, L - .16f), Vector2.UnitX, .025f, .10f, .07f, dark, Mat.Solid, true); m.Box(X(0, 1.19f, L - .13f), Vector2.UnitX, W * .80f, .022f, .15f, paint, Mat.Paint, true); m.Box(X(0, .23f, -L + .10f), Vector2.UnitX, W * .72f, .02f, .16f, dark, Mat.Solid, true); }
+        if (s.Kind == CarKind.Police)
+        { // blue and yellow squares down the sides, and a light bar
+            foreach (int sd in new[] { -1, 1 }) for (int k = 0; k < 9; k++) for (int row = 0; row < 2; row++) { float z0 = -L * .74f + k * .40f, z1 = z0 + .40f; int j = 3 + row; var a = P(z0, j, .008f); var b = P(z1, j, .008f); var c = P(z1, j + 1, .008f); var d = P(z0, j + 1, .008f); uint q = (k + row) % 2 == 0 ? M.Hex(0x1438b0) : M.Hex(0xf2e21a); Vector3 Y(Vector3 v) => X(v.X * sd, v.Y, v.Z); if (sd > 0) m.Quad(Y(b), Y(a), Y(d), Y(c), q, Mat.Solid); else m.Quad(Y(a), Y(b), Y(c), Y(d), q, Mat.Solid); }
+            m.Box(X(0, 1.47f, .16f), Vector2.UnitX, .56f, .03f, .13f, dark, Mat.Solid, true); foreach (int sd in new[] { -1, 1 }) m.Box(X(sd * .36f, 1.54f, .16f), Vector2.UnitX, .19f, .055f, .11f, M.Hex(0x1a50e0), Mat.Solid, true);
+        }
         return m;
     }
 

@@ -105,6 +105,18 @@ public sealed class Map
             foreach (var s in l) if (s.Top > 5) { float d1 = M.Cross(b - a, s.A - a), d2 = M.Cross(b - a, s.B - a), d3 = M.Cross(s.B - s.A, a - s.A), d4 = M.Cross(s.B - s.A, b - s.A); if (d1 * d2 < 0 && d3 * d4 < 0) return true; } }
         return false;
     }
+    /// How far a shot travels before the ground, a wall or a tree stops it.
+    public float Ray(Vector3 o, Vector3 d, float max)
+    {
+        float best = max; for (float s = 1; s < best; s += 1) if (o.Y + d.Y * s < Terrain(o.X + d.X * s, o.Z + d.Z * s)) { float lo = s - 1, hi = s; for (int i = 0; i < 8; i++) { float m = (lo + hi) / 2; if (o.Y + d.Y * m < Terrain(o.X + d.X * m, o.Z + d.Z * m)) hi = m; else lo = m; } best = hi; break; }
+        var a = new Vector2(o.X, o.Z); var v = new Vector2(d.X, d.Z); int last = int.MinValue; for (float s = 0; s <= best; s += .8f)
+        {
+            var p = a + v * s; int k = Key((int)MathF.Floor(p.X / Cell), (int)MathF.Floor(p.Y / Cell)); if (k == last) continue; last = k;
+            foreach (var g in new[] { segs, propSegs }) if (g.TryGetValue(k, out var l)) foreach (var w in l) { var e = w.B - w.A; float den = M.Cross(v, e); if (MathF.Abs(den) < 1e-7f) continue; float t = M.Cross(w.A - a, e) / den, u = M.Cross(w.A - a, v) / den; if (t <= 0 || t >= best || u < 0 || u > 1) continue; var hit = a + v * t; if (o.Y + d.Y * t < Terrain(hit.X, hit.Y) + MathF.Min(w.Top, 7)) best = t; }
+            if (posts.TryGetValue(k, out var ps)) foreach (var q in ps) { var c = new Vector2(q.X, q.Y) - a; float t = Vector2.Dot(c, v) / MathF.Max(v.LengthSquared(), 1e-6f); if (t > 0 && t < best && (c - v * t).Length() < q.Z && o.Y + d.Y * t < Terrain(q.X, q.Y) + 4) best = t; }
+        }
+        return best;
+    }
     public string StreetAt(Vector2 p, out float dist)
     {
         string best = ""; dist = 1e9f;

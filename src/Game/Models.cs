@@ -2,7 +2,7 @@ using System.Numerics;
 using Phyrexian;
 namespace ColleyGate.Game;
 
-public enum CarKind { Hatch, Saloon, Estate, Van, Bus }
+public enum CarKind { Hatch, Saloon, Estate, Van, Bus, Sports, Police }
 public sealed record CarSpec(CarKind Kind, float Len, float Wid, float Base, float Mass, float Power, float MaxForce, float Top, float Grip, float WheelR, string Name);
 
 /// Low-poly procedural models. Local space: -z forward, +x right, y up from the road.
@@ -10,7 +10,8 @@ public static class Models
 {
     public static readonly CarSpec[] Specs = [
         new(CarKind.Hatch, 3.95f, 1.70f, 2.50f, 1080, 44000, 3700, 45, 1.0f, .30f, "Hatchback"), new(CarKind.Saloon, 4.65f, 1.80f, 2.80f, 1480, 84000, 5200, 58, 1.05f, .32f, "Saloon"),
-        new(CarKind.Estate, 4.60f, 1.80f, 2.75f, 1520, 72000, 4900, 52, 1.0f, .32f, "Estate"), new(CarKind.Van, 5.20f, 1.98f, 3.20f, 1950, 70000, 5400, 42, .85f, .34f, "Van"), new(CarKind.Bus, 10.6f, 2.5f, 5.6f, 11800, 150000, 15000, 25, .75f, .48f, "Bus")];
+        new(CarKind.Estate, 4.60f, 1.80f, 2.75f, 1520, 72000, 4900, 52, 1.0f, .32f, "Estate"), new(CarKind.Van, 5.20f, 1.98f, 3.20f, 1950, 70000, 5400, 42, .85f, .34f, "Van"), new(CarKind.Bus, 10.6f, 2.5f, 5.6f, 11800, 150000, 15000, 25, .75f, .48f, "Bus"),
+        new(CarKind.Sports, 4.20f, 1.84f, 2.56f, 1180, 128000, 7400, 66, 1.14f, .33f, "Sports car"), new(CarKind.Police, 4.65f, 1.80f, 2.80f, 1500, 104000, 6800, 62, 1.10f, .32f, "Police car")];
     static Vector3 X(float x, float y, float z) => new(x, y, z);
 
     /// Extrudes a (z,y) outline across the car with a chamfer so edges catch the light.

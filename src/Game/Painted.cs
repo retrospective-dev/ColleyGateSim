@@ -24,6 +24,7 @@ public sealed partial class App
     }
     void Painted(float dt)
     {
+        ActionFx(dt);
         if (flowers == null) PaintedMeshes(); foreach (var f in flowers!) f.Items.Clear(); petal.Items.Clear(); stroke.Items.Clear(); var s = sim; var map = s.Map; if (dt > .1f) dt = .1f; if (paused) dt = 0;
         // flowers spring up at a runner's heels
         if (dt > 0 && s.Car == null && !s.Inside && s.Grounded && s.Vel.Length() > 3.2f && map.SurfaceAt(s.Pos) is Surf.Grass or Surf.Wood or Surf.Field && Vector2.Distance(s.Pos, lastBloom) > .5f)
@@ -35,7 +36,7 @@ public sealed partial class App
         }
         // a sliding or hard-braking car drags wet ink across the road
         if (dt > 0 && s.Car is { } v && v.Speed > 3 && v.Slip > .42f)
-        { float gap = Vector2.Distance(v.Pos, lastStroke); if (gap > .55f) { bool join = gap < 2; float len = join ? gap * 1.25f : .8f; lastStroke = v.Pos; foreach (int q in new[] { -1, 1 }) { var p = v.Pos - v.F * v.S.Base / 2 + v.R * q * (v.S.Wid / 2 - .16f); strokes.Add(new() { At = new(p.X, map.Ground(p) + .022f, p.Y), Dir = M.Norm(v.Vel), Len = len, Wid = .15f + .13f * M.Clamp(v.Slip, 0, 1) }); } if (strokes.Count > 700) strokes.RemoveRange(0, 100); } }
+        { float gap = Vector2.Distance(v.Pos, lastStroke); if (gap > .55f) { bool join = gap < 2; float len = join ? gap * 1.25f : .8f; lastStroke = v.Pos; foreach (int q in new[] { -1, 1 }) { var p = v.Pos - v.F * v.S.Base / 2 + v.R * q * (v.S.Wid / 2 - .16f); strokes.Add(new() { At = new(p.X, map.Ground(p) + .022f, p.Y), Dir = M.Norm(v.Vel), Len = len, Wid = .15f + .13f * M.Clamp(v.Slip, 0, 1) }); } if (strokes.Count > 1400) strokes.RemoveRange(0, 100); } }
         for (int i = strokes.Count - 1; i >= 0; i--) { var b = strokes[i]; b.Age += dt; if (b.Age > StrokeLife) { strokes.RemoveAt(i); continue; } strokes[i] = b; float w = b.Wid * M.Smooth(StrokeLife, StrokeLife - 5, b.Age); var p = new Vector2(b.At.X, b.At.Z); float rise = Vector2.Dot(map.Gradient(p), b.Dir); stroke.Add(Matrix4x4.CreateScale(b.Len, 1, w) * Matrix4x4.CreateRotationZ(MathF.Atan(rise)) * Matrix4x4.CreateRotationY(-MathF.Atan2(b.Dir.Y, b.Dir.X)) * Matrix4x4.CreateTranslation(b.At), new(1, 1, .999f, 0)); }
         // hot shards fly from the back tyres in a slide, and from the nose in a crash
         if (dt > 0 && s.Car is { } w0) { void Burst(Vector2 at, Vector2 dir, int n, float sp) { for (int i = 0; i < n; i++) { shardN++; float a = shardN * 2.4f, r = (shardN * 37 % 19) / 19f; shards.Add(new() { At = new(at.X, map.Ground(at) + .12f, at.Y), Vel = new Vector3(dir.X, 0, dir.Y) * sp * (.3f + r) + new Vector3(MathF.Cos(a), 1.2f + 1.6f * r, MathF.Sin(a)) * 1.7f, Life = .28f + .30f * r, Kind = shardN }); } } if (w0.Speed > 6 && w0.Slip > .55f && (shardT -= dt) <= 0) { shardT = .022f; foreach (int q in new[] { -1, 1 }) Burst(w0.Pos - w0.F * w0.S.Base / 2 + w0.R * q * (w0.S.Wid / 2 - .1f), -M.Norm(w0.Vel), 1, 5); } if (s.Shake > shakeWas + .03f) Burst(w0.Pos + w0.F * w0.S.Len / 2, -w0.F, 14, 3); shakeWas = s.Shake; }
