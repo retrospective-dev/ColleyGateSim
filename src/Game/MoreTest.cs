@@ -88,3 +88,49 @@ public static partial class MoreTest
         v = Ride(CarKind.Hatch, Derby.Ring_); v.Hp = 100; f.Begin(); Wait(60); check("sitting still loses", !f.Running || f.Place > 1, $"place {f.Place}");
     }
 }
+public static partial class MoreTest
+{
+    static void T_Pursuit()
+    {
+        var f = s.Add_On<Pursuit>(); var road = s.Map.Edges.Where(e => e.Drivable && e.Rank <= 3 && e.Len > 90 && !s.NearSchool(e.Pts[0], 250)).OrderBy(e => Vector2.Distance(e.Pts[0], s.Start)).ToList(); void Chase(int level) { s.Wanted = true; s.Heat = 1; s.Level = level; s.Trouble = level == 3 ? 3 : 1; } Pursuit.Block? plain = null, spiked = null; Vehicle v = null!;
+        foreach (var e in road.Take(12)) for (int t = 0; t < 8 && (plain == null || spiked == null); t++) { Tidy(); var d = M.Norm(e.Pts[1] - e.Pts[0]); v = Ride(CarKind.Hatch, e.Pts[0] - M.RightOf(d) * 1.4f, M.Yaw(d)); v.Vel = d * 15; Chase(2); if (f.Lay(v)) { var b = f.Blocks[^1]; if (b.Spikes) spiked = b; else plain = b; } }
+        check("roadblocks go across the road ahead", plain is { Cars.Count: > 0, Crew.Count: > 0 }, plain == null ? "none" : $"{plain.Cars.Count} cars, {plain.Crew.Count} officers"); check("and so do stingers", spiked != null, spiked == null ? "none" : $"{spiked.Half * 2:0.0} m wide");
+        if (spiked is { } k) { if (!f.Blocks.Contains(k)) f.Blocks.Add(k); k.Used = false; foreach (var c in k.Cars) s.RemoveCar(c); v = Ride(CarKind.Hatch, k.At - k.Dir * 6, M.Yaw(k.Dir)); Chase(2); v.Vel = k.Dir * 15; Wait(.8f); check("driving over one bursts the tyres", f.Flat > 0 && k.Used, $"{f.Flat:0.0} s"); Wait(10); check("which get better", f.Flat <= 0, ""); }
+        Tidy(); Foot(); Chase(3); for (int i = 0; i < 60 * 25 && f.Lock <= .5f; i++) { Chase(3); s.Hp = 100; s.OutT = 0; s.Police.Clear(); s.Police.Bust = 0; Tap(new()); } check("the helicopter finds you", f.Flying && f.Lock > .5f, $"{f.Heli.Y - s.Y:0} m up"); check("and keeps the chase going", s.Police.Unseen == 0, ""); s.Inside = true; check("going indoors hides you", f.Hidden, ""); s.Inside = false; f.Fuel = .1f; Wait(.3f); s.Police.Clear(); s.Wanted = false; Wait(20); check("and it goes home", !f.Flying, ""); Wait(50); check("leaving nothing behind", f.Blocks.Count(b => Vector2.Distance(b.At, s.Pos) > 70) == 0, $"{f.Blocks.Count} blocks");
+    }
+}
+public static partial class MoreTest
+{
+    static void T_Detective()
+    {
+        var f = s.Add_On<Detective>(); int good = 0, unique = 0; s.Duty = true; for (int i = 0; i < 12; i++) { s.MoveTo(s.Start); s.Doing = null; f.Begin(); if (f.Open is not { } o) continue; good++; var use = o.Clues.Select(c => c.trait).ToArray(); if (o.Suspects.Count(q => use.All(t => q.Is[t] == o.Suspects[o.Guilty].Is[t])) == 1) unique++; if (i < 11) { f.Arrest(o.Suspects[o.Guilty]); s.Doing = null; } } check("cases can be made anywhere", good == 12, $"{good} of 12"); check("and only one person ever fits", unique == good, $"{unique}");
+        var c = f.Open!; foreach (var q in c.Clues.ToArray()) { s.MoveTo(q.at); Wait(.05f); Use(); } check("clues can be picked up", c.Found == 3, $"{c.Found}"); foreach (var q in c.Suspects) { s.MoveTo(q.Who.P.Pos + q.Who.P.Dir * 1.2f); for (int i = 0; i < 3; i++) { Wait(.05f); Use(); } } check("everyone answers", c.Suspects.All(q => c.Clues.All(k => q.Known(k.trait))), ""); int points = s.Points, cash = s.Cash; var bad = c.Suspects[c.Guilty]; s.MoveTo(bad.Who.P.Pos + bad.Who.P.Dir * 1.2f); Wait(.05f); Use(); check("an arrest asks twice", f.Open != null, ""); Wait(.05f); Use(); check("the right one pays and counts", f.Open == null && s.Points > points && s.Cash > cash, $"£{s.Cash - cash}, {s.Points - points} points"); check("and they all go home", s.Folk_.Count == 0 && s.Doing == null, ""); s.SignOff();
+    }
+}
+public static partial class MoreTest
+{
+    static void T_Routines()
+    {
+        var f = s.Add_On<Routines>(); check("there are plenty of regulars", f.All.Count >= 18, $"{f.All.Count}: " + string.Join(", ", f.All.Take(4).Select(r => $"{r.Name}, {r.Job}, drinks at {r.Local}"))); check("nobody works at a school", f.All.All(r => !r.Job.Contains("School") && !r.Job.Contains("Academy") && !r.Job.Contains("Nursery")), ""); float hpm = s.TimeScale / 3600 / 1.45f; int jumps = 0; float worst = 0; foreach (var r in f.All) { var last = Routines.Plan(r, 5, hpm); for (float h = 5; h < 29; h += .004f) { var q = Routines.Plan(r, h % 24, hpm); float d = Vector2.Distance(q.at, last.at); if (d > 2.5f) { jumps++; worst = MathF.Max(worst, d); } last = q; } } check("they get everywhere on foot", jumps == 0, $"{jumps} jumps, worst {worst:0.0} m"); check("the streets are quieter at night", Routines.Walkers(3) < .3f && Routines.Walkers(12) > .7f && Routines.Drivers(3) < .4f, "");
+        var g = f.All[0]; s.Sky.Hour = g.Up + .4f * g.ToWork.Len * hpm; Wait(.1f); s.MoveTo(Routines.Plan(g, s.Sky.Hour, hpm).at + new Vector2(1, 0)); Wait(.3f); check("you can find them on the way to work", g.Out, g.Doing); Use(); check("and have a word", s.Modules.Saved.GetValueOrDefault("Routines.Met0") > 0, ""); float mood = f.Mood(g); check("which they like", mood > 0, $"{mood}"); for (int i = 0; i < 3; i++) s.Modules.Raise(new PersonHit(g.P, true)); Wait(.1f); check("they remember being run over", f.Mood(g) < -.9f && s.Grudge(g.P), $"{f.Mood(g)}"); s.Modules.Saved.Remove("Routines.Mood0"); s.Sky.Hour = 14;
+    }
+    static void T_Events()
+    {
+        var f = s.Add_On<Events>(); check("the market is out in the open", s.World.ShellAt(Events.MarketAt) == null && !s.NearSchool(Events.MarketAt, 60), ""); check("and so is the bonfire", s.World.ShellAt(Events.FireAt) == null && !s.NearSchool(Events.FireAt, 100), "");
+        f.Force = Events.What.Market; s.Sky.Hour = 11; s.MoveTo(Events.MarketAt); Wait(.2f); check("stalls go up", f.Stalls.Count == 8 && s.Folk_.Count > 10, $"{f.Stalls.Count} stalls, {s.Folk_.Count} people"); var st = f.Stalls.First(q => q.kind == 0); s.Cash = 50; s.Hp = 40; s.MoveTo(st.at + st.dir * 1.5f); Wait(.05f); Use(); check("a bacon cob sorts you out", s.Hp > 95 && s.Cash == 47, $"{s.Hp:0}"); s.Sky.Hour = 17; Wait(.2f); check("and pack up at four", f.Stalls.Count == 0 && f.Crowd == 0, $"{f.Crowd} left");
+        f.Force = Events.What.PowerCut; s.Sky.Hour = 20; Wait(.2f); check("the lights go out", s.Sky.Out > .5f && f.Boxes.Count == 3, $"{f.Boxes.Count} breakers"); int cash = s.Cash; foreach (var b in f.Boxes.ToArray()) { s.MoveTo(b.at + new Vector2(.4f, 0)); Wait(.05f); Use(); } Wait(.1f); check("until you fix them", s.Sky.Out < .5f && s.Cash >= cash + 200, $"£{s.Cash - cash}");
+        f.Force = Events.What.Snow; s.Sky.Hour = 11; Wait(12); check("snow settles", s.Sky.Snow > .8f, $"{s.Sky.Snow:0.00}"); f.Force = Events.What.Nothing; Wait(25); check("and melts", s.Sky.Snow < .05f, $"{s.Sky.Snow:0.00}"); f.Force = Events.What.Carnival; s.Sky.Hour = 13; Wait(.2f); var v = s.Wheelmen.Select(w => w.V).ToArray(); var from = v.Select(q => q.Pos).ToArray(); Wait(25); float least = v.Select((q, i) => Vector2.Distance(q.Pos, from[i])).DefaultIfEmpty().Min(); check("the carnival comes through", v.Length == 6 && least > 25, $"{v.Length} floats, slowest went {least:0} m");
+        f.Force = Events.What.Bonfire; s.Sky.Hour = 20; s.MoveTo(Events.FireAt + new Vector2(14, 0)); Wait(.2f); check("everyone turns out for the bonfire", s.Folk_.Count > 14, $"{s.Folk_.Count}"); f.Force = Events.What.Nothing; Wait(.2f); f.Force = null; s.Sky.Hour = 14; check("and every week has five events", Enumerable.Range(0, 7).Count(i => Events.Plan(i) != Events.What.Nothing) == 5, "");
+    }
+}
+public static partial class MoreTest
+{
+    static void T_Pub()
+    {
+        check("the dartboard adds up", Darts.Score(new(0, 0)) == 50 && Darts.Score(Darts.Spot(20, .6f)) == 60 && Darts.Score(Darts.Spot(6, .96f)) == 12 && Darts.Score(Darts.Spot(3, .3f)) == 3 && Darts.Score(new(0, 1.05f)) == 0 && Enumerable.Range(1, 20).All(n => Darts.Score(Darts.Spot(n, .78f)) == n), ""); int won = 0; float longest = 0; for (int k = 0; k < 12; k++) { var d = new Darts(.5f); float t = 0; while (d.Result == 0 && t < 900) { t += .05f; d.Step(.05f, default, d.Mine, false, default); } longest = MathF.Max(longest, t); if (d.Result > 0) won++; } check("a game of darts always finishes", longest < 900, $"longest {longest:0} s, throwing blind wins {won} of 12");
+        won = 0; longest = 0; int fin = 0; for (int k = 0; k < 14; k++) { var p = new Pool(.6f); float t = 0; while (p.Result == 0 && t < 900) { t += 1 / 60f; if (p.Mine && !p.Moving) { var (a, q) = p.Plan(); p.Shoot(a + (k * 37 % 11 - 5) * .002f, q); } p.Step(1 / 60f, default, false, false, default); } if (p.Result != 0) fin++; if (p.Result > 0) won++; longest = MathF.Max(longest, t); } check("and a game of pool", fin >= 13, $"{fin} of 14, longest {longest:0} s, a steady hand wins {won}");
+        for (int w = 0; w < 3; w++) { float sum = 0, len = 0; for (int k = 0; k < 6; k++) { var c = new Cabinet(w); float t = 0; while (c.Result == 0 && t < 400) { t += 1 / 60f; c.Step(1 / 60f, new(MathF.Sin(t * 1.3f + k), 0), false, true, default); } sum += c.Points; len += t; } check($"{Cabinet.Names[w]} ends", len / 6 < 399, $"waving about scores {sum / 6:0} in {len / 6:0} s, prize at {Cabinet.Target[w]}"); }
+        var seen = new Dictionary<string, (Interior i, Vector2 at)>(); foreach (var door in s.World.AllDoors.Where(d => d.Shell.B.Signs.Length > 0).GroupBy(d => d.Shell.Id).Select(g => g.First())) { if (Interior.For(s.World, door) is not { } i) continue; if (i.Kind is not ("pub" or "games")) continue; foreach (var q in i.Play) seen.TryAdd(q.what, (i, q.at)); } check("pubs and arcades have them", seen.Count == 3, string.Join(", ", seen.Select(q => $"{q.Key} in {q.Value.i.Name}")));
+        var f = s.Add_On<PubGames>(); f.Begin(new Darts(.5f)); s.MoveTo(s.Start); Wait(.1f); check("wandering off ends it", f.Game == null && !s.Seated, "");
+    }
+}

@@ -7,7 +7,8 @@ public struct Light { public Vector3 Pos; public float Range; public Vector3 Col
 /// Everything about the look of the current moment: sun, sky, fog, wetness.
 public sealed class Sky
 {
-    public float Hour = 15, Cloud = .35f, Rain, Wet;
+    public float Hour = 15, Cloud = .35f, Rain, Wet; /// Snow lying, and how much of the electricity is off.
+    public float Snow, Out;
     public Vector3 SunDir, SunColor, Zenith, Horizon, Ambient; public float Night, FogDensity;
     public void Update()
     {
@@ -121,7 +122,7 @@ public sealed class Renderer
     void Common(Shader s, Sky k)
     {
         s.Use(); s.Set("uVP", ViewProj); s.Set("uEye", Eye); s.Set("uTime", Time); s.Set("uShadow", 0); s.Set("uFont", 1); s.Set("uAlb", 4); s.Set("uTexOn", 0); s.Set("uSM", ShadowMat);
-        s.Set("uSunDir", k.SunDir); s.Set("uSunCol", k.SunColor); s.Set("uZenith", k.Zenith); s.Set("uHorizon", k.Horizon); s.Set("uAmbient", k.Ambient); s.Set("uNight", k.Night); s.Set("uFog", k.FogDensity); s.Set("uWet", k.Wet); s.Set("uCloud", k.Cloud);
+        s.Set("uSunDir", k.SunDir); s.Set("uSunCol", k.SunColor); s.Set("uZenith", k.Zenith); s.Set("uHorizon", k.Horizon); s.Set("uAmbient", k.Ambient); s.Set("uNight", k.Night); s.Set("uFog", k.FogDensity); s.Set("uWet", k.Wet); s.Set("uSnow", k.Snow); s.Set("uOut", k.Out); s.Set("uCloud", k.Cloud);
         s.Set("uIndoor", 0f); s.Set("uCutN", 0); s.Set("uPolyN", 0); s.Set("uNL", n); s.Set("uLP", lp, n); s.Set("uLC", lc, n); s.Set("uLD", ld, n);
     }
     int n;

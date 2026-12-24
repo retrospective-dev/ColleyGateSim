@@ -6,7 +6,7 @@ public sealed class Audio : IDisposable
 {
     public const int Rate = 44100;
     // targets written by the game thread, smoothed on the audio thread
-    public volatile float Rpm, Load, EngineVol, Skid, Wind, Rain, Horn, Master = .7f, Night, Siren, Turbo, Tune, Radio, Mouths = 1; public Song? Song; public volatile Song? Airing; float tune, radio, duck; readonly System.Collections.Concurrent.ConcurrentQueue<(float[] s, float vol, bool radio)> queue = new(); readonly List<(float[] s, float vol, bool radio, int at)> talking = new(); public int Spoken;
+    public volatile float Rpm, Load, EngineVol, Skid, Wind, Rain, Horn, Master = .7f, Night, Siren, Rotor, Turbo, Tune, Radio, Mouths = 1; public Song? Song; public volatile Song? Airing; float tune, radio, duck; readonly System.Collections.Concurrent.ConcurrentQueue<(float[] s, float vol, bool radio)> queue = new(); readonly List<(float[] s, float vol, bool radio, int at)> talking = new(); public int Spoken;
     /// Plays something made by Voice. Radio voices go through a small speaker and turn the music down.
     public void Speak(float[] s, float vol, bool radio = false) { Interlocked.Increment(ref Spoken); if (queue.Count < 6) queue.Enqueue((s, vol, radio)); }
     /// Cuts off whoever is on the radio.
@@ -15,7 +15,7 @@ public sealed class Audio : IDisposable
     int shots, booms, pings, coins, beeps, clicks; float shotVol, boomVol, beepHz; public void Shot(float v) { shotVol = v; Interlocked.Increment(ref shots); } public void Boom(float v) { boomVol = v; Interlocked.Increment(ref booms); } public void Ping() => Interlocked.Increment(ref pings); public void Coin() => Interlocked.Increment(ref coins); public void Click() => Interlocked.Increment(ref clicks); public void Beep(float hz) { beepHz = hz; Interlocked.Increment(ref beeps); }
     int shotS, boomS, pingS, coinS, beepS, clickS; float shotE, shotV, shotLp, boomE, boomLp, boomLp2, pingE, pingPh, coinT = 9, coinPh, beepE, beepPh, clickE, siren, sirPh, turbo, turLp;
     float rpm, load, eng, skid, wind, rain, horn, ph, hp1, hp2, lp1, lp2, lpS, bpS, lpW, lpR, stepEnv, thudEnv, thudPh, lpF, bird, birdPh; int sSeen, tSeen; uint seed = 1; double t;
-    public volatile int HornKind; float toot, hornT; public void Toot(float secs) => toot = secs; static (float, float) Tune_(float at, params ReadOnlySpan<float> n) { float f = n[(int)at % n.Length]; return at % 1 > .86f ? (0, 0) : (f, f * 1.004f); }
+    float rotor, rotPh, rotLp; public volatile int HornKind; float toot, hornT; public void Toot(float secs) => toot = secs; static (float, float) Tune_(float at, params ReadOnlySpan<float> n) { float f = n[(int)at % n.Length]; return at % 1 > .86f ? (0, 0) : (f, f * 1.004f); }
     float Noise() { seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5; return (seed & 0xffff) / 32768f - 1; }
 
     public void Mix(short[] b)
@@ -41,6 +41,7 @@ public sealed class Audio : IDisposable
             if (pingS != pings) { pingS = pings; pingE = 1; } pingE *= .9993f; if (pingE > .001f) { pingPh += (2300 + 900 * pingE) / Rate; pingPh -= MathF.Floor(pingPh); s += MathF.Sin(pingPh * M.Tau) * pingE * pingE * .10f; }
             if (coinS != coins) { coinS = coins; coinT = 0; } if (coinT < .4f) { coinT += 1f / Rate; coinPh += (coinT < .07f ? 988 : 1319) / Rate; coinPh -= MathF.Floor(coinPh); s += (coinPh < .5f ? 1 : -1) * .07f * MathF.Exp(-coinT * 9); }
             if (beepS != beeps) { beepS = beeps; beepE = 1; } beepE *= .99985f; if (beepE > .01f) { beepPh += beepHz / Rate; beepPh -= MathF.Floor(beepPh); s += MathF.Sin(beepPh * M.Tau) * beepE * .16f; } if (clickS != clicks) { clickS = clicks; clickE = 1; } clickE *= .995f; s += n * clickE * clickE * .15f;
+            rotor += (Rotor - rotor) * k; if (rotor > .002f) { rotPh += 11.5f / Rate; rotPh -= MathF.Floor(rotPh); float chop = MathF.Exp(-rotPh * 7); rotLp += (Noise() - rotLp) * .09f; s += (rotLp * (.25f + chop * 1.6f) + MathF.Sin(rotPh * M.Tau * 4) * chop * .5f) * rotor * rotor * .30f; }
             siren += (Siren - siren) * k; if (siren > .002f) { sirPh += (float)(850 + 330 * Math.Sin(t * 2 * Math.PI * (t % 9 < 5 ? .55 : 3.2))) / Rate; sirPh -= MathF.Floor(sirPh); s += MathF.Sin(sirPh * M.Tau + .6f * MathF.Sin(sirPh * M.Tau * 2)) * siren * siren * .13f; }
             turbo += (Turbo - turbo) * .002f; turLp += (n - turLp) * .16f; s += turLp * turbo * .45f;
             // the odd sparrow in daylight

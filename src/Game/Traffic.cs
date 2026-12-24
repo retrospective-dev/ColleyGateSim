@@ -6,7 +6,7 @@ namespace ColleyGate.Game;
 public sealed class Traffic
 {
     public sealed class Car(Vehicle v) { public Vehicle V = v; public Path Cur = null!; public Path Lane = null!, Next = null!; public Path? Conn; public float D, Speed, Stun, Wait, YawOff; public Vector2 Off; public int Holding = -1; public float Sw, SwT, SwLeft; public bool Blocked, Gone; public float Scared; }
-    readonly Map map; readonly World world; readonly Dictionary<int, Path> lanes = new(); readonly Dictionary<(Path, Path), Path> conns = new(); readonly bool[] usable; public readonly List<Car> Cars = new(); readonly Dictionary<int, List<Car>> busy = new(); readonly Random r = new(11); public int Target = 70; public float Time; public int Completed;
+    readonly Map map; readonly World world; readonly Dictionary<int, Path> lanes = new(); readonly Dictionary<(Path, Path), Path> conns = new(); readonly bool[] usable; public readonly List<Car> Cars = new(); readonly Dictionary<int, List<Car>> busy = new(); readonly Random r = new(11); public int Target = 70; public float Share = 1; public float Time; public int Completed;
     public static readonly Vector3[] Colours = [new(.78f, .79f, .8f), new(.12f, .12f, .13f), new(.42f, .44f, .47f), new(.9f, .9f, .88f), new(.12f, .2f, .42f), new(.55f, .07f, .08f), new(.25f, .27f, .3f), new(.15f, .33f, .5f), new(.1f, .24f, .17f), new(.75f, .32f, .08f), new(.6f, .55f, .42f)];
     public Traffic(Map m, World w)
     {
@@ -84,7 +84,7 @@ public sealed class Traffic
     public static (Vector2, Vector2, float, object) Obs(Vehicle v) => (v.Pos - v.F * (v.S.Len / 2 - .5f), v.Pos + v.F * (v.S.Len / 2 - .5f), .9f, v);
     public void Update(float dt, Vector2 focus, List<(Vector2 a, Vector2 b, float r, object o)> extra, Func<Vector2, bool>? hidden)
     {
-        Time += dt; for (int i = Cars.Count - 1; i >= 0; i--) { var c = Cars[i]; if (c.Gone || Vector2.Distance(c.V.Pos, focus) > 430) { c.Gone = true; Release(c); Cars.RemoveAt(i); } } if (Cars.Count < Target) Spawn(focus, 60, 380, hidden);
+        Time += dt; for (int i = Cars.Count - 1; i >= 0; i--) { var c = Cars[i]; if (c.Gone || Vector2.Distance(c.V.Pos, focus) > 430) { c.Gone = true; Release(c); Cars.RemoveAt(i); } } if (Cars.Count < Target * Share) Spawn(focus, 60, 380, hidden);
         var obs = new List<(Vector2 a, Vector2 b, float r, object o)>(extra); foreach (var c in Cars) obs.Add(Obs(c.V));
         foreach (var c in Cars)
         {
@@ -114,7 +114,7 @@ public sealed class People
         /// Down counts the seconds left on the ground, Fear the seconds left running away.
         public float Down, Fear, Lift, Tilt; public Vector3 Fly; public bool Talk, Officer, Grubb; public Vector2 Threat; public float Seed; public Vector2 Stand; public bool Upright => Down <= 0;
     }
-    readonly Map map; readonly World world; readonly Random r = new(3); public readonly List<Ped> All = new(); public int Target = 110; public static readonly Vector3[] Skins = [new(.86f, .66f, .54f), new(.93f, .75f, .64f), new(.55f, .36f, .25f), new(.38f, .24f, .17f), new(.74f, .54f, .4f)];
+    readonly Map map; readonly World world; readonly Random r = new(3); public readonly List<Ped> All = new(); public int Target = 110; public float Share = 1; public static readonly Vector3[] Skins = [new(.86f, .66f, .54f), new(.93f, .75f, .64f), new(.55f, .36f, .25f), new(.38f, .24f, .17f), new(.74f, .54f, .4f)];
     public static readonly Vector3[] Clothes = [new(.86f, .20f, .16f), new(.16f, .36f, .74f), new(.95f, .74f, .18f), new(.20f, .58f, .36f), new(.92f, .91f, .86f), new(.14f, .15f, .20f), new(.52f, .26f, .62f), new(.94f, .50f, .18f), new(.38f, .72f, .80f), new(.92f, .46f, .60f), new(.46f, .48f, .52f), new(.56f, .36f, .24f)], Trousers = [new(.15f, .22f, .42f), new(.12f, .12f, .15f), new(.34f, .34f, .38f), new(.50f, .42f, .30f), new(.24f, .34f, .55f), new(.30f, .20f, .16f)];
     public static readonly Vector3[] Hairs = [new(.10f, .07f, .06f), new(.24f, .14f, .08f), new(.42f, .26f, .12f), new(.78f, .60f, .28f), new(.58f, .22f, .10f), new(.62f, .62f, .64f)];
     readonly int[] walks;
@@ -151,7 +151,7 @@ public sealed class People
     }
     public void Update(float dt, Vector2 focus, Func<Vector2, bool>? hidden, IEnumerable<Vehicle> cars)
     {
-        All.RemoveAll(p => Vector2.DistanceSquared(p.Pos, focus) > 190 * 190); for (int i = 0; i < 3 && All.Count < Target; i++) Spawn(focus, 25, 160, hidden); var near = cars.Where(v => v.Speed > 1.2f).ToList();
+        All.RemoveAll(p => Vector2.DistanceSquared(p.Pos, focus) > 190 * 190); for (int i = 0; i < 3 && All.Count < Target * Share; i++) Spawn(focus, 25, 160, hidden); var near = cars.Where(v => v.Speed > 1.2f).ToList();
         foreach (var p in All)
         {
             if (Tumble(p, map, dt)) { if (p.Down <= 0) p.Push = p.Pos - p.P.Pos(M.Clamp(p.D, 0, p.P.Len), out _); continue; }

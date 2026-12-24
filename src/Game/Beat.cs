@@ -20,7 +20,7 @@ public sealed partial class Sim
     void Reprimand(float n) { if (Job is { Now.What: Do.Stop or Do.Nab }) n *= .35f; Blame += n * .7f; if (Blame < 1) return; int fine = Math.Min(Cash, 40 + 30 * Rank); Cash -= fine; Points = Math.Max(Ranks[Rank].points, Points - 1); SignOff(); Blame = 0; Say(fine > 0 ? $"Sent home for that, and docked £{fine}" : "Sent home for that"); }
     void Beat(float dt)
     {
-        if (Job?.Run is { } run) MoveRunner(run, dt); if (!Duty) return; if (!Playing) { Duty = false; return; } Blame = MathF.Max(0, Blame - dt * .012f); if (Job != null || Ringing != null || Frozen || Race != null) return; if ((callIn -= dt) > 0) return; callIn = 4; Call_();
+        if (Job?.Run is { } run) MoveRunner(run, dt); if (!Duty) return; if (!Playing) { Duty = false; return; } Blame = MathF.Max(0, Blame - dt * .012f); if (Doing != null || Job != null || Ringing != null || Frozen || Race != null) return; if ((callIn -= dt) > 0) return; callIn = 4; Call_();
     }
     /// A spot out on the roads that is a drive away, and nowhere near a school.
     Vector2? Somewhere(float least, float most) { for (int i = 0; i < 60; i++) { var e = Map.Edges[Rand(Map.Edges.Length)]; if (!e.Drivable || e.v <= 0 || e.Len < 25) continue; var p = new Path(e.Pts).Pos(e.Len / 2, out _); float d = Vector2.Distance(p, Focus); if (d < least || d > most || NearSchool(p, 130) || MathF.Abs(p.X) > Map.HX - 90 || MathF.Abs(p.Y) > Map.HZ - 90) continue; if (Roads.Go(Focus, p) is { } w && w.Len < d * 2.6f + 80) return p; } return null; }

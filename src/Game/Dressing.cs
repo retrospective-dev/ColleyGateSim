@@ -69,7 +69,7 @@ public sealed partial class Interior
             case "landing": Coats(); Mirror(.4f); Radiator(); Times(3, Picture); break; case "corridor": Times(N(5, 8), Picture); Extinguisher(); Times(N(16, 4), Radiator); Pinboard(); break;
             case "office": Pinboard(); Clock(); Radiator(); Times(2, Poster); Coats(); Extinguisher(); if (Name == "Cradley Nick") { Pinboard(); Times(4, Poster); } break;
             case "cell": Times(N(12, 4), () => Hang(q, 1.6f, .1f, 1.95f, f => { for (int k = 0; k < 12; k++) f.Tube(-.72f + k * .131f, .05f, .1f, 1.93f, .02f, steel); f.Box(-.78f, .78f, .03f, .07f, .1f, .16f, steel); f.Box(-.78f, .78f, .03f, .07f, 1.0f, 1.06f, steel); f.Box(-.78f, .78f, .03f, .07f, 1.88f, 1.94f, steel); })); Hang(q, .7f, 1.0f, 1.5f, f => { for (int k = 0; k < 14; k++) f.Box(-.3f + k * .04f, -.29f + k * .04f, 0, .004f, 1.1f + k / 7 * .0f, 1.3f, dark); }); break;
-            case "pub": Along(0, .95f, .025f, H(0x6b4022), true); Along(.95f, 1.0f, .05f, H(0x4a2c18), true); Darts(); Times(N(7, 10), Picture); Mirror(.8f); Clock(); Beams(2.2f, H(0x4a2c18), .09f); Times(3, Radiator); Rug(2.6f, 1.8f); break;
+            case "pub": Along(0, .95f, .025f, H(0x6b4022), true); Along(.95f, 1.0f, .05f, H(0x4a2c18), true); if (Darts()) Play.Add(("darts", hung[^1].R.C, q.Level)); Times(N(7, 10), Picture); Mirror(.8f); Clock(); Beams(2.2f, H(0x4a2c18), .09f); Times(3, Radiator); Rug(2.6f, 1.8f); break;
             case "takeaway": Menu(); Menu(); Times(3, Poster); Clock(); Extinguisher(); Along(1.05f, 1.12f, .02f, a1, true); break;
             case "salon": Times(4, Poster); Mirror(.6f); Clock(); Radiator(); Towels(); Along(.95f, 1.0f, .03f, a1, true); break;
             case "games": Times(N(5, 9), Poster); Neon(); Neon(); Clock(); break;

@@ -26,6 +26,7 @@ public sealed partial class App
     internal void Prop(string name, Func<MeshBuilder> make, Matrix4x4 at, Vector4 tint) { if (!props.TryGetValue(name, out var m)) props[name] = m = new(make()); m.Add(at, tint); }
     internal readonly List<Light> lamps = new(); internal (Vector3 eye, Vector3 at, float fov)? Angle;
     internal void DrawGhost(Vehicle v) => DrawCar(v, true, false, false, null);
+    internal Vector3 Eye_ => eye;
     void ExtraActors()
     {
         foreach (var w in sim.Wheelmen) DrawCar(w.V, sim.Sky.Night > .25f, w.V.Braking, w.Crew, w.Shirt);
@@ -40,6 +41,8 @@ public abstract partial class Feature
     protected void Ghostly(Vehicle v) => Host_.App?.DrawGhost(v);
     /// A light for this frame.
     protected void Shine(Vector3 at, Vector3 colour, float range, Vector3? dir = null, float cone = -2) => Host_.App?.lamps.Add(new() { Pos = at, Color = colour, Range = range, Dir = dir ?? -Vector3.UnitY, Cone = cone });
+    /// Where the picture is being taken from.
+    protected Vector3 Lens => Host_.App?.Eye_ ?? On(Player, 2);
     /// Points the camera somewhere for this frame.
     protected void Film(Vector3 eye, Vector3 at, float fov = .9f) { if (Host_.App is { } a) a.Angle = (eye, at, fov); }
 }

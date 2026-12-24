@@ -80,7 +80,7 @@ public sealed partial class Sim
     {
         if (bank is >= 1 or <= -1) { int n = (int)bank; bank -= n; Cash += n; } if (Cash >= 0) { Unpaid = 0; return; } Cash = 0; if (Payroll.Count == 0) return; Unpaid += h; if (Unpaid < 10) return; Unpaid = 0; foreach (var s in Payroll) s.At = null; Payroll.Clear(); foreach (var p in Places) Crew_(p); Say("Your staff haven't been paid. They've walked out"); Dirty = true;
     }
-    void NewDay() { DayNo++; Yesterday = Today; Today = new(); Advertise(true); Dirty = true; }
+    void NewDay() { DayNo++; Yesterday = Today; Today = new(); Advertise(true); Dirty = true; Modules.Raise(new Slept(DayNo)); }
     float hourWas = -1;
     void Calendar() { float h = Sky.Hour; if (hourWas >= 0 && hourWas < 7 && h >= 7 && h - hourWas < 3) { NewDay(); if (Owns > 0 && Visiting == null) Say($"Yesterday you {(Yesterday.Net >= 0 ? "made" : "lost")} £{MathF.Abs(Yesterday.Net):n0}"); } hourWas = h; }
     float rumour = 90;
