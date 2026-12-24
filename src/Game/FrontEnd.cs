@@ -62,7 +62,7 @@ public sealed partial class App
     void Begin()
     {
         paused = title = false; titleCar = null; pages.Clear(); if (skyKept) { (sim.Sky.Hour, sim.Weather, sim.Sky.Cloud, sim.Sky.Rain, sim.Sky.Wet) = realSky; sim.Sky.Update(); skyKept = false; sim.Traffic.Cars.Clear(); sim.People.All.Clear(); if (sim.Online == null) sim.Fill(); }
-        if (straight && sim.Playing && sim.Story == 0) sim.Say($"{sim.Giver.Name} has a job for you. Follow the pink dot");
+        if (straight && sim.Playing && sim.Story == 0) { sim.Say($"{sim.Giver.Name} has a job for you. Follow the pink dot"); if (!offscreen && sim.Modules.Saved.GetValueOrDefault("Scenes.Open") == 0) { sim.Modules.Saved["Scenes.Open"] = 1; sim.Add_On<Looks>().Mirror(Looks.Kind.All, () => sim.Add_On<Scenes>().Play("open")); } }
     }
     void TitleTick(float dt)
     {
@@ -78,7 +78,7 @@ public sealed partial class App
     void TitleActors()
     {
         if (titleCar is not { } v || Page == Screen.Press) return; DrawCar(v, sim.Sky.Night > .25f, false); var f = v.F; var p = v.Pos + f * (v.S.Len * .5f - .1f) + sim.KerbIn * (v.S.Wid / 2 + .48f); var see = new Vector2(eye.X, eye.Z) - p;
-        Figure(p, sim.Map.Ground(p), M.Yaw(M.Norm(see)) + .22f, time * 2, 0, 1, new(.88f, .69f, .57f), sim.Duty ? new(.80f, .92f, .12f) : sim.Outfit.top, sim.Duty ? new(.07f, .08f, .13f) : sim.Outfit.legs, new(.16f, .1f, .06f), false, sim.Duty ? 100 : 0);
+        Figure(p, sim.Map.Ground(p), M.Yaw(M.Norm(see)) + .22f, time * 2, 0, 1, new(.88f, .69f, .57f), sim.Duty ? new(.80f, .92f, .12f) : sim.TopNow, sim.Duty ? new(.07f, .08f, .13f) : sim.LegsNow, new(.16f, .1f, .06f), false, sim.Duty ? 100 : 0);
     }
     public static Song TitleTune() => new(138, "Am Am Dm E Am F E Am Am G F E Am G F E", "0:3:A4 4:2:C5 6:4:E5 12:2:D5 14:2:C5|0:6:A4 8:2:G4 10:2:A4|0:3:D5 4:2:F5 6:4:A5 12:2:G5 14:2:F5|0:6:E5 8:2:D5 10:2:C5 12:4:B4|0:3:A4 4:2:C5 6:4:E5 12:2:D5 14:2:C5|0:3:F5 4:2:E5 6:2:D5 8:6:C5|0:2:B4 2:2:C5 4:2:D5 6:4:E5 12:2:G#4 14:2:B4|0:8:A4");
 

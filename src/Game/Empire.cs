@@ -75,7 +75,7 @@ public sealed partial class Sim
         switch (p.Sort)
         {
             case Sort.House:
-                if (Home != p) Add("Live here", 0, true, () => { Home = p; p.Let = false; p.Till = 0; Say("You live here now"); }); else { Add("Sleep until morning", 0, true, Sleep); Add("Change your clothes", 0, true, () => Clothes = (Clothes + 1) % Clothing, Outfit.name); }
+                if (Home != p) Add("Live here", 0, true, () => { Home = p; p.Let = false; p.Till = 0; Say("You live here now"); }); else { Add("Sleep until morning", 0, true, Sleep); Add("Change your clothes", 0, true, () => { Clothes = (Clothes + 1) % Clothing; Look.TopCol = Look.LegCol = -1; }, Outfit.name); Add("Look in the mirror", 0, true, () => { Visiting = null; Add_On<Looks>().Mirror(Looks.Kind.All); }); var hm = Add_On<Homes_>(); if (hm.HasGarage) Add("Open the garage", 0, !Duty, () => { Visiting = null; hm.Garage(p); }); else Add("Build a garage", Homes_.GaragePrice, true, hm.BuyGarage, null, "Get any of your cars out from here"); }
                 if (Home != p) { if (p.Let) Add("Collect the rent", 0, p.Till >= 1, () => Collect(p), $"£{(int)p.Till:n0}"); Add(p.Let ? "Give the tenants notice" : "Let it out", 0, true, () => { p.Let = !p.Let; p.Till = 0; }, p.Let ? "" : $"£{p.Price / 90f:0} an hour"); } break;
             case Sort.Shop:
                 Add("Empty the till", 0, p.Till >= 1, () => Collect(p), $"£{(int)p.Till:n0}"); Add("Fetch stock yourself", 0, p.Stock < .9f && !Duty && Cash >= RunCost(p), () => { Visiting = null; StockRun(p, false); }, $"£{RunCost(p):n0}"); Add("Have stock delivered", RunCost(p) * 2, p.Stock < .9f, () => { p.Stock = 1; Today.Stock += RunCost(p) * 2; Say("Shelves are full"); });

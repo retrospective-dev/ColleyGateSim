@@ -63,7 +63,7 @@ public sealed partial class Sim
     }
     public void Coins(Vector2 at, int n) { Cash += n; Show(FxKind.Cash, On(at, 1.2f), default, 1, $"+£{n}"); Audio.Coin(); }
     public void Damage(Vehicle v, float n) { if (v.Wreck || v.Hp <= 0) return; float was = v.Hp; v.Hp -= n / (v.S.Mass / 1200) / v.S.Tough; Shed(v, was); if (v.Hp <= 0) { v.Hp = 0; fuses.Add((v, v == Car ? 3.2f : 1.4f)); if (v == Car) Say("Get out, it's going to blow!"); } }
-    public void Harm(float n) { if (Frozen || !Playing) return; Hp -= n; Hurt = 5; Shake = MathF.Max(Shake, .1f); if (Hp > 0) return; Hp = 0; OutT = 3; Police.Clear(); Heat = 0; Wanted = false; if (Race != null) EndRace(); int bill = Math.Min(Cash, Cash / 10 + 20); Cash -= bill; Fine = bill; }
+    public void Harm(float n) { if (Frozen || !Playing || Filming) return; Hp -= n; Hurt = 5; Shake = MathF.Max(Shake, .1f); if (Hp > 0) return; Hp = 0; OutT = 3; Police.Clear(); Heat = 0; Wanted = false; if (Race != null) EndRace(); int bill = Math.Min(Cash, Cash / 10 + 20); Cash -= bill; Fine = bill; }
     public int Fine;
     /// A car goes up, and takes the neighbourhood with it.
     public void Explode(Vehicle v)

@@ -8,7 +8,7 @@ public sealed class Runner { public People.Ped P = null!; public Path? Way; publ
 /// The police side: shifts, calls on the radio, arrests and promotion.
 public sealed partial class Sim
 {
-    static readonly (string name, int points)[] Ranks = [("Special", 0), ("Constable", 4), ("Sergeant", 12), ("Inspector", 25), ("Chief Inspector", 45), ("Chief Constable", 75)];
+    public static readonly (string name, int points)[] Ranks = [("Special", 0), ("Constable", 4), ("Sergeant", 12), ("Inspector", 25), ("Chief Inspector", 45), ("Chief Constable", 75)];
     public bool Duty; public int Points; public float Blame; float callIn; int lastCall = -1; Vehicle? patrol; public int Rank => Array.FindLastIndex(Ranks, r => Points >= r.points); public string RankName => Ranks[Rank].name; public int NextRank => Rank + 1 < Ranks.Length ? Ranks[Rank + 1].points : 0; public int Wage(int basic) => (int)(basic * (1 + .3f * Rank) / 5) * 5;
     public void SignOn()
     {
@@ -39,7 +39,7 @@ public sealed partial class Sim
             default: Radio("Ram raid! They've got a pickup and half a cash machine.", "Ram raid", 240, 4, "The other half's still in the wall.", new Step(Do.Stop, "Stop the ram raiders", at, 20 + r, 0, CarKind.Pickup)); break;
         }
     }
-    void Earn(int n) { int was = Rank; Points += n; callIn = 6; if (Rank == was) return; Say($"Promoted to {RankName}!"); Audio.Beep(1320); if (patrol is { } p) p.S = Tune(Models.Spec(CarKind.Police), Math.Min(3, Rank), Math.Min(3, Rank), Math.Min(3, Rank), Math.Min(3, Rank)); }
+    void Earn(int n) { int was = Rank; Points += n; callIn = 6; if (Rank == was) return; Say($"Promoted to {RankName}!"); Modules.Raise(new Promoted(Rank)); Audio.Beep(1320); if (patrol is { } p) p.S = Tune(Models.Spec(CarKind.Police), Math.Min(3, Rank), Math.Min(3, Rank), Math.Min(3, Rank), Math.Min(3, Rank)); }
 
     // ---- on foot
     Runner LetRun()

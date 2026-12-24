@@ -80,7 +80,7 @@ public sealed partial class Interior
     bool Homely => Kind is "home" or "flats"; bool Trade => Kind is "shop" or "market" or "games" or "salon" or "takeaway" or "pub";
 
     // ---- walls and stairs
-    Rect StairRect(float extra = 0) => new(StairAt + StairU * Run / 2 + StairV * StairW / 2, StairU, Run / 2 + extra, StairW / 2);
+    public Rect StairRect(float extra = 0) => new(StairAt + StairU * Run / 2 + StairV * StairW / 2, StairU, Run / 2 + extra, StairW / 2);
     Rect Mat(DoorRef d, float deep) => new(d.At - d.Out * deep / 2, new(d.Out.Y, -d.Out.X), d.Door.Width / 2 + .05f, deep / 2);
     void Plan()
     {
