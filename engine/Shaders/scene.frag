@@ -65,7 +65,7 @@ void main(){
   else if(vM==19){ if(vT.rgb==vec3(1.)) em=a*1.6; else { em=a*vT.rgb*.62; a*=vT.rgb*.25; } }
   else if(vM==20){ float on=mod(vT.a,2.); em=vec3(1.,.93,.7)*on*mix(.35,1.8,uNight); a=vec3(.85,.88,.82); id=.14; gloss=.6; }
   else if(vM==21){ float on=mod(vT.a,2.), br=step(1.5,vT.a); em=vec3(1,.05,.02)*(on*.45+br*1.3); a=vec3(.60,.03,.02); id=.16; }
-  else if(vM==22){ float di=fract((vL.z*1.1+vL.y*1.2+vL.x*.6)*.75), sh=step(.60,di)*step(di,.76)+step(.82,di)*step(di,.86); a=mix(vec3(.06,.15,.22),vec3(.13,.29,.38),cut(1.2,vL.y,.15)); a=mix(a,vec3(.62,.85,.90),sh*.6); id=.18; }
+  else if(vM==22||vM==32){ float di=fract((vL.z*1.1+vL.y*1.2+vL.x*.6)*.75), sh=step(.60,di)*step(di,.76)+step(.82,di)*step(di,.86); a=mix(vec3(.06,.15,.22),vec3(.13,.29,.38),cut(1.2,vL.y,.15)); a=mix(a,vec3(.62,.85,.90),sh*.6); id=.18; if(vM==32){ if(sh<.5) discard; a=vec3(.80,.93,.95); ink=0.; } }
   else if(vM==24){ vec2 u=vUV; float p=box(vec2(.16,.08),vec2(.84,.46),u)+box(vec2(.16,.54),vec2(.84,.9),u), pi=box(vec2(.21,.105),vec2(.79,.435),u)+box(vec2(.21,.565),vec2(.79,.875),u), gl=box(vec2(.24,.60),vec2(.76,.86),u)*step(.35,vC.a); a=sat(a,1.45)*1.15; a*=1.-.55*max(p-pi,0.); a=mix(a,vec3(.12,.28,.36),gl); em=vec3(1.,.62,.22)*gl*uNight*.5; id=.28; }
   else if(vM==28){ vec2 b=vUV/vec2(1.3,.15); b.x+=h1(vec2(floor(b.y),3.)); vec2 f=fract(b); float k=1.-smoothstep(.02,.09,fu), j=1.-smoothstep(.04,.10,min(min(f.y,1.-f.y),min(f.x,1.-f.x)*8.)); a=sat(a,1.3)*mix(.86,1.1,h1(floor(b)))*(1.-.4*j*k); a*=1.-.14*dabs(vUV,.7,.35,vec2(.38,.03))*k; id=.31; }
   else if(vM==29){ vec2 b=vUV/.42, f=fract(b); float k=1.-smoothstep(.03,.14,fu), j=1.-smoothstep(.02,.045,min(min(f.x,1.-f.x),min(f.y,1.-f.y))); a*=mix(.86,1.03,mod(floor(b.x)+floor(b.y),2.))*(1.-.3*j*k); id=.32; }
@@ -76,7 +76,7 @@ void main(){
 
   // clean flat colour, a second tone in big shapes, and a few scratches of ink where a surface has been knocked about
   bool moves=vM==12||vT.rgb!=vec3(1.); vec2 bq=moves?vec2(vL.x+vL.z,vL.y):abs(N.y)>.6?w:vec2(dot(w,normalize(vec2(-N.z,N.x)+1e-5)),vP.y); float bf=max(length(fwidth(bq)),1e-5), near_=1.-smoothstep(.012,.05,bf);
-  bool flat_=vM==6||vM==7||vM==8||vM==10||vM==11||vM==13||vM==19||vM==22||vM==26||(vM==0&&moves);
+  bool flat_=vM==6||vM==7||vM==8||vM==10||vM==11||vM==13||vM==19||vM==22||vM==32||vM==26||(vM==0&&moves);
   if(vM!=13&&vM!=19&&vM!=11) a=sat(a,a.r>a.g*1.6&&!moves?.86:1.08); if(!flat_){ a*=mix(.94,1.06,cut(.5,ns(bq*.42)*.6+ns(bq*1.4+9.)*.4,.02)); float g1=dabs(bq,1.35,.26,vec2(.30,.011)), g2=dabs(bq*mat2(.8,.6,-.6,.8)+5.,.9,.16,vec2(.22,.010)); a*=1.-near_*(vM==12?.0:.55)*max(g1,g2); }
   if(uIndoor<.5&&vM==0&&!moves&&dist<.62) discard;                                       // signs and gutters give way rather than block the camera
   // light in two flat tones; the edge between them wobbles like a loaded brush

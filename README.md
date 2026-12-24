@@ -67,6 +67,20 @@ Run `Phyrexian Editor.cmd` in the Windows build, or `dotnet run -c Release --pro
 
 Right mouse + WASD flies, wheel changes speed. Collision is a box or a circle around the whole model, so an arch or doorway is solid.
 
+### Modules and scripts
+
+The game is a list of modules: traffic, police, races, jobs and so on each run on their own, in order. If one goes wrong it is switched off and says why, and the rest carry on. **F4** shows them all, how long each takes, and switches them on and off.
+
+A script is a module in a plain `.cs` file in `content/scripts`. Save it and the game compiles and swaps it while you play, with no rebuild. A mistake is shown with its line number, and the last version that worked stays in.
+
+1. Copy `_Template.cs` to a new name without the underscore, and change the class name.
+2. Edit it in any text editor. For suggestions as you type, open the `content/scripts` folder in VS Code or Visual Studio with the .NET 10 SDK installed.
+3. Save.
+
+`StuntJumps.cs` is a working example, and `_BigBall.cs` starts working once its underscore is removed. Scripts can listen for crashes, drifts, races, jobs and arrests; add cars and people; draw shapes, labels and imported models; read keys; put text on screen; and keep numbers between games. `src/Game/Scripting.cs` lists everything. To replace a built-in part, switch it off with `Host.Switch(Host.Find("Police")!, false)` and do its work in the script.
+
+A script is a full program with the same access to your computer as the game, so only use ones you trust. Scripts are off while playing together, unless they say `Online => true`.
+
 ### Playing together
 
 One player picks Host a game; the others pick Join a game and type the host's address. Everyone needs the same version and the same `content` folder. On one network, use the host's local address and allow the game through Windows Firewall. Over the internet, the host forwards UDP port 27750. Up to 16 players. Traffic, pedestrians, police, races and guns are off while playing together. Traffic between players is not encrypted. The host limits how fast others can move, but this is not full cheat protection.
@@ -74,11 +88,11 @@ One player picks Host a game; the others pick Join a game and type the host's ad
 - `assets` – baked map, embedded in the exe
 - `tools` – the bake: `fetch_map.py` (download), `bake_map.py`, `bake_font.py`
 
-OpenTK supplies only the OpenGL/GLFW bindings, and StbImageSharp reads pictures inside models.
+OpenTK supplies only the OpenGL/GLFW bindings, StbImageSharp reads pictures inside models, and Microsoft's Roslyn compiles scripts.
 
 ## Test
     dotnet run -c Release -- --selftest
-    dotnet run -c Release -- --selftest --inside     # or --walk, --reach, --engine, --town, --action, --race, --jobs for one part
+    dotnet run -c Release -- --selftest --inside     # or --walk, --reach, --engine, --town, --action, --race, --jobs, --scripts for one part
     dotnet run -c Release -- --shot out.png --car --hour 21 --weather 2 --sim 5 --throttle 0.6
     dotnet run -c Release -- --shot out.png --scene drift --sim 1.1   # or race, chase, shoot, boom, police, nicked, phone, booth, lineup, faces, leap, tumble, talk, giver, job, gnome
 

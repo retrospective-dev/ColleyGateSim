@@ -17,7 +17,7 @@ public sealed partial class Sim
     {
         if (!Playing || Inside || Frozen) return; for (int i = 0; i < Gnomes.Count; i++)
         {
-            if (Found.Contains(i) || Vector2.DistanceSquared(Gnomes[i], Focus) > (Car != null ? 6.5f : 1.8f)) continue; Found.Add(i); Coins(Gnomes[i], GnomeCash); Say($"Golden gnome {Found.Count} of {GnomeCount}"); if (Found.Count == GnomeCount) { Cash += GnomePrize; Say($"Every golden gnome found! £{GnomePrize}"); } return;
+            if (Found.Contains(i) || Vector2.DistanceSquared(Gnomes[i], Focus) > (Car != null ? 6.5f : 1.8f)) continue; Found.Add(i); Coins(Gnomes[i], GnomeCash); Modules.Raise(new GnomeFound(Found.Count)); Say($"Golden gnome {Found.Count} of {GnomeCount}"); if (Found.Count == GnomeCount) { Cash += GnomePrize; Say($"Every golden gnome found! £{GnomePrize}"); } return;
         }
     }
 }

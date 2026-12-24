@@ -16,5 +16,7 @@
     <PackageReference Include="OpenTK.Graphics" Version="4.9.4" />
     <PackageReference Include="OpenTK.Windowing.Desktop" Version="4.9.4" />
     <PackageReference Include="StbImageSharp" Version="2.30.15" />
+    <!-- Roslyn: compiles the .cs files in a project's scripts folder while the game runs. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
   </ItemGroup>
 </Project>

@@ -117,7 +117,7 @@ public sealed partial class Sim
     void Next()
     {
         var a = Job!; Audio.Beep(1040); bool keep = a.Step + 1 < a.Job.Steps.Length && a.Job.Steps[a.Step + 1] is { What: Do.Wreck } n && n.Kind == a.Now.Kind || a.Now.What == Do.Wreck; if (!keep) Away(); if (++a.Step < a.Job.Steps.Length) { Start_(); if (a.Now.What != Do.Wreck) a.Target = null; return; }
-        Away(); Job = null; int prize = PrizeOf(a.Index); Cash += prize; Passed = (a.Job.Name, prize, 0); Audio.Coin(); Story++; Heat = 0; if (Wanted) { Wanted = false; Police.Clear(); }
+        Away(); Job = null; int prize = PrizeOf(a.Index); Cash += prize; Passed = (a.Job.Name, prize, 0); Modules.Raise(new JobDone(a.Job.Name, prize)); Audio.Coin(); Story++; Heat = 0; if (Wanted) { Wanted = false; Police.Clear(); }
     }
     /// The quarry goes back to being an ordinary parked car.
     void Away() { if (Job?.Target is not { } v) return; if (!v.Wreck && !Parked.Contains(v)) { v.Vel = default; Park(v); } Job.Target = null; }

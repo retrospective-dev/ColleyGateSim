@@ -58,7 +58,7 @@ public sealed partial class Sim
         float best = Map.Ray(o, d, range); object? what = best < range - .01f ? Map : null; foreach (var v in Cars(new(o.X, o.Z), range)) { float t = HitCar(v, o, d, best); if (t < best) { best = t; what = v; } }
         if (mine) foreach (var p in Everyone()) { float t = HitPed(p, Map.Ground(p.Pos), o, d, best); if (t < best) { best = t; what = p; } }
         var at = o + d * best; Show(FxKind.Tracer, muzzle, at); if (what is Vehicle q) { Show(FxKind.Spark, at, -d); Damage(q, harm); Audio.Ping(); foreach (var t in Traffic.Cars) if (t.V == q) t.Scared = 8; if (mine) Offend(Police.Cars.Any(z => z.V == q) ? .07f : .03f); }
-        else if (what is People.Ped p) { var k = new Vector2(d.X, d.Z) * (3 + harm * .28f); People.Knock(p, new(k.X, 3.4f, k.Y), 4); Show(FxKind.Pow, at + Vector3.UnitY * .4f, default, 1, Words[rnd.Next(Words.Length)]); Offend(p.Officer ? .35f : .20f); if (rnd.Next(2) == 0) Coins(p.Pos, 5 + rnd.Next(12)); }
+        else if (what is People.Ped p) { var k = new Vector2(d.X, d.Z) * (3 + harm * .28f); People.Knock(p, new(k.X, 3.4f, k.Y), 4); Modules.Raise(new PersonHit(p, false)); Show(FxKind.Pow, at + Vector3.UnitY * .4f, default, 1, Words[rnd.Next(Words.Length)]); Offend(p.Officer ? .35f : .20f); if (rnd.Next(2) == 0) Coins(p.Pos, 5 + rnd.Next(12)); }
         else if (what != null) Show(FxKind.Spark, at, -d, .6f); return what;
     }
     public void Coins(Vector2 at, int n) { Cash += n; Show(FxKind.Cash, On(at, 1.2f), default, 1, $"+£{n}"); Audio.Coin(); }
@@ -68,7 +68,7 @@ public sealed partial class Sim
     /// A car goes up, and takes the neighbourhood with it.
     public void Explode(Vehicle v)
     {
-        if (v.Wreck) return; v.Wreck = true; v.Hp = 0; v.Colour = new(.05f, .045f, .045f); var at = v.Pos; Show(FxKind.Boom, new(at.X, v.Y + .7f, at.Y), default, v.S.Kind == CarKind.Bus ? 1.8f : 1); Show(FxKind.Pow, new(at.X, v.Y + 2.6f, at.Y), default, 2, "BOOM!"); Audio.Boom(M.Clamp(1.2f - Vector2.Distance(at, Focus) / 160, .1f, 1)); Shake = MathF.Max(Shake, M.Clamp(.6f - Vector2.Distance(at, Focus) / 70, 0, .5f));
+        if (v.Wreck) return; Modules.Raise(new CarDestroyed(v)); v.Wreck = true; v.Hp = 0; v.Colour = new(.05f, .045f, .045f); var at = v.Pos; Show(FxKind.Boom, new(at.X, v.Y + .7f, at.Y), default, v.S.Kind == CarKind.Bus ? 1.8f : 1); Show(FxKind.Pow, new(at.X, v.Y + 2.6f, at.Y), default, 2, "BOOM!"); Audio.Boom(M.Clamp(1.2f - Vector2.Distance(at, Focus) / 160, .1f, 1)); Shake = MathF.Max(Shake, M.Clamp(.6f - Vector2.Distance(at, Focus) / 70, 0, .5f));
         Lost(v); bool aboard = v == Car; if (aboard) { Car = null; Pos = at + v.R * (v.S.Wid / 2 + .6f); Pos += Map.Push(Pos, .35f); Y = Map.Ground(Pos); Vy = 4; Grounded = false; Vel = v.R * 5; }
         foreach (var t in Traffic.Cars.ToArray()) if (t.V == v) Traffic.Take(t); Police.Cars.RemoveAll(c => c.V == v); if (Race != null) foreach (var q in Race.Rivals) if (q.V == v) q.Out = true; if (!Parked.Contains(v)) Park(v); v.Vel += new Vector2((float)rnd.NextDouble() - .5f, (float)rnd.NextDouble() - .5f) * 3; v.W += (float)rnd.NextDouble() * 3 - 1.5f; if (!loose.Contains(v)) loose.Add(v); Wrecks.Add((v, 30));
         foreach (var o in Cars(at, 10).Append(Car!).ToArray()) { if (o == null || o == v) continue; var d = o.Pos - at; float l = d.Length(), k = 1 - l / 11; if (k <= 0) continue; foreach (var t in Traffic.Cars) if (t.V == o) t.Stun = MathF.Max(t.Stun, 2.5f); o.Vel += M.Norm(d) * k * 9 * MathF.Min(1, 1300 / o.S.Mass); o.W += (float)(rnd.NextDouble() - .5) * 4 * k; Damage(o, 55 * k); if (Parked.Contains(o) && !loose.Contains(o)) loose.Add(o); }
@@ -84,6 +84,6 @@ public sealed partial class Sim
     /// Runs down anyone in front of a moving car. Returns how many.
     int RunOver(Vehicle v, bool mine)
     {
-        float sp = v.Speed; if (sp < 3.8f) return 0; int n = 0; foreach (var p in Everyone()) { if (p.Down > 0 || Vector2.DistanceSquared(p.Pos, v.Pos) > 49) continue; for (int i = 0; i < v.Circles; i++) if (Vector2.Distance(v.Circle(i), p.Pos) < v.Rad + .28f) { var side = M.Norm(p.Pos - v.Pos); var k = v.Vel * .75f + side * 2.5f; People.Knock(p, new(k.X, 3 + MathF.Min(sp * .22f, 5), k.Y), 3.4f); if (mine) { n++; Audio.Thud(.4f); Show(FxKind.Pow, On(p.Pos, 1.8f), default, 1.1f, Words[rnd.Next(Words.Length)]); Offend(p.Officer ? .3f : .16f); People.Scare(p.Pos, 25); } break; } } return n;
+        float sp = v.Speed; if (sp < 3.8f) return 0; int n = 0; foreach (var p in Everyone()) { if (p.Down > 0 || Vector2.DistanceSquared(p.Pos, v.Pos) > 49) continue; for (int i = 0; i < v.Circles; i++) if (Vector2.Distance(v.Circle(i), p.Pos) < v.Rad + .28f) { var side = M.Norm(p.Pos - v.Pos); var k = v.Vel * .75f + side * 2.5f; People.Knock(p, new(k.X, 3 + MathF.Min(sp * .22f, 5), k.Y), 3.4f); if (mine) { n++; Modules.Raise(new PersonHit(p, true)); Audio.Thud(.4f); Show(FxKind.Pow, On(p.Pos, 1.8f), default, 1.1f, Words[rnd.Next(Words.Length)]); Offend(p.Officer ? .3f : .16f); People.Scare(p.Pos, 25); } break; } } return n;
     }
 }

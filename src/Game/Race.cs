@@ -30,7 +30,7 @@ public sealed partial class Sim
     }
     public (RaceDef def, Path path, Vector2 at, Vector2 dir, float lap)? StartHere() { if (!Playing || Race != null || Wanted || Job != null) return null; foreach (var s in Starts) if (Vector2.DistanceSquared(s.at, Focus) < 64) return s; return null; }
     public void BeginRace((RaceDef def, Path path, Vector2 at, Vector2 dir, float lap) s)
-    {
+    { if (Modules.Find("Races") is { Enabled: false }) { Say("Races are switched off"); return; }
         if (Car == null || Car.Wreck) { Say("You need a car for this"); return; } EndRace(); var q = new Race { Def = s.def, P = s.path, Lap = s.lap }; float step = 110; int n = Math.Max(3, (int)((q.End - Game.Race.Grid) / step)); for (int i = 1; i <= n; i++) q.Gates.Add(M.Lerp(Game.Race.Grid, q.End, (float)i / n));
         Vector2 Slot(int i, out Vector2 d) { var p = s.path.Pos(Game.Race.Grid - 3 - i / 2 * 6.5f, out d); return p + M.RightOf(d) * (i % 2 == 0 ? -1.6f : 1.6f); }
         foreach (var t in Traffic.Cars.ToArray()) if (Vector2.Distance(t.V.Pos, s.at) < 45) Traffic.Take(t); foreach (var v in ParkedNear(s.at, 60).ToArray()) { for (float k = 2; k < Game.Race.Grid + 25; k += 3) if (Vector2.Distance(s.path.Pos(k, out _), v.Pos) < 3.4f) { Unpark(v); loose.Remove(v); break; } }
@@ -50,7 +50,7 @@ public sealed partial class Sim
     }
     void Finish(Race r)
     {
-        r.Finished = 0; r.Place = 1 + r.Rivals.Count(q => !q.Out && q.Done >= 0); r.Won = r.Place switch { 1 => r.Def.Prize, 2 => r.Def.Prize / 2, 3 => r.Def.Prize / 4, _ => 0 }; if (!Best.TryGetValue(r.Def.Name, out float b) || r.Time < b) { Best[r.Def.Name] = r.Time; r.Record = true; } if (r.Won > 0) { Cash += r.Won; Audio.Coin(); } Say(r.Place == 1 ? "You won!" : $"Finished {Ordinal(r.Place)}"); if (r.Place == 1) WonRace(r.Def.Name);
+        r.Finished = 0; r.Place = 1 + r.Rivals.Count(q => !q.Out && q.Done >= 0); r.Won = r.Place switch { 1 => r.Def.Prize, 2 => r.Def.Prize / 2, 3 => r.Def.Prize / 4, _ => 0 }; if (!Best.TryGetValue(r.Def.Name, out float b) || r.Time < b) { Best[r.Def.Name] = r.Time; r.Record = true; } if (r.Won > 0) { Cash += r.Won; Audio.Coin(); } Say(r.Place == 1 ? "You won!" : $"Finished {Ordinal(r.Place)}"); if (r.Place == 1) WonRace(r.Def.Name); Modules.Raise(new RaceDone(r.Def.Name, r.Place, r.Time));
     }
     public static string Ordinal(int n) => n + (n switch { 1 => "st", 2 => "nd", 3 => "rd", _ => "th" });
     (float throttle, float steer) Drive(Rival q, float dt, IEnumerable<Vehicle> others)

@@ -56,11 +56,11 @@ public sealed partial class Sim
 {
     public Police Police = null!; public Roads Roads = null!; public float Heat, Trouble, Calm; public bool Wanted; public int Level = 1; public float Rand() => (float)rnd.NextDouble(); public int Rand(int n) => rnd.Next(n);
     /// Something that would have the neighbours on the phone.
-    public void Offend(float n) { if (!Playing || Frozen) return; Calm = 0; if (Wanted) { Trouble += n; Heat = MathF.Min(1, Heat + n); int l = Trouble > 2.4f ? 3 : Trouble > .9f ? 2 : 1; if (l > Level) { Level = l; Say(l == 2 ? "More police on the way" : "Every police car in Cradley is on the way"); } return; } Heat += n; if (Heat < 1) return; Heat = 1; Wanted = true; Level = 1; Trouble = 0; Police.Unseen = 0; Police.Spotted = false; Say("The police are after you!"); }
-    public void Busted() { Fine = Math.Min(Cash, 50 * Level); Cash -= Fine; BustedT = 3; Heat = 0; Wanted = false; if (Race != null) EndRace(); if (Car != null) { Car.Vel = default; Car.Throttle = 0; } }
+    public void Offend(float n) { if (!Playing || Frozen) return; Calm = 0; if (Wanted) { Trouble += n; Heat = MathF.Min(1, Heat + n); int l = Trouble > 2.4f ? 3 : Trouble > .9f ? 2 : 1; if (l > Level) { Level = l; Modules.Raise(new WantedChanged(l)); Say(l == 2 ? "More police on the way" : "Every police car in Cradley is on the way"); } return; } Heat += n; if (Heat < 1) return; Heat = 1; Wanted = true; Level = 1; Trouble = 0; Police.Unseen = 0; Police.Spotted = false; Say("The police are after you!"); Modules.Raise(new WantedChanged(1)); }
+    public void Busted() { Fine = Math.Min(Cash, 50 * Level); Cash -= Fine; BustedT = 3; Modules.Raise(new Nicked(Fine)); Heat = 0; Wanted = false; if (Race != null) EndRace(); if (Car != null) { Car.Vel = default; Car.Throttle = 0; } }
     void Law(float dt, Func<Vector2, bool>? hidden)
     {
         if (!Playing) { Heat = 0; Wanted = false; Police.Clear(); return; } if (Frozen) return; Calm += dt; Police.Update(dt, hidden); if (!Wanted) { if (Calm > 3) Heat = MathF.Max(0, Heat - dt * .045f); return; }
-        if (Police.Seen) Heat = MathF.Min(1, Heat + dt * .4f); else if (Police.Unseen > (Police.Spotted ? 1.5f : 20)) Heat -= dt / (9 + 4 * Level); if (Heat <= 0) { Heat = 0; Wanted = false; Say("You lost them!"); Coins(Focus, 15 * Level); foreach (var c in Police.Cars) c.Life = 0; }
+        if (Police.Seen) Heat = MathF.Min(1, Heat + dt * .4f); else if (Police.Unseen > (Police.Spotted ? 1.5f : 20)) Heat -= dt / (9 + 4 * Level); if (Heat <= 0) { Heat = 0; Wanted = false; Say("You lost them!"); Modules.Raise(new WantedChanged(0)); Coins(Focus, 15 * Level); foreach (var c in Police.Cars) c.Life = 0; }
     }
 }

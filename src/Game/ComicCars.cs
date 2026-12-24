@@ -6,7 +6,7 @@ namespace ColleyGate.Game;
 public static partial class Detailed
 {
     const uint Clear = 0xffffffff; static readonly uint Dark = M.Hex(0x17181c), Chrome = M.Hex(0xcfd4da), Cream = M.Hex(0xfdf3dc);
-    static void Lamp(MeshBuilder m, Vector3 p, float r, bool front, bool far = false) { if (far) { m.Box(p, Vector2.UnitX, r * .85f, r * .85f, r * .45f, Clear, front ? Mat.HeadLamp : Mat.TailLamp); return; } float s = front ? -1 : 1; m.Cylinder(p + X(0, 0, -s * r * .5f), p + X(0, 0, s * r * .30f), r * 1.22f, r * 1.22f, 16, Dark, Mat.Solid); m.Blob(p + X(0, 0, s * r * .25f), X(r, r, r * .55f), 2, Clear, front ? Mat.HeadLamp : Mat.TailLamp); }
+    static void Lamp(MeshBuilder m, Vector3 p, float r, bool front, bool far = false) { if (far) { m.Box(p, Vector2.UnitX, r * .85f, r * .85f, r * .45f, Clear, front ? Mat.HeadLamp : Mat.TailLamp); return; } if (simple) { float s = front ? -1 : 1; m.Cylinder(p + X(0, 0, -s * r * .5f), p + X(0, 0, s * r * .30f), r * 1.22f, r * 1.22f, 16, front ? Clear : Dark, front ? Mat.Paint : Mat.Solid); m.Blob(p + X(0, 0, s * r * .25f), X(r, r, r * .55f), 2, Clear, front ? Mat.HeadLamp : Mat.TailLamp); return; } FineLamp(m, p, r, front); }
     /// A lip that follows the wheel arch.
     static void Arch(MeshBuilder m, float sd, float x, float y, float z, float r, float wide, float thick, uint col, Mat mat, float from = -.05f, float to = 1.05f)
     {
@@ -22,8 +22,8 @@ public static partial class Detailed
         Lamp(m, X(sd * W * (flat ? .66f : .60f), y, -L * (flat ? .965f : .985f)), r, true, far); if (k == CarKind.Muscle) Lamp(m, X(sd * W * .34f, y, -L * .99f), .095f, true, far);
         float ty = P(L * .97f, 5, 0).Y - .10f; if (van || truck) { m.Box(X(sd * W * .84f, ty - .12f, L + .01f), Vector2.UnitX, .085f, .20f, .035f, Clear, Mat.TailLamp, true); } else Lamp(m, X(sd * W * .62f, ty, L * .985f), k == CarKind.Muscle ? .085f : .10f, false, far); if (k is CarKind.Muscle or CarKind.Sports) Lamp(m, X(sd * W * .36f, ty, L * .99f), .08f, false, far);
         if (sd < 0) return; uint bump = k is CarKind.Muscle or CarKind.Mini or CarKind.Saloon or CarKind.IceCream ? Chrome : Dark; float by = truck ? .58f : .42f, bh = truck ? .13f : .105f;
-        m.Blob(X(0, by, -L - .01f), X(W * .95f, bh, .12f), far ? 1 : 2, bump, Mat.Solid); m.Blob(X(0, by + .04f, L + .01f), X(W * .95f, bh, .12f), far ? 1 : 2, bump, Mat.Solid);
-        if (!far) foreach (int q in new[] { -1, 1 }) m.Cylinder(X(q * W * .5f, .30f, L - .15f), X(q * W * .5f, .30f, L + .10f), k is CarKind.Muscle or CarKind.Sports ? .065f : .045f, k is CarKind.Muscle or CarKind.Sports ? .065f : .045f, 10, Chrome, Mat.Solid);
+        if (far || simple) { m.Blob(X(0, by, -L - .01f), X(W * .95f, bh, .12f), 1, bump, Mat.Solid); m.Blob(X(0, by + .04f, L + .01f), X(W * .95f, bh, .12f), 1, bump, Mat.Solid); } else { Bumper(m, W, L, by, bh * .88f, -1, bump); Bumper(m, W, L, by + .04f, bh * .88f, 1, bump); }
+        if (!far) foreach (int q in new[] { -1, 1 }) Pipe(m, q * W * .5f, .28f, L, k is CarKind.Muscle or CarKind.Sports ? .068f : .046f);
     }
     /// Stripes, spoilers, cones and fins.
     static void Dress(MeshBuilder m, CarSpec s, Func<float, int, float, Vector3> P, float L, float W)
@@ -42,7 +42,7 @@ public static partial class Detailed
     }
     static void Seat(MeshBuilder m, float x, float y, float z, uint c) { m.Box(X(x, y, z), Vector2.UnitX, .22f, .09f, .24f, c, Mat.Solid, true); m.Box(X(x, y + .32f, z + .24f), Vector2.UnitX, .22f, .32f, .07f, c, Mat.Solid, true); m.Cylinder(X(x, y + .36f, z - .52f), X(x, y + .40f, z - .47f), .19f, .19f, 14, Dark, Mat.Solid, false); m.Cylinder(X(x, y + .16f, z - .78f), X(x, y + .37f, z - .50f), .025f, .025f, 6, Dark, Mat.Solid); }
     /// Where a driver sits in the cars that show one.
-    public static Vector3 DriverAt(CarKind k) => k switch { CarKind.HotRod => X(.0f, .66f, .62f), CarKind.Buggy => X(.24f, .60f, .42f), _ => X(.0f, .74f, -1.18f) };
+    public static Vector3 DriverAt(CarKind k) => k switch { CarKind.HotRod => X(.0f, .66f, .62f), CarKind.Buggy => X(.24f, .60f, .42f), CarKind.MilkFloat => X(.0f, .74f, -1.18f), CarKind.Bus => X(.6f, 1.2f, -4.6f), _ => ShellSeat(k) };
     /// Cars that aren't a smooth shell.
     static MeshBuilder? Custom(CarSpec s)
     {
