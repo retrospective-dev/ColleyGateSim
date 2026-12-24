@@ -51,7 +51,7 @@ public sealed class Wireless : Feature
         talk = false; track = (track + 1) % st.Songs.Length; a.Airing = tunes[on][track] ??= st.Songs[track](); left = 48; if (show <= 0) show = 3;
     }
     public override void Hud(Ui ui)
-    {
+    { if (Sim.Doing != null || Sim.Race != null) return;
         if (!Driving) return; if (show > 0) { Text(on < 0 ? "Radio off" : Stations[on].Name, ScreenWidth / 2, 96, 38, M.Hex(0xffd21f)); if (on >= 0) Text(Stations[on].Titles[track % Stations[on].Titles.Length], ScreenWidth / 2, 138, 22); }
         if (caption > 0 && Sim.Captions && on >= 0) { string s = Stations[on].Host + ": " + text; float size = MathF.Min(20, 20 * (ScreenWidth - 620) / MathF.Max(1, ui.BrushWidth(s, 20))); Text(s, ScreenWidth / 2, 828, MathF.Max(size, 13)); }
     }

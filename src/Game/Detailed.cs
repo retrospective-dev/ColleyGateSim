@@ -47,7 +47,7 @@ public static partial class Detailed
     public static MeshBuilder MidCar(CarSpec s) { simple = true; try { return Car(s); } finally { simple = false; } }
     public static MeshBuilder Car(CarSpec s, bool far = false)
     {
-        bool plain = far || simple;         if (s.Kind == CarKind.Bus) { var bus = Models.Car(s); if (!plain) Garnish(bus, s); return bus; } if (Custom(s) is { } own) { if (!plain) Garnish(own, s); return own; } var glass = plain ? Mat.CarGlass : Mat.Pane;
+        bool plain = far || simple; if (s.Bike) return Bike(s, plain); if (s.Kind == CarKind.Bus) { var bus = Models.Car(s); if (!plain) Garnish(bus, s); return bus; } if (Custom(s) is { } own) { if (!plain) Garnish(own, s); return own; } var glass = plain ? Mat.CarGlass : Mat.Pane;
         var m = new MeshBuilder(); var sh = Shapes[s.Kind]; bool van = s.Kind is CarKind.Van or CarKind.IceCream, truck = s.Kind == CarKind.Pickup; float L = s.Len / 2, W = s.Wid / 2, wb = s.Base / 2, R = s.WheelR + .06f; uint paint = M.Rgba(1, 1, 1), dark = M.Hex(0x141517), chrome = M.Hex(0xb4b8bc);
         float[] plan = van ? [-1, .84f, -.93f, .95f, -.75f, 1, .97f, 1, 1, .97f] : [-1, .74f, -.95f, .87f, -.8f, .965f, -.5f, 1, .5f, 1, .82f, .97f, .96f, .89f, 1, .80f];
         var zs = new List<float>(); int slices = far ? 20 : 74; for (int i = 0; i <= slices; i++) zs.Add(M.Lerp(-L, L, i / (float)slices)); foreach (float w in new[] { -wb, wb }) foreach (int q in new[] { -1, 1 }) zs.Add(w + q * MathF.Sqrt(R * R - .01f)); foreach (float q in new[] { -.985f, -.96f, .96f, .985f }) zs.Add(q * L); zs.Sort(); int nz = zs.Count;

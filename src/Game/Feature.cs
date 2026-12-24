@@ -3,7 +3,7 @@ using Bostin;
 namespace ColleyGate.Game;
 
 /// One of the game's own add-ons. It has everything a script has, and is compiled in.
-public abstract class Feature : Script
+public abstract partial class Feature : Script
 {
     /// The buttons being pressed this frame.
     protected Controls Now => Sim.Pressing;
@@ -23,7 +23,7 @@ public sealed partial class Sim
     public void Raises<T>(T what) where T : notnull => Modules.Raise(what); public Controls Pressing => now; /// The name of whichever add-on has the player's attention, if one does.
     public string? Doing; public readonly List<Feature> Features = new();
     /// Loaded once, after the built-in systems. Each one stands alone: take a line out and the rest still work.
-    void AddOns() { foreach (var f in new Feature[] { new Chatter(), new Wireless() }) { Features.Add(f); Modules.Add(f); } }
+    void AddOns() { foreach (var f in new Feature[] { new Chatter(), new Wireless(), new Deliveries(), new Trials(), new Derby() }) { Features.Add(f); Modules.Add(f); } }
     public T Add_On<T>() where T : Feature => Features.OfType<T>().First();
     /// Somebody says something out loud. Lines are mumbled to the rhythm of the words.
     public void Speak(string text, float pitch, float vol, float force = .3f, int seed = 1, bool radio = false) { if (vol < .01f) return; var a = Audio; Task.Run(() => a.Speak(Voice.Say(text, pitch, force, 1, seed), vol, radio)); }

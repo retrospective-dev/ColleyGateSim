@@ -10,9 +10,11 @@ public sealed class Vehicle
     /// Drift is 0, or the way the nose points (+1 right) while the car is held in a slide. Boost fills by drifting. Hp runs from 100 to 0.
     public float Drift, DriftTime, DriftPts, Boost = .35f, Hp = 100, Landed, SlideAngle; public bool Boosting, Air, Wreck; float counter;
     /// Stage of each part fitted, or null for a standard car.
-    public int[]? Kit;
+    public int[]? Kit; /// Which of each bit of styling, or null.
+    public int[]? Look;
     /// How the body moves on its wheels, for show: leaning, nodding and squashing on springs that are a little too soft.
-    public float LeanR, LeanP, Squash; float leanRV, leanPV, squashV;
+    public float LeanR, LeanP, Squash; float leanRV, leanPV, squashV; /// How far a bike is up on its back wheel, in radians.
+    public float Rear, RearV;
     float Hold(Surf s, float wet) { float g = Grip(s, wet); return s is Surf.Grass or Surf.Wood or Surf.Field ? M.Lerp(g, .97f, S.Dirt) : g; }
     public Vehicle(CarSpec s, Vector2 p, float yaw, Vector3 c) { S = s; Pos = p; Yaw = yaw; Colour = c; }
     public Vector2 F => M.Fwd(Yaw); public Vector2 R => M.Right(Yaw); public float Forward => Vector2.Dot(Vel, F); public float Speed => Vel.Length();
@@ -75,7 +77,7 @@ public sealed class Vehicle
     {
         float hb = S.Base / 2, ht = S.Wid / 2 - .1f; float fl = map.Ground(Pos + F * hb - R * ht), fr = map.Ground(Pos + F * hb + R * ht), rl = map.Ground(Pos - F * hb - R * ht), rr = map.Ground(Pos - F * hb + R * ht);
         float ty = (fl + fr + rl + rr) / 4; if (Y == 0 || MathF.Abs(Y - ty) > 9) { Snap(map); return; } var acc = (Vel - lastVel) / MathF.Max(dt, 1e-4f); lastVel = Vel; float af = M.Clamp(Vector2.Dot(acc, F), -11, 11), ar = M.Clamp(Vector2.Dot(acc, R), -11, 11);
-        leanRV += ((ar * (Drift != 0 ? .0125f : .0085f) - LeanR) * 130 - leanRV * 9) * dt; LeanR += leanRV * dt; leanPV += ((af * .0078f - LeanP) * 130 - leanPV * 9) * dt; LeanP += leanPV * dt; squashV += (-Squash * 240 - squashV * 11) * dt; Squash = M.Clamp(Squash + squashV * dt, -.16f, .22f);
+        leanRV += (((S.Bike ? -MathF.Atan(ar * .078f) : ar * (Drift != 0 ? .0125f : .0085f)) - LeanR) * 130 - leanRV * 9) * dt; LeanR += leanRV * dt; leanPV += ((af * .0078f - LeanP) * 130 - leanPV * 9) * dt; LeanP += leanPV * dt; squashV += (-Squash * 240 - squashV * 11) * dt; Squash = M.Clamp(Squash + squashV * dt, -.16f, .22f);
         float tp = MathF.Atan2((fl + fr - rl - rr) / 2, S.Base) + af * .0048f, tr = MathF.Atan2((fr + rr - fl - rl) / 2, 2 * ht) + ar * (Drift != 0 ? .0085f : .0052f); float gv = Vector2.Dot(map.Gradient(Pos), Vel); // the springs can push the body up but never pull it down, so a quick car leaves the ground over a crest
         Vy += MathF.Max((ty - Y) * 190 - (Vy - gv) * 19, -14) * dt; Y += Vy * dt; if (Y < ty - .09f) { Y = ty - .09f; Vy = MathF.Max(Vy, gv); }
         bool air = Y > ty + .17f; if (Air && !air) { Landed = MathF.Max(Landed, gv - Vy); squashV += M.Clamp((gv - Vy) * .55f, 0, 3.5f); } if (air && !Air) squashV -= 1.1f; Air = air; if (Air) { PitchV += ((M.Clamp(Vy * .03f, -.25f, .25f) - Pitch) * 6 - PitchV * 3) * dt; Pitch += PitchV * dt; RollV *= MathF.Exp(-2 * dt); Roll += RollV * dt; return; } PitchV += ((tp - Pitch) * 150 - PitchV * 16) * dt; Pitch += PitchV * dt; RollV += ((tr - Roll) * 150 - RollV * 15) * dt; Roll += RollV * dt;
@@ -94,5 +96,5 @@ public sealed class Vehicle
         if (best <= 0) return 0; float ma = 1 / a.S.Mass, mb = 1 / b.S.Mass, ms = ma + mb; a.Pos -= n * best * ma / ms; b.Pos += n * best * mb / ms; var ra = at - a.Pos; var rb = at - b.Pos; Vector2 V(Vehicle v, Vector2 r) => v.Vel + new Vector2(-r.Y, r.X) * v.W;
         float vn = Vector2.Dot(V(b, rb) - V(a, ra), n); if (vn >= 0) return .01f; float ia = a.S.Mass * a.S.Len * a.S.Len * .115f, ib = b.S.Mass * b.S.Len * b.S.Len * .115f, xa = M.Cross(ra, n), xb = M.Cross(rb, n), j = -1.15f * vn / (ms + xa * xa / ia + xb * xb / ib); a.Vel -= n * j * ma; b.Vel += n * j * mb; a.W -= xa * j / ia; b.W += xb * j / ib; return -vn;
     }
-    public Matrix4x4 Matrix => Matrix4x4.CreateRotationZ(Roll) * Matrix4x4.CreateRotationX(Pitch) * Matrix4x4.CreateRotationY(-Yaw) * Matrix4x4.CreateTranslation(Pos.X, Y, Pos.Y);
+    public Matrix4x4 Matrix => (Rear > 0 ? Matrix4x4.CreateTranslation(0, 0, -S.Base / 2) * Matrix4x4.CreateRotationX(Rear) * Matrix4x4.CreateTranslation(0, 0, S.Base / 2) : Matrix4x4.Identity) * Matrix4x4.CreateRotationZ(Roll) * Matrix4x4.CreateRotationX(Pitch) * Matrix4x4.CreateRotationY(-Yaw) * Matrix4x4.CreateTranslation(Pos.X, Y, Pos.Y);
 }

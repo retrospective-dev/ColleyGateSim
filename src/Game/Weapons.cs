@@ -44,10 +44,10 @@ public sealed partial class Sim
         foreach (var v in Cars(Pos, 6)) if (Vector2.Distance(v.Pos + v.F * M.Clamp(Vector2.Dot(Pos - v.Pos, v.F), -v.S.Len / 2, v.S.Len / 2), Pos) < 1.9f && Vector2.Dot(M.Norm(v.Pos - Pos), f) > 0) { Audio.Thud(.3f); Show(FxKind.Spark, On(Pos + f * .9f, 1), new(-f.X, .5f, -f.Y)); return; }
     }
     static readonly string[] Words = ["POW!", "WHACK!", "BIFF!", "OOF!", "THWACK!", "BOSH!"]; public Vector3 On(Vector2 p, float up) => new(p.X, Map.Ground(p) + up, p.Y);
-    IEnumerable<People.Ped> Everyone() => People.All.Concat(Police.Officers.Select(o => o.P)).Concat(Heavies.Select(h => h.P)).Concat(Job?.Run is { } rn ? [rn.P] : []);
+    IEnumerable<People.Ped> Everyone() => People.All.Concat(Police.Officers.Select(o => o.P)).Concat(Heavies.Select(h => h.P)).Concat(Job?.Run is { } rn ? [rn.P] : []).Concat(Folk_.Select(f => f.P));
     /// Every car that could be hit, except the player's own.
     IEnumerable<Vehicle> Cars(Vector2 at, float r) { foreach (var t in Traffic.Cars) if (Vector2.DistanceSquared(t.V.Pos, at) < (r + 6) * (r + 6)) yield return t.V; foreach (var v in Hunters()) if (Vector2.DistanceSquared(v.Pos, at) < (r + 6) * (r + 6)) yield return v; foreach (var v in ParkedNear(at, r)) yield return v; }
-    IEnumerable<Vehicle> Hunters() { foreach (var c in Police.Cars) yield return c.V; if (Race != null) foreach (var q in Race.Rivals) yield return q.V; if (Quarry is { } j) yield return j; }
+    IEnumerable<Vehicle> Hunters() { foreach (var c in Police.Cars) yield return c.V; if (Race != null) foreach (var q in Race.Rivals) yield return q.V; if (Quarry is { } j) yield return j; foreach (var w in Wheelmen) yield return w.V; }
     static float HitCar(Vehicle v, Vector3 o, Vector3 d, float best)
     { float top = v.S.Tall; for (int i = 0; i < v.Circles; i++) { var c = v.Circle(i); var rel = new Vector2(c.X - o.X, c.Y - o.Z); var dd = new Vector2(d.X, d.Z); float l2 = dd.LengthSquared(); if (l2 < 1e-6f) continue; float t = Vector2.Dot(rel, dd) / l2, off = (rel - dd * t).LengthSquared(), R = v.Rad + .05f; if (off > R * R) continue; t -= MathF.Sqrt((R * R - off) / l2); if (t > 0 && t < best) { float y = o.Y + d.Y * t; if (y > v.Y - .1f && y < v.Y + top) best = t; } } return best; }
     static float HitPed(People.Ped p, float ground, Vector3 o, Vector3 d, float best)

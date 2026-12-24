@@ -59,7 +59,7 @@ public static partial class Detailed
     }
     static void Seat(MeshBuilder m, float x, float y, float z, uint c) { m.Box(X(x, y, z), Vector2.UnitX, .22f, .09f, .24f, c, Mat.Solid, true); m.Box(X(x, y + .32f, z + .24f), Vector2.UnitX, .22f, .32f, .07f, c, Mat.Solid, true); m.Cylinder(X(x, y + .36f, z - .52f), X(x, y + .40f, z - .47f), .19f, .19f, 14, Dark, Mat.Solid, false); m.Cylinder(X(x, y + .16f, z - .78f), X(x, y + .37f, z - .50f), .025f, .025f, 6, Dark, Mat.Solid); }
     /// Where a driver sits in the cars that show one.
-    public static Vector3 DriverAt(CarKind k) => k switch { CarKind.HotRod => X(.0f, .66f, .62f), CarKind.Buggy => X(.24f, .60f, .42f), CarKind.MilkFloat => X(.0f, .74f, -1.18f), CarKind.Bus => X(.6f, 1.2f, -4.6f), _ => ShellSeat(k) };
+    public static Vector3 DriverAt(CarKind k) => k switch { CarKind.HotRod => X(.0f, .66f, .62f), CarKind.Moped => X(0, .80f, .30f), CarKind.Motorbike => X(0, .88f, .34f), CarKind.Buggy => X(.24f, .60f, .42f), CarKind.MilkFloat => X(.0f, .74f, -1.18f), CarKind.Bus => X(.6f, 1.2f, -4.6f), _ => ShellSeat(k) };
     /// Cars that aren't a smooth shell.
     static MeshBuilder? Custom(CarSpec s)
     {

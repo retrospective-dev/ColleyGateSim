@@ -34,7 +34,7 @@ public static partial class Detailed
         if (!wheel) return; var hub = X(x, y + .275f, z - .47f); var up = Vector3.Normalize(X(0, .90f, -.42f)); var ax = Vector3.Normalize(X(0, .42f, .90f)); Ring(m, hub, Vector3.UnitX, up, .172f, .0155f, Rubber, Mat.Solid, 28, 8); m.Blob(hub - ax * .02f, X(.052f, .050f, .030f), 2, Rubber, Mat.Solid); m.Blob(hub + ax * .010f, X(.018f, .018f, .012f), 1, Chrome, Mat.Solid); foreach (float a in new[] { 0, M.Pi, -M.Pi / 2 }) Tube(m, [hub - ax * .015f, hub + (Vector3.UnitX * MathF.Cos(a) + up * MathF.Sin(a)) * .165f], [.022f, .013f], 3, 7, Mesh, Mat.Solid, .5f); Tube(m, hub - ax * .03f, hub - ax * .34f, .028f, Rubber); foreach (int s in new[] { -1, 1 }) Tube(m, hub - ax * .06f, hub - ax * .06f + X(s * .15f, .015f, 0), .0085f, Rubber);
     }
     /// The middle of the steering wheel.
-    public static Vector3 WheelAt(CarKind k) => DriverAt(k) + (Shapes.ContainsKey(k) ? new Vector3(0, .275f, -.47f) : new Vector3(0, .38f, -.50f));
+    public static Vector3 WheelAt(CarKind k) => k == CarKind.Moped ? X(0, 1.06f, -.36f) : k == CarKind.Motorbike ? X(0, 1.0f, -.34f) : DriverAt(k) + (Shapes.ContainsKey(k) ? new Vector3(0, .275f, -.47f) : new Vector3(0, .38f, -.50f));
     public static float RoofOf(CarSpec s) => Shapes.TryGetValue(s.Kind, out var sh) ? Soft(sh.Roof, .08f, .045f) : s.Tall;
     static readonly Dictionary<CarKind, Vector3> Seats = new();
     /// Where a driver's hips go: on the right, low enough to keep their hair out of the roof.

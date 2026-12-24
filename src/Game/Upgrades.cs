@@ -20,7 +20,7 @@ public sealed partial class Sim
     public static CarSpec Tune(CarSpec s, int engine, int tyres, int armour, int boost) => s with { Power = s.Power * (1 + .15f * engine), MaxForce = s.MaxForce * (1 + .10f * engine), Top = s.Top * (1 + .05f * engine), Grip = s.Grip * (1 + .035f * tyres), Dirt = MathF.Min(1, s.Dirt + .10f * tyres), Tough = s.Tough * (1 + .40f * armour), Tank = 1 + .4f * boost };
     /// The player's own version of a car.
     public CarSpec Tuned(CarKind k) { if (tuned.TryGetValue(k, out var s)) return s; var f = KitOf(k); return tuned[k] = f.All(q => q == 0) ? Models.Spec(k) : Tune(Models.Spec(k), f[0], f[1], f[2], f[3]); }
-    public void Refit(Vehicle v) { v.S = Tuned(v.S.Kind); v.Kit = KitOf(v.S.Kind); }
+    public void Refit(Vehicle v) { v.S = Tuned(v.S.Kind); v.Kit = KitOf(v.S.Kind); v.Look = StyleFor(v.S.Kind); }
     /// Everyone drives standard cars when playing together, so nobody turns up with an advantage the host would have to correct.
     void Standard() { if (Car is not { } v) return; if (Online != null) { if (v.Kit != null) { v.S = Models.Spec(v.S.Kind); v.Kit = null; } } else if (v == Mine && v.Kit == null) Refit(v); }
     public Ring Fit(CarKind k, int part)
@@ -56,7 +56,7 @@ public sealed partial class App
     /// The parts that have been fitted, on top of the car itself.
     void DrawKit(Vehicle v, Matrix4x4 body)
     {
-        if (v.Kit is not { } k || kitM.Length == 0) return; var s = v.S; float L = s.Len / 2, W = s.Wid / 2; bool bus = s.Kind == CarKind.Bus; var tin = new Vector4(Metal[k[2]], 0); if (v.Wreck) tin = new(.06f, .055f, .055f, 0);
+        if (v.Kit is not { } k || kitM.Length == 0 || v.S.Bike) return; var s = v.S; float L = s.Len / 2, W = s.Wid / 2; bool bus = s.Kind == CarKind.Bus; var tin = new Vector4(Metal[k[2]], 0); if (v.Wreck) tin = new(.06f, .055f, .055f, 0);
         if (k[2] > 0) kitM[0].Add(Matrix4x4.CreateScale(W, bus ? 1.15f : 1, 1) * Tr(0, s.Kind == CarKind.Pickup ? .10f : 0, -L - .20f) * body, tin); if (k[2] > 1) kitM[1].Add(Matrix4x4.CreateScale(W, 1, s.Base / 2 - s.WheelR - .08f) * body, tin); if (k[2] > 2 && !s.Open && s.Kind is not (CarKind.Bus or CarKind.IceCream or CarKind.Van)) kitM[2].Add(Matrix4x4.CreateScale(W, 1, s.Len * .22f) * Tr(0, Detailed.RoofOf(s), s.Len * .06f) * body, tin);
         if (k[0] > 0 && Detailed.BonnetAt(s) is { } at) kitM[3].Add(Matrix4x4.CreateScale(.72f + .16f * k[0]) * Matrix4x4.CreateTranslation(at) * body, new(v.Colour, 0));
         for (int i = 0; i < k[3]; i++) kitM[4].Add(Tr((i - (k[3] - 1) / 2f) * .22f, bus ? .42f : .24f, L + .02f) * body, new(1, 1, 1, 0));
@@ -72,6 +72,6 @@ public sealed partial class App
             var p = Sim.Parts[i]; int n = sim.StageOf(d.Kind, i); float ry = y + 86 + i * 58; if (i == partAt) ui.Rect(x - 10, ry - 4, 430, 54, M.Hex(0x15101a, .13f), 5); ui.BrushText(p.Name, x + 2, ry - 2, 28, Ink); ui.Text(n < Sim.Stages ? "Next: " + p.Stages[n] : p.Stages[n - 1] + ", the best there is", x + 4, ry + 29, 14, Dim);
             for (int q = 0; q < Sim.Stages; q++) { ui.Rect(x + 214 + q * 40, ry + 13, 34, 16, M.Hex(0x15101a), 4); ui.Rect(x + 216 + q * 40, ry + 15, 30, 12, q < n ? Gold : M.Hex(0xcfc4ae), 3); } ui.Text(n < Sim.Stages ? $"£{Sim.PartPrice(d.Kind, n + 1)}" : "Done", x + 412, ry + 11, 18, n < Sim.Stages && sim.Cash >= Sim.PartPrice(d.Kind, n + 1) ? Ink : Dim, 1);
         }
-        int now = sim.StageOf(d.Kind, partAt); bool full = now >= Sim.Stages, can = !full && sim.Cash >= Sim.PartPrice(d.Kind, now + 1); ui.Brush(x - 8, y + 326, 430, 56, can ? Gold : M.Hex(0x8a7c70)); ui.BrushText(full ? "Nothing left to fit" : $"Fit it for £{Sim.PartPrice(d.Kind, now + 1)}", x + 206, y + 331, 34, M.Hex(0xfdf6e3), .5f); ui.Text(Sim.Parts[partAt].Does + Prompt.Or(".  Tab for cars", ".  X for cars"), x + 206, y + 392, 16, Dim, .5f);
+        int now = sim.StageOf(d.Kind, partAt); bool full = now >= Sim.Stages, can = !full && sim.Cash >= Sim.PartPrice(d.Kind, now + 1); ui.Brush(x - 8, y + 326, 430, 56, can ? Gold : M.Hex(0x8a7c70)); ui.BrushText(full ? "Nothing left to fit" : $"Fit it for £{Sim.PartPrice(d.Kind, now + 1)}", x + 206, y + 331, 34, M.Hex(0xfdf6e3), .5f); ui.Text(Sim.Parts[partAt].Does + Prompt.Or(".  Tab for bodywork", ".  X for bodywork"), x + 206, y + 392, 16, Dim, .5f);
     }
 }

@@ -25,7 +25,7 @@ public sealed partial class Sim
 }
 
 /// The base for scripts in content/scripts. Override Start, Update, Draw, Hud, Use or Stop, and use what is below. Distances are metres; x is east and y is south.
-public abstract class Script : Module
+public abstract partial class Script : Module
 {
     GameHost G => (GameHost)Host; readonly List<Vehicle> cars = new(); readonly List<People.Ped> people = new(); static readonly Random dice = new();
     /// The whole game, for anything the shortcuts do not cover.
@@ -79,7 +79,7 @@ public sealed partial class App
     Scripts? scripts; InstancedMesh[] scriptM = []; readonly List<Entity> placed = new(); readonly List<(Vector3 at, string s, float size)> tags = new(); bool panel; int panelAt; public float ScreenWidth => ui.Screen.X;
     void Scripting()
     {
-        var h = sim.Modules; h.App = this; foreach (var (k, v) in set.Numbers) h.Saved[k] = v; foreach (var n in set.Off) h.Off.Add(n);
+        var h = sim.Modules; h.App = this; sim.Ghosts = set.Ghosts; foreach (var (k, v) in set.Numbers) h.Saved[k] = v; foreach (var n in set.Off) h.Off.Add(n);
         h.Key = (name, once) => !paused && Enum.TryParse<OpenTK.Windowing.GraphicsLibraryFramework.Keys>(name.Length == 1 && char.IsDigit(name[0]) ? "D" + name : name, true, out var k) && k > 0 && (once ? win.KeyboardState.IsKeyPressed(k) : win.KeyboardState.IsKeyDown(k));
         h.Failed += m => { Console.Error.WriteLine($"{m.Source}: {m.Name} stopped: {m.Error}"); sim.Say($"{m.Name} stopped: {m.Error}"); };
         scripts = new(System.IO.Path.Combine(sim.Project.Root, "scripts"), h, typeof(App).Assembly, "ColleyGate.Game"); bool first = true; scripts.Changed += (n, e) => { if (e != null) { Console.Error.WriteLine($"{n}: {e}"); sim.Say($"{n}: {e.Split('\n')[0]}"); panel = true; } else if (!first || time > 8) sim.Say(n.EndsWith("removed") ? n : n + " loaded"); first = false; };

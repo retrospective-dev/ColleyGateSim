@@ -15,6 +15,7 @@ public sealed class Audio : IDisposable
     int shots, booms, pings, coins, beeps, clicks; float shotVol, boomVol, beepHz; public void Shot(float v) { shotVol = v; Interlocked.Increment(ref shots); } public void Boom(float v) { boomVol = v; Interlocked.Increment(ref booms); } public void Ping() => Interlocked.Increment(ref pings); public void Coin() => Interlocked.Increment(ref coins); public void Click() => Interlocked.Increment(ref clicks); public void Beep(float hz) { beepHz = hz; Interlocked.Increment(ref beeps); }
     int shotS, boomS, pingS, coinS, beepS, clickS; float shotE, shotV, shotLp, boomE, boomLp, boomLp2, pingE, pingPh, coinT = 9, coinPh, beepE, beepPh, clickE, siren, sirPh, turbo, turLp;
     float rpm, load, eng, skid, wind, rain, horn, ph, hp1, hp2, lp1, lp2, lpS, bpS, lpW, lpR, stepEnv, thudEnv, thudPh, lpF, bird, birdPh; int sSeen, tSeen; uint seed = 1; double t;
+    public volatile int HornKind; float toot, hornT; public void Toot(float secs) => toot = secs; static (float, float) Tune_(float at, params ReadOnlySpan<float> n) { float f = n[(int)at % n.Length]; return at % 1 > .86f ? (0, 0) : (f, f * 1.004f); }
     float Noise() { seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5; return (seed & 0xffff) / 32768f - 1; }
 
     public void Mix(short[] b)
@@ -31,7 +32,7 @@ public sealed class Audio : IDisposable
             // tyre squeal: resonant band around 900 Hz
             float f = .13f + .02f * MathF.Sin((float)(t * 31)); lpS += f * bpS; bpS += f * (n - lpS - .12f * bpS); s += bpS * skid * .16f;
             lpW += (n - lpW) * (.02f + wind * .05f); s += lpW * wind * .5f; lpR += (n - lpR) * .5f; s += (n - lpR) * rain * .16f;
-            if (horn > .001f) { hp1 += 420f / Rate; hp2 += 510f / Rate; hp1 -= MathF.Floor(hp1); hp2 -= MathF.Floor(hp2); s += ((hp1 < .5f ? 1 : -1) + (hp2 < .5f ? 1 : -1)) * horn * .11f; }
+            if (toot > 0) { toot -= 1f / Rate; Horn = toot > 0 ? 1 : 0; } if (horn < .01f) hornT = 0; if (horn > .001f) { hornT += 1f / Rate; var (h1, h2) = HornKind switch { 1 => (185f, 233f), 2 => (hornT * 3 % 1 < .5f ? 620f : 440f, hornT * 3 % 1 < .5f ? 625f : 444f), 3 => Tune_(hornT * 7, 392, 392, 392, 523, 523, 659, 659, 659, 392, 392, 392, 523, 523, 659, 659, 0), 4 => Tune_(hornT * 5, 659, 784, 1047, 784, 659, 784, 523, 523, 587, 659, 587, 523, 494, 523, 392, 0), 5 => (700f, 705f), _ => (420f, 510f) }; hp1 += h1 / Rate; hp2 += h2 / Rate; hp1 -= MathF.Floor(hp1); hp2 -= MathF.Floor(hp2); s += ((hp1 < .5f ? 1 : -1) + (hp2 < .5f ? 1 : -1)) * horn * .11f; }
             if (sSeen != steps) { sSeen = steps; stepEnv = 1; } stepEnv *= .9985f; lpF += (n - lpF) * .12f; s += lpF * stepEnv * stepEnv * .5f;
             if (tSeen != thuds) { tSeen = thuds; thudEnv = thudVol; thudPh = 0; } thudEnv *= .99975f; thudPh += (45 + 70 * thudEnv) / Rate; s += (MathF.Sin(thudPh * M.Tau) * .8f + n * .5f * thudEnv) * thudEnv;
             // a crack, then a low thump behind it
