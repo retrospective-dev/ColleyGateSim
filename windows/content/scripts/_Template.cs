@@ -31,7 +31,7 @@ public class MyScript : Script
     // Every frame, to put things in the world. Also: Ball, Hoop, Post, Model, Label.
     public override void Draw()
     {
-        if (Shop("Vintage Gamer") is { } door) Hoop(On(door, 2.6f), .5f, new(1, .8f, .1f), upright: true);
+        if (Shop("Dusty Pixel") is { } door) Hoop(On(door, 2.6f), .5f, new(1, .8f, .1f), upright: true);
     }
 
     // Every frame, on top of the picture.
