@@ -52,6 +52,24 @@ def surface():
     b = gzip.open(F.parent/'surface.bin.gz').read(); w, h = struct.unpack('<2i', b[:8]); a = np.frombuffer(b, 'u1', w*h, 8).reshape(h, w)
     return lambda q: int(a[min(h-1, max(0, int((q[1]+h/4)*2))), min(w-1, max(0, int((q[0]+w/4)*2)))])
 
+def clear_doors(buildings, walls):
+    """Nothing stands across a front door: fences there go, front walls get a gap."""
+    boxes = []
+    for b in buildings:
+        d = b.get('d', -1); P = b['p']
+        if d is None or d < 0 or not b.get('o'): continue
+        a, c = np.array(P[d], float), np.array(P[(d+1) % len(P)], float); L = np.hypot(*(c-a))
+        if L < .1: continue
+        u = (c-a)/L; v = np.array([-u[1], u[0]]); v = v if np.dot((a+c)/2-np.mean(P, 0), v) > 0 else -v
+        for o in b['o']: q = a+u*o; boxes.append(Polygon([q-u*.7-v*.4, q+u*.7-v*.4, q+u*.7+v*1.1, q-u*.7+v*1.1]))
+    T = STRtree(boxes); out, cut = [], 0
+    for w in walls:
+        g = LineString([w[:2], w[2:4]]); hit = [boxes[j] for j in T.query(g, predicate='intersects')]
+        if not hit: out.append(w); continue
+        cut += 1
+        if w[4] == 3: continue
+        q = g.difference(unary_union(hit)); out += [[*map(R2, h.coords[0]), *map(R2, h.coords[-1]), w[4]] for h in getattr(q, 'geoms', [q]) if h.length > .7]
+    return out, cut
 def main():
     raw = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else F
     m = json.load(gzip.open(raw)); B = m['buildings']; P = [Polygon(b['p']).buffer(0) for b in B]; T = STRtree(P); n = collections.Counter(); at = surface()
@@ -117,7 +135,12 @@ def main():
         if w[4] == 3: continue
         g = LineString([w[:2], w[2:4]]); q = g.difference(unary_union([pl[j].buffer(.75) for j in pt.query(g.buffer(1))])) if pt.query(g.buffer(1)).size else g
         front += [[*map(R2, h.coords[0]), *map(R2, h.coords[-1]), w[4]] for h in getattr(q, 'geoms', [q]) if h.length > .7]
-    m['walls'] = front+kept; m['paths'] = paths; n['fences'] = len(kept); n['paths'] = len(paths); n['front walls'] = len(front)
+    m['walls'], n['off doors'] = clear_doors(m['buildings'], front+kept); m['paths'] = paths; n['fences'] = len(kept); n['paths'] = len(paths); n['front walls'] = len(front)
     with gzip.open(F, 'wt', 9) as f: json.dump(m, f, separators=(',', ':'))
     print(dict(n))
-if __name__ == '__main__': main()
+if __name__ == '__main__':
+    if sys.argv[1:] == ['doors']: # just the last step, on a map already tidied
+        with gzip.open(F, 'rt') as f: m = json.load(f)
+        m['walls'], k = clear_doors(m['buildings'], m['walls']); print(k, 'moved off doors')
+        with gzip.open(F, 'wt', 9) as f: json.dump(m, f, separators=(',', ':'))
+    else: main()

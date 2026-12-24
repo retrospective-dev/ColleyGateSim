@@ -18,7 +18,7 @@ Controls are listed on the start screen (Esc brings it back). F3 shows the frame
 
 ## Going inside
 
-Walk up to any door and press E. Every building in the map can be entered, and every room in it reached. Interiors are generated from the real footprint the first time a door is opened: rooms, stairs and furniture to suit the type of building, with the windows you see from the street looking out on the same street. The same building always comes out the same. The view is first person indoors. Space climbs garden fences.
+Walk up to any door and press E. Every building in the map can be entered, and every room in it reached. Interiors are generated from the real footprint the first time a door is opened: rooms, stairs and furniture to suit the type of building, with the windows you see from the street looking out on the same street. The same building always comes out the same. Space climbs garden fences.
 
 - `src/Game/Shells.cs` - records each door and window as the outside is built, and adds a door where a building has none that can be used
 - `src/Game/Interior.cs` - rooms, stairs, collision, and the check that everything can be reached
@@ -26,6 +26,8 @@ Walk up to any door and press E. Every building in the map can be entered, and e
 - `src/Game/InteriorTest.cs` - generates every building and walks a player through doors
 
 Playing together, doors are shared: one that somebody opens is open for everyone.
+
+The camera follows over your shoulder indoors, keeps out of walls and furniture, and moves to your own eyes when a room is too tight. V switches between the two.
 
 ## Controller
 
@@ -112,6 +114,8 @@ In menus: D-pad or left stick to move, A to choose, B to go back, X for upgrades
 ## Starting out
 
 Press anything on the title, then *Start*, or *Continue* once you have a save. *Saved games* has three slots; an empty one starts a new game and keeps this one. *New game* starts this slot again: it asks first, keeps your options and achievements, and leaves the old save as `settings.before-new-game.json` in `%LOCALAPPDATA%\ColleyGate`. Each save is written whole before it replaces the last, and the one before is kept beside it. Esc or Start pauses; *Main menu* there saves and goes back to the title. `src/Game/FrontEnd.cs` has all of it, and `engine/Song.cs` plays the title tune from written notes.
+
+The story opens with a short playable part: off the 243, into Nan's house for her letter, out in her car, and a first scrap with the Grubbs. It teaches walking, doors, drifting, boost and blocking as you go. **Esc > Skip the opening** goes straight to the first job. Saves from before v0.22 carry on as they were.
 
 ## Updates
 

@@ -13,12 +13,12 @@ public sealed class PadInput(Pad pad)
     public readonly Pad Pad = pad; public readonly HashSet<Keys> Keys_ = new(); On last = On.Menu; float giveUp; bool gaveUp;
     public const float GiveUpTime = .7f;
     /// Turns this frame's buttons into the key presses the menus already understand.
-    public void Read(On on, float dt, bool map, bool failed, bool title)
+    public void Read(On on, float dt, bool map, bool failed, bool title, bool list = false)
     {
         Keys_.Clear(); if (on != last) Pad.Swallow(); last = on; var p = Pad; void K(Btn b, Keys k) { if (p.Pressed(b)) Keys_.Add(k); }
         if (on is On.Foot or On.Car)
         {
-            K(Btn.Start, Keys.Escape); K(Btn.Back, Keys.M); K(Btn.Up, Keys.N); if (map) K(Btn.B, Keys.Escape); else if (failed) K(Btn.B, Keys.Backspace);
+            K(Btn.Start, Keys.Escape); K(Btn.Back, Keys.M); if (list) return; K(Btn.Up, Keys.N); if (map) K(Btn.B, Keys.Escape); else if (failed) K(Btn.B, Keys.Backspace);
             if (!p.Down(Btn.Down)) { giveUp = 0; gaveUp = false; } else if ((giveUp += dt) >= GiveUpTime && !gaveUp) { gaveUp = true; Keys_.Add(Keys.Backspace); } return;
         }
         if (on == On.Photo) { K(Btn.A, Keys.Enter); K(Btn.B, Keys.Escape); K(Btn.Start, Keys.Escape); K(Btn.X, Keys.F); K(Btn.Y, Keys.H); K(Btn.Up, Keys.G); return; }
@@ -27,11 +27,12 @@ public sealed class PadInput(Pad pad)
         K(Btn.A, on == On.Talk ? Keys.E : Keys.Enter); K(Btn.X, Keys.Tab); K(Btn.Start, Keys.Escape); if (!(on == On.Menu && title)) K(Btn.B, on is On.Page or On.Phone ? Keys.Backspace : Keys.Escape);
     }
     /// Adds the sticks and buttons to what the keyboard is already asking for.
-    public void Play(ref Controls c, float dt, bool car, bool map, float speed, bool invert, bool sticky)
+    public void Play(ref Controls c, float dt, bool car, bool map, float speed, bool invert, bool sticky, bool list = false)
     {
         var p = Pad; float aim = !car && p.LT > .3f ? sticky ? .30f : .5f : 1; c.Look += new Vector2(p.Right.X * 3.4f, p.Right.Y * 2.1f * (invert ? -1 : 1)) * speed * aim * dt;
         c.Use |= p.Pressed(Btn.X); c.View |= p.Pressed(Btn.Y); c.Lights |= p.Pressed(Btn.Left); c.Cab |= p.Pressed(Btn.Right);
         if (car) { c.Move.X = Math.Clamp(c.Move.X + p.Steer, -1, 1); c.Move.Y = Math.Clamp(c.Move.Y + p.RT - p.LT, -1, 1); c.Hand |= p.Down(Btn.A | Btn.RB); c.Boost |= p.Down(Btn.B) && !map; c.Horn |= p.Down(Btn.LB | Btn.LS); c.Reset |= p.Pressed(Btn.RS); c.Radio |= p.Pressed(Btn.Down); return; }
+        if (list) { c.Move += new Vector2((p.Down(Btn.Right) ? 1 : 0) - (p.Down(Btn.Left) ? 1 : 0), (p.Down(Btn.Up) ? 1 : 0) - (p.Down(Btn.Down) ? 1 : 0)); c.Lights = c.Cab = false; }
         var m = p.Left; c.Move += m; if (c.Move.LengthSquared() > 1) c.Move = Vector2.Normalize(c.Move); c.Run |= m.Length() > .9f; c.Jump |= p.Pressed(Btn.A); c.Back |= p.Pressed(Btn.B); c.Fire |= p.RT > .35f; c.Aim |= p.LT > .3f; if (p.Pressed(Btn.RB)) c.Cycle = 1; if (p.Pressed(Btn.LB)) c.Cycle = -1;
     }
     const string Letters = " ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789&'-.:!";
