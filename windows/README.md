@@ -30,6 +30,11 @@ Doors are not shared between players: each player opens their own.
 ## Driving, racing and trouble
 
 - **Drifting:** at speed, steer and tap Space. Steer into the slide to tighten it, ease off to widen it, hold the other way to flick into the next bend, and let go to straighten up. Slides fill the boost bar (Shift).
+- **Jobs:** ten of them, told as a story. Whoever has the next one stands in a pink ring (pink dot on the map): press E to talk. Fetching, collecting, following, chasing, racing and shaking off the police. If one goes wrong, E tries again. Two need a particular car. After the last, they come round again for half the money. The people are made up.
+- **Golden gnomes:** thirty hidden round town, with a prize for finding them all. The full map (M) keeps count.
+- **Cars:** fourteen of them, ordered from the red phone boxes (blue dots on the map): press E at one, pick with left and right, paint with up and down, Enter to choose. The first is free, twelve are bought, and one is the prize for winning every race. Your car is brought round to the kerb. Blow it up and it has to be paid for before you can have it again. Cars, paint and damage bills are saved. You can still jump into any parked or slow-moving car you see, but you don't get to keep it.
+- **Upgrades:** at a phone box, press Tab on a car you own. Engine, tyres, armour and boost, three stages each, dearer on dearer cars. They show on the car, survive a wreck and are saved. Everyone drives standard cars when playing together.
+- **Cash:** race prizes, crates, bins and cones to smash, wrecked cars, and money lying about.
 - **Racing:** stop a car on an orange ring and press E. Four races on real roads against five others. Prizes go to the first three; best times are kept.
 - **Weapons:** fists, a pistol that never runs out, and a shotgun and SMG that use ammunition found around town. They don't work indoors or near schools.
 - **Police:** trouble fills the ring round the minimap. When it is full they come after you. Stay out of sight to empty it; stop near them and you are nicked and fined.
@@ -37,7 +42,15 @@ Doors are not shared between players: each player opens their own.
 
 - `src/Game/Vehicle.cs` - driving and drifting; `src/Game/Roads.cs` - route finding and computer drivers
 - `src/Game/Race.cs`, `src/Game/Police.cs`, `src/Game/Weapons.cs` - the rules; `src/Game/Action.cs` - effects and HUD
+- `src/Game/Missions.cs`, `src/Game/MissionView.cs` - jobs and conversations; `src/Game/MissionTest.cs` plays them all
+- `src/Game/Garage.cs`, `src/Game/GarageView.cs` - phone boxes and the cars you own; `src/Game/ComicCars.cs`, `src/Game/ComicPeople.cs` - how cars and people look
 - `src/Game/ActionTest.cs` - plays all of it without a screen
+
+## Updates
+
+The Windows game looks for a newer version when it starts, fetches only the files that changed, checks each against its SHA-256 and puts them in when you quit (or at once, with *Restart to update* in the menu). Anything in `content/` that you have edited, added or deleted is left alone. *Auto update* in the menu turns it off. `ColleyGate.exe --update` does it without opening the game.
+
+Updates come from the `windows` folder on `main`. To send one out: raise `<Version>` in `ColleyGate.csproj`, publish, run `python tools/package.py <published folder> windows`, then commit and push. The checks prove a file arrived intact, not who wrote it, so anyone who can push to `main` can update everybody's game.
 
 ## Phyrexian Engine
 
@@ -46,6 +59,7 @@ The engine is its own library in `engine/` and knows nothing about Colley Gate. 
 - `engine/Renderer.cs`, `engine/Shaders` - comic cel renderer: flat bright colour in two tones, pen lines and swelling brush-pen contours, ink hatching in the shade, 3 shadow cascades
 - `engine/Gltf.cs` - reads glTF 2.0 (`.glb`, or `.gltf` with its files beside it): meshes, transforms, normals, vertex and base colours, PNG/JPEG base textures. Not animation, bones, lines, strips or Draco/meshopt compression
 - `engine/Scene.cs` - the content folder (`content/world.json` and `content/models`), placed entities, collision outlines
+- `engine/Updater.cs` - fetches, checks and swaps in new versions
 - `engine/Net.cs` - UDP: connection handshake, ordered reliable messages, newest-wins updates
 - `editor/` - the Phyrexian Editor
 - `src/Game` - the game: map, vehicles, traffic, pedestrians, multiplayer session (`Online.cs`), HUD
@@ -61,6 +75,20 @@ Run `Phyrexian Editor.cmd` in the Windows build, or `dotnet run -c Release --pro
 
 Right mouse + WASD flies, wheel changes speed. Collision is a box or a circle around the whole model, so an arch or doorway is solid.
 
+### Modules and scripts
+
+The game is a list of modules: traffic, police, races, jobs and so on each run on their own, in order. If one goes wrong it is switched off and says why, and the rest carry on. **F4** shows them all, how long each takes, and switches them on and off.
+
+A script is a module in a plain `.cs` file in `content/scripts`. Save it and the game compiles and swaps it while you play, with no rebuild. A mistake is shown with its line number, and the last version that worked stays in.
+
+1. Copy `_Template.cs` to a new name without the underscore, and change the class name.
+2. Edit it in any text editor. For suggestions as you type, open the `content/scripts` folder in VS Code or Visual Studio with the .NET 10 SDK installed.
+3. Save.
+
+`StuntJumps.cs` is a working example, and `_BigBall.cs` starts working once its underscore is removed. Scripts can listen for crashes, drifts, races, jobs and arrests; add cars and people; draw shapes, labels and imported models; read keys; put text on screen; and keep numbers between games. `src/Game/Scripting.cs` lists everything. To replace a built-in part, switch it off with `Host.Switch(Host.Find("Police")!, false)` and do its work in the script.
+
+A script is a full program with the same access to your computer as the game, so only use ones you trust. Scripts are off while playing together, unless they say `Online => true`.
+
 ### Playing together
 
 One player picks Host a game; the others pick Join a game and type the host's address. Everyone needs the same version and the same `content` folder. On one network, use the host's local address and allow the game through Windows Firewall. Over the internet, the host forwards UDP port 27750. Up to 16 players. Traffic, pedestrians, police, races and guns are off while playing together. Traffic between players is not encrypted. The host limits how fast others can move, but this is not full cheat protection.
@@ -68,13 +96,13 @@ One player picks Host a game; the others pick Join a game and type the host's ad
 - `assets` – baked map, embedded in the exe
 - `tools` – the bake: `fetch_map.py` (download), `bake_map.py`, `bake_font.py`
 
-OpenTK supplies only the OpenGL/GLFW bindings, and StbImageSharp reads pictures inside models.
+OpenTK supplies only the OpenGL/GLFW bindings, StbImageSharp reads pictures inside models, and Microsoft's Roslyn compiles scripts.
 
 ## Test
     dotnet run -c Release -- --selftest
-    dotnet run -c Release -- --selftest --inside     # or --walk, --reach, --engine, --town, --action, --race for one part
+    dotnet run -c Release -- --selftest --inside     # or --walk, --reach, --engine, --town, --action, --race, --jobs, --scripts for one part
     dotnet run -c Release -- --shot out.png --car --hour 21 --weather 2 --sim 5 --throttle 0.6
-    dotnet run -c Release -- --shot out.png --scene drift --sim 1.1   # or race, chase, shoot, boom, police, nicked
+    dotnet run -c Release -- --shot out.png --scene drift --sim 1.1   # or race, chase, shoot, boom, police, nicked, phone, booth, lineup, faces, leap, tumble, talk, giver, job, gnome
 
 ## What is real and what is not
 Roads, street names, building footprints, most building heights, terrain (4 m grid from the 2 m LIDAR survey), tree positions and heights, woods, streams, the railway, bus stops, post boxes, crossings and shop names/positions come from open data. Facades, roofs, colours, gardens, fences, parked cars, lamp posts and everything indoors are generated. The Little Chop House and the terrace joined to it, the Round of Beef and the boarded-up row at the Colley Lane corner are modelled from photographs (`src/Game/Landmarks.cs`); the parts no photograph shows are guessed. A shopfront's real colours and layout go in `tools/shops.json`. To add or fix a shop sign, edit `SIGNS`/`SHORT` in `tools/bake_map.py` and bake again.

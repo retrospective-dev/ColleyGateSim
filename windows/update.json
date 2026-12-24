@@ -1,0 +1,71 @@
+{
+ "version": "0.14.0",
+ "exe": "ColleyGate.exe",
+ "files": [
+  {
+   "path": "Benchmark.cmd",
+   "size": 176,
+   "sha256": "f7542826003e5095d897a15a5177f337b93d585afe0864b53891d11932da71d9"
+  },
+  {
+   "path": "ColleyGate.exe",
+   "size": 53327863,
+   "sha256": "fa230a76cd1e367292d9ef6a9983a63fa1cac981cbeff43ba19cc31488323b89"
+  },
+  {
+   "path": "LICENSE",
+   "size": 1082,
+   "sha256": "9110fca747a7235d4a3deb546d9958843089bdca4099f645ca8966989d7de005"
+  },
+  {
+   "path": "Phyrexian Editor.cmd",
+   "size": 42,
+   "sha256": "5d9586d520fb5354a5a14d633878ae52ba067bf109acde618b849f3d0a37fbf8"
+  },
+  {
+   "path": "README.md",
+   "size": 11708,
+   "sha256": "aa64f34cfb6c76ccaf6ffab57085f4d0c3e42f9313ffc74c930335b7e26874de"
+  },
+  {
+   "path": "content/scripts/Scripts.csproj",
+   "size": 813,
+   "sha256": "74c1b073f79594f0b42271ed9b2164b0c026a0ec7daf15391e2842739fc92035"
+  },
+  {
+   "path": "content/scripts/StuntJumps.cs",
+   "size": 1078,
+   "sha256": "526994085622683a5b4773d39480601ae50bf03772769c856ea8b9aba6ed8028"
+  },
+  {
+   "path": "content/scripts/_BigBall.cs",
+   "size": 1789,
+   "sha256": "234c6c7efde96520dc0bc35a55e6f814899bb754e47f32c276b251a1ecad66cf"
+  },
+  {
+   "path": "content/scripts/_Template.cs",
+   "size": 1950,
+   "sha256": "1767026452152826dedcce37a9b10aa288ef330b6454450f07bfafa9924fc12d"
+  },
+  {
+   "path": "content/scripts/ref/ColleyGate.dll",
+   "size": 10674176,
+   "sha256": "a212998f1cc5396c5236a52916cc8c0e4a6822af55c3d817ec995f1b7ab2eece"
+  },
+  {
+   "path": "content/scripts/ref/Phyrexian.dll",
+   "size": 251904,
+   "sha256": "2294c3ca5c78962ee54612f6186b97141de93ffa4ef7e5fda32357c9cdb5dec5"
+  },
+  {
+   "path": "content/world.json",
+   "size": 70,
+   "sha256": "234785a58af462b337e231701b52b68a9c47de143fe8cbca7aedb96be07efeb7"
+  },
+  {
+   "path": "licences/Bangers-OFL.txt",
+   "size": 4386,
+   "sha256": "09ef36fcae68a2ba21cc319fd44c09ba40f43163076bcafc14fdfe4cc033e7a2"
+  }
+ ]
+}

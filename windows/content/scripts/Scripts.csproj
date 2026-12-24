@@ -1,0 +1,19 @@
+<!-- Only for editors such as VS Code and Visual Studio, so that they can suggest names and mark mistakes. The game compiles the scripts itself. -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>annotations</Nullable>
+    <GameFiles>ref</GameFiles>
+    <GameFiles Condition="!Exists('ref/ColleyGate.dll')">../../bin/Release/net10.0</GameFiles>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(GameFiles)/ColleyGate.dll" />
+    <Reference Include="$(GameFiles)/Phyrexian.dll" />
+    <Using Include="System" />
+    <Using Include="System.Collections.Generic" />
+    <Using Include="System.Linq" />
+    <Using Include="System.Numerics" />
+    <Using Include="Phyrexian" />
+    <Using Include="ColleyGate.Game" />
+  </ItemGroup>
+</Project>
