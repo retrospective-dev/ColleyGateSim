@@ -3,14 +3,17 @@ using System.Numerics;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using OpenTK.Graphics.OpenGL4;
-namespace ColleyGate.Engine;
+namespace Phyrexian;
 
 /// Helpers for the embedded, gzipped assets.
 public static class Assets
 {
+    static readonly List<Assembly> from = [typeof(Assets).Assembly];
+    /// Lets a game add its own embedded files; they are found after the engine's.
+    public static void Register(Assembly a) { lock (from) if (!from.Contains(a)) from.Add(a); }
     public static byte[] Bytes(string name)
     {
-        using var s = Assembly.GetExecutingAssembly().GetManifestResourceStream(name) ?? throw new FileNotFoundException(name);
+        using var s = from.Select(a => a.GetManifestResourceStream(name)).FirstOrDefault(x => x != null) ?? throw new FileNotFoundException(name);
         using var m = new MemoryStream();
         if (name.EndsWith(".gz")) { using var g = new GZipStream(s, CompressionMode.Decompress); g.CopyTo(m); } else s.CopyTo(m);
         return m.ToArray();
@@ -131,6 +134,7 @@ public sealed class Mesh
         A(0, 3, VertexAttribPointerType.Float, false, 0); A(1, 3, VertexAttribPointerType.Float, false, 12); A(2, 2, VertexAttribPointerType.Float, false, 24);
         A(3, 4, VertexAttribPointerType.UnsignedByte, true, 32); A(4, 1, VertexAttribPointerType.Float, false, 36); GL.BindVertexArray(0);
     }
+    public void Dispose() { GL.DeleteVertexArray(Vao); GL.DeleteBuffer(vbo); GL.DeleteBuffer(ibo); }
     public void Draw() { GL.BindVertexArray(Vao); GL.DrawElements(PrimitiveType.Triangles, Count, DrawElementsType.UnsignedInt, 0); }
     public void DrawRange(int first, int count) { if (count > 0) { GL.BindVertexArray(Vao); GL.DrawElements(PrimitiveType.Triangles, count, DrawElementsType.UnsignedInt, first * 4); } }
 }
@@ -147,6 +151,7 @@ public sealed class InstancedMesh
         for (int i = 0; i < 5; i++) { GL.EnableVertexAttribArray(5 + i); GL.VertexAttribPointer(5 + i, 4, VertexAttribPointerType.Float, false, 80, i * 16); GL.VertexAttribDivisor(5 + i, 1); }
         GL.BindVertexArray(0);
     }
+    public void Dispose() { mesh.Dispose(); GL.DeleteBuffer(buf); }
     public void Add(in Matrix4x4 m, Vector4 tint) => Items.Add(new(m, tint));
     public unsafe void Upload()
     {

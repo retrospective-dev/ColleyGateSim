@@ -2,7 +2,7 @@ using System.Buffers.Binary;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using OpenTK.Graphics.OpenGL4;
-namespace ColleyGate.Engine;
+namespace Phyrexian;
 
 /// Signed-distance-field font, shared by the HUD and by signs in the world.
 public sealed class Font

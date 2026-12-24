@@ -17,6 +17,6 @@ for ch in chars:
     atlas[y:y+lh, x:x+w] = np.clip(128+sd*127/PAD, 0, 255)
     recs += struct.pack('<i5f', ord(ch), x, y, w, lh, adv); x += w
 assert y+lh <= H
-with gzip.open('assets/font.bin.gz','wb') as o:
+with gzip.open('engine/assets/font.bin.gz','wb') as o:
     o.write(struct.pack('<6i', W, H, len(chars), EM, PAD, asc//UP)+recs+atlas.tobytes())
 print('font ok', y+lh)

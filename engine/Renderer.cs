@@ -1,6 +1,6 @@
 using System.Numerics;
 using OpenTK.Graphics.OpenGL4;
-namespace ColleyGate.Engine;
+namespace Phyrexian;
 
 public struct Light { public Vector3 Pos; public float Range; public Vector3 Color; public Vector3 Dir; public float Cone; }
 
@@ -95,7 +95,7 @@ public sealed class Renderer
     readonly Vector4[] lp = new Vector4[MaxLights], lc = new Vector4[MaxLights], ld = new Vector4[MaxLights]; public const int MaxLights = 28;
     void Common(Shader s, Sky k)
     {
-        s.Use(); s.Set("uVP", ViewProj); s.Set("uEye", Eye); s.Set("uTime", Time); s.Set("uShadow", 0); s.Set("uFont", 1); s.Set("uSM", ShadowMat);
+        s.Use(); s.Set("uVP", ViewProj); s.Set("uEye", Eye); s.Set("uTime", Time); s.Set("uShadow", 0); s.Set("uFont", 1); s.Set("uAlb", 4); s.Set("uTexOn", 0); s.Set("uSM", ShadowMat);
         s.Set("uSunDir", k.SunDir); s.Set("uSunCol", k.SunColor); s.Set("uZenith", k.Zenith); s.Set("uHorizon", k.Horizon); s.Set("uAmbient", k.Ambient); s.Set("uNight", k.Night); s.Set("uFog", k.FogDensity); s.Set("uWet", k.Wet); s.Set("uCloud", k.Cloud);
         s.Set("uNL", n); s.Set("uLP", lp, n); s.Set("uLC", lc, n); s.Set("uLD", ld, n);
     }

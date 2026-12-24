@@ -1,5 +1,5 @@
 using System.Numerics;
-using ColleyGate.Engine;
+using Phyrexian;
 namespace ColleyGate.Game;
 
 /// Buildings modelled by hand from photographs. Sources are in the README.
@@ -32,7 +32,7 @@ public sealed partial class World
         public void Window(bool side, float face, float x0, float x1, float y0, float y1, uint frame, float seed)
         { Panel(side, face, x0, x1, y0, y1, .03f, frame & 0xffffff | (uint)(seed * 255) << 24, Mat.Window); Panel(side, face, x0 - .06f, x1 + .06f, y0 - .09f, y0, .07f, 0xffe8e8e8); }
         public void Text(bool side, float face, float x, float y, string s, float size, float maxW, uint c) => font.World(D, s, side ? At(face, x, y) : At(x, face, y), side ? V(-Out) : V(U), MathF.Min(size, size * maxW / font.Width(s, size)), c);
-        public void Chimney(float s, float t, float y0, float y1, float hs, float ht, uint c, uint cap) { Box(s - hs, s + hs, t - ht, t + ht, y0, y1 - .45f, c, Mat.Render, false); Box(s - hs - .05f, s + hs + .05f, t - ht - .05f, t + ht + .05f, y1 - .45f, y1, cap, Mat.Brick, false); D.Cylinder(At(s, t, y1), At(s, t, y1 + .3f), .11f, .09f, 8, ColleyGate.Engine.M.Hex(0x3a3634), Mat.Plain); }
+        public void Chimney(float s, float t, float y0, float y1, float hs, float ht, uint c, uint cap) { Box(s - hs, s + hs, t - ht, t + ht, y0, y1 - .45f, c, Mat.Render, false); Box(s - hs - .05f, s + hs + .05f, t - ht - .05f, t + ht + .05f, y1 - .45f, y1, cap, Mat.Brick, false); D.Cylinder(At(s, t, y1), At(s, t, y1 + .3f), .11f, .09f, 8, Phyrexian.M.Hex(0x3a3634), Mat.Plain); }
         /// Splayed bay window standing on the pavement.
         public void Bay(float s0, float s1, float y0, float sill, float head, uint skirt, uint frame, float seed)
         {

@@ -1,14 +1,15 @@
 using System.Diagnostics;
 using System.Numerics;
-using ColleyGate.Engine;
+using Phyrexian;
 namespace ColleyGate.Game;
 
 /// Headless checks of the simulation: `ColleyGate --selftest`.
 public static class SelfTest
 {
     static int fails; static void Check(string n, bool ok, string d) { Console.WriteLine($"{(ok ? "ok  " : "FAIL")} {n}: {d}"); if (!ok) fails++; }
-    public static int Run()
+    public static int Run(bool engineOnly = false)
     {
+        EngineTest.Run(Check); if (engineOnly) { Console.WriteLine(fails == 0 ? "ALL PASSED" : $"{fails} FAILED"); return fails == 0 ? 0 : 1; }
         var sw = Stopwatch.StartNew(); var s = new Sim(new Font(false)); Console.WriteLine($"loaded in {sw.ElapsedMilliseconds} ms"); var map = s.Map; const float dt = 1 / 60f;
         Check("surfaces", Enum.GetValues<Surf>().Length == App.MapColours.Length && map.Surface.Max() < App.MapColours.Length, $"{App.MapColours.Length} types");
         Check("start", map.StreetAt(s.Pos, out _) is "Windmill Hill" or "Colley Gate" && map.SurfaceAt(s.Pos) == Surf.Pave, $"{map.StreetAt(s.Pos, out _)}, {map.SurfaceAt(s.Pos)}"); Check("car waiting", s.Usable() != null || s.ParkedNear(s.Pos).Any(v => Vector2.Distance(v.Pos, s.Pos) < 12), "within 12 m");

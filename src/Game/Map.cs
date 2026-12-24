@@ -1,7 +1,7 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Text.Json;
-using ColleyGate.Engine;
+using Phyrexian;
 namespace ColleyGate.Game;
 
 public enum Surf : byte { Grass, Road, Pave, Drive, Yard, Path, Water, Wood, Field, Rail }
@@ -39,6 +39,7 @@ public sealed class Map
 
     public Map()
     {
+        Assets.Register(typeof(Map).Assembly);
         var b = Assets.Bytes("terrain.bin.gz"); var hd = MemoryMarshal.Cast<byte, int>(b.AsSpan(0, 20)); gw = hd[0]; gh = hd[1]; HX = hd[2]; HZ = hd[3]; step = hd[4];
         h = MemoryMarshal.Cast<byte, float>(b.AsSpan(20, gw * gh * 4)).ToArray(); int o = 20 + gw * gh * 4; hd = MemoryMarshal.Cast<byte, int>(b.AsSpan(o, 20)); FarN = hd[0]; FarHalf = hd[2]; FarStep = hd[4];
         Far = MemoryMarshal.Cast<byte, float>(b.AsSpan(o + 20)).ToArray(); var s = Assets.Bytes("surface.bin.gz"); SW = BitConverter.ToInt32(s, 0); SH = BitConverter.ToInt32(s, 4); Surface = s[8..];
@@ -54,14 +55,19 @@ public sealed class Map
         foreach (var w in J.walls) AddSeg(new(new(w[0], w[1]), new(w[2], w[3]), w[4] == 0 ? .8f : w[4] == 3 ? 1.75f : 1.2f));
         foreach (var t in J.trees) AddPost(new(t[0], t[1]), .22f * t[2]);
     }
+    // Editor-placed scenery can change while the game runs, so it is kept apart from the baked map.
+    readonly Dictionary<int, List<Seg>> propSegs = new(); readonly Dictionary<int, List<Vector3>> propPosts = new();
+    public void SetProps(IEnumerable<Seg> walls, IEnumerable<Vector3> round) { propSegs.Clear(); propPosts.Clear(); foreach (var s in walls) Add(propSegs, s); foreach (var p in round) Add(propPosts, new(p.X, p.Y), p.Z); }
     public static Vector2 V(float[] a) => new(a[0], a[1]);
     static int Key(int x, int z) => x * 4096 + z;
-    public void AddSeg(Seg s)
+    public void AddSeg(Seg s) => Add(segs, s);
+    static void Add(Dictionary<int, List<Seg>> segs, Seg s)
     {
         int n = (int)(Vector2.Distance(s.A, s.B) / (Cell * .4f)) + 1; int last = int.MinValue;
         for (int i = 0; i <= n; i++) { var p = Vector2.Lerp(s.A, s.B, (float)i / n); int k = Key((int)MathF.Floor(p.X / Cell), (int)MathF.Floor(p.Y / Cell)); if (k == last) continue; last = k; if (!segs.TryGetValue(k, out var l)) segs[k] = l = new(); l.Add(s); }
     }
-    public void AddPost(Vector2 p, float r) { int k = Key((int)MathF.Floor(p.X / Cell), (int)MathF.Floor(p.Y / Cell)); if (!posts.TryGetValue(k, out var l)) posts[k] = l = new(); l.Add(new(p, r)); }
+    public void AddPost(Vector2 p, float r) => Add(posts, p, r);
+    static void Add(Dictionary<int, List<Vector3>> posts, Vector2 p, float r) { int k = Key((int)MathF.Floor(p.X / Cell), (int)MathF.Floor(p.Y / Cell)); if (!posts.TryGetValue(k, out var l)) posts[k] = l = new(); l.Add(new(p, r)); }
 
     static float Sample(float[] h, int w, int hh, float fx, float fz)
     { fx = M.Clamp(fx, 0, w - 1.001f); fz = M.Clamp(fz, 0, hh - 1.001f); int x = (int)fx, z = (int)fz; fx -= x; fz -= z; int i = z * w + x; return M.Lerp(M.Lerp(h[i], h[i + 1], fx), M.Lerp(h[i + w], h[i + w + 1], fx), fz); }
@@ -76,9 +82,9 @@ public sealed class Map
     public Vector2 Push(Vector2 c, float r, float clear = 0)
     {
         var sum = Vector2.Zero; int x0 = (int)MathF.Floor((c.X - r) / Cell), x1 = (int)MathF.Floor((c.X + r) / Cell), z0 = (int)MathF.Floor((c.Y - r) / Cell), z1 = (int)MathF.Floor((c.Y + r) / Cell);
-        for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++)
+        for (int layer = 0; layer < (propSegs.Count + propPosts.Count > 0 ? 2 : 1); layer++) for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++)
         {
-            if (segs.TryGetValue(Key(x, z), out var l)) foreach (var s in l)
+            var segs = layer == 0 ? this.segs : propSegs; var posts = layer == 0 ? this.posts : propPosts; if (segs.TryGetValue(Key(x, z), out var l)) foreach (var s in l)
             {
                 if (s.Top <= clear) continue; var ab = s.B - s.A; float t = M.Clamp(Vector2.Dot(c - s.A, ab) / MathF.Max(ab.LengthSquared(), 1e-6f), 0, 1); var d = c - (s.A + ab * t); float q = d.LengthSquared();
                 if (q >= r * r || q < 1e-9f) continue; q = MathF.Sqrt(q); var m = d / q * (r - q); c += m; sum += m;

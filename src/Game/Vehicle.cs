@@ -1,11 +1,12 @@
 using System.Numerics;
-using ColleyGate.Engine;
+using Phyrexian;
 namespace ColleyGate.Game;
 
 /// Single-track tyre model on real terrain, with sprung body motion and circle-based collision.
 public sealed class Vehicle
 {
-    public CarSpec S; public Vector3 Colour; public Vector2 Pos, Vel; public float Yaw, W, Steer, Y, Vy, Pitch, Roll, PitchV, RollV, Spin, Rpm = 850, Throttle, Slip; public int Gear = 1; public bool Braking, Reverse; public float ImpactOut; Vector2 lastVel;
+    /// Same number on every computer in a shared game; -1 for traffic.
+    public int Id = -1; public CarSpec S; public Vector3 Colour; public Vector2 Pos, Vel; public float Yaw, W, Steer, Y, Vy, Pitch, Roll, PitchV, RollV, Spin, Rpm = 850, Throttle, Slip; public int Gear = 1; public bool Braking, Reverse; public float ImpactOut; Vector2 lastVel;
     public Vehicle(CarSpec s, Vector2 p, float yaw, Vector3 c) { S = s; Pos = p; Yaw = yaw; Colour = c; }
     public Vector2 F => M.Fwd(Yaw); public Vector2 R => M.Right(Yaw); public float Forward => Vector2.Dot(Vel, F); public float Speed => Vel.Length();
     static readonly float[] Gears = [0, 3.6f, 2.05f, 1.36f, 1.0f, .8f];

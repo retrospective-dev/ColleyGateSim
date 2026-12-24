@@ -1,11 +1,12 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
-using ColleyGate.Engine;
+using Phyrexian;
 namespace ColleyGate.Game;
 
 /// Builds and draws the static town: ground, buildings, street furniture, trees and the distant hills.
-public sealed partial class World
+public sealed partial class World : IStage
 {
+    public float Height(float x, float z) => map.Terrain(x, z); public Vector3 Home => map.On(new(0, 12));
     const int Tile = 80;
     sealed class Chunk { public MeshBuilder Ground = new(), Solid = new(), Detail = new(); public Mesh? Mesh; public int NG, NS, ND; public Vector3 C; public float R; public List<int> Trees = new(); }
     readonly Map map; readonly Font font; readonly Chunk[] chunks; readonly int nx, nz; Mesh? far; InstancedMesh[]? near, low;
