@@ -10,6 +10,8 @@ From source (.NET 10 SDK):
     dotnet run -c Release
     dotnet publish -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o dist/win-x64
 
+The Windows build is in [`windows`](windows): download the whole folder (or the repository zip) and run `ColleyGate.exe`. Keep the `content` folder beside it.
+
 Controls are listed on the start screen (Esc brings it back). F3 shows debug information.
 
 ## Going inside
