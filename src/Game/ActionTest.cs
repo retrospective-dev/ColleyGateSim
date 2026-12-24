@@ -3,7 +3,7 @@ using System.Numerics;
 using Phyrexian;
 namespace ColleyGate.Game;
 
-/// Headless play-throughs of the driving, races, police and guns: `--selftest --action`, `--selftest --race` (RACE=0..3 for one).
+/// Headless play-throughs of the driving, races, police and guns: `--selftest --action`, `--selftest --race` (RACE=0..7 for one).
 public static class ActionTest
 {
     const float dt = 1 / 60f;
@@ -34,7 +34,7 @@ public static class ActionTest
         s.Enter(car!); Run(1, new() { Move = new(0, 1) }); bool drives = car!.Speed > 2; s.Car!.Vel = default; s.Exit(); s.Explode(car); bool lost = s.Broken.Contains(CarKind.Mini) && s.Mine == null; Run(3); int bill = s.Quote(mini).cost; s.Cash = bill; s.Hp = 100; s.Call(mini, b); check("wreck and repair", drives && lost && bill > 0 && s.Cash == 0 && !s.Broken.Contains(CarKind.Mini) && s.Mine is { Hp: 100 }, $"£{bill} to fix");
         s.Cash = 0; var back = s.Call(Sim.DealFor(CarKind.Nova), b); check("first car is always there", back == Sim.Ring.Ok && s.Mine is { S.Kind: CarKind.Nova }, "costs nothing");
         var prize = Sim.DealFor(CarKind.Rocket); bool locked = s.Call(prize, b) == Sim.Ring.Locked; foreach (var r in Sim.Races) s.WonRace(r.Name); check("prize car", locked && s.Call(prize, b) == Sim.Ring.Ok, "locked until all four races are won");
-        var set = new Settings { Garage = [.. s.Owned], Broken = [CarKind.Mini], Won = [.. s.Won], Spray = new() { [CarKind.Mini] = 3 } }; var read = System.Text.Json.JsonSerializer.Deserialize<Settings>(System.Text.Json.JsonSerializer.Serialize(set))!; check("garage is saved", read.Garage.Count == s.Owned.Count && read.Broken.Contains(CarKind.Mini) && read.Won.Count == 4 && read.Spray[CarKind.Mini] == 3, $"{read.Garage.Count} cars");
+        var set = new Settings { Garage = [.. s.Owned], Broken = [CarKind.Mini], Won = [.. s.Won], Spray = new() { [CarKind.Mini] = 3 } }; var read = System.Text.Json.JsonSerializer.Deserialize<Settings>(System.Text.Json.JsonSerializer.Serialize(set))!; check("garage is saved", read.Garage.Count == s.Owned.Count && read.Broken.Contains(CarKind.Mini) && read.Won.Count == Sim.Races.Length && read.Spray[CarKind.Mini] == 3, $"{read.Garage.Count} cars");
         { // parts: refused when short, kept through a wreck, felt on the road, and left at home online
             var hatch = Sim.DealFor(CarKind.Nova); s.Call(hatch, b); int price = Sim.PartPrice(CarKind.Nova, 1); s.Cash = price - 1; bool shortOf = s.Fit(CarKind.Nova, 0) == Sim.Ring.Short && s.StageOf(CarKind.Nova, 0) == 0; s.Cash = 5000; int before = s.Cash, paid = 0; for (int i = 0; i < 4; i++) for (int q = 1; q <= 3; q++) { s.Fit(CarKind.Nova, i); paid += Sim.PartPrice(CarKind.Nova, q); } bool full = s.Fit(CarKind.Nova, 0) == Sim.Ring.Locked && s.Cash == before - paid && s.Mine!.S.Tank > 2 && s.Mine.Kit!.All(q => q == 3) && Models.Spec(CarKind.Nova).Tank == 1;
             check("buy upgrades", shortOf && full && s.Fit(CarKind.Bus, 0) == Sim.Ring.Locked, $"£{price} for the first, £{paid} for the lot");

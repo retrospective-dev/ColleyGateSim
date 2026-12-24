@@ -30,7 +30,7 @@ Doors are not shared between players: each player opens their own.
 ## Driving, racing and trouble
 
 - **Drifting:** at speed, steer and tap Space. Steer into the slide to tighten it, ease off to widen it, hold the other way to flick into the next bend, and let go to straighten up. Slides fill the boost bar (Shift).
-- **Jobs:** ten of them, told as a story. Whoever has the next one stands in a pink ring (pink dot on the map): press E to talk. Fetching, collecting, following, chasing, racing and shaking off the police. If one goes wrong, E tries again. Two need a particular car. After the last, they come round again for half the money. The people are made up.
+- **Jobs:** twenty-two of them, told as two stories: the Gnome King, then Slick Homes, who want to flatten the high street. Whoever has the next one stands in a pink ring (pink dot on the map): press E to talk. Fetching, collecting, following, chasing, racing, fighting, holding out, carrying things that spill and shaking off the police. If one goes wrong, E tries again. Three need a particular car. After the last, they come round again for half the money. The people are made up.
 - **Golden gnomes:** thirty hidden round town, with a prize for finding them all. The full map (M) keeps count.
 - **Making a living:** two ways, and you can switch between them. The full map (M) numbers every place and lists what it costs. All of it is off when playing together.
   - **Business:** walk up to a For Sale board and press E. Nine shops, three warehouses and five homes, all in real buildings with made-up names. A shop takes money while it has stock: fetch it from the Cash and Carry, or pay double to have it delivered. Expand it, or hire people to run it. A warehouse keeps every shop you own stocked; a van carries four loads, a bus six. Press N when a shop rings to say it has been robbed, and stop the van to get the money back. Live in a home (sleep until morning, change clothes, wake there after a knock) or let it out for rent.
@@ -47,7 +47,15 @@ Doors are not shared between players: each player opens their own.
 - **Cars:** fifteen of them, ordered from the red phone boxes (blue dots on the map): press E at one, pick with left and right, paint with up and down, Enter to choose. The first, a little white 80s-style hot hatch, is free, thirteen are bought, and one is the prize for winning every race. Your car is brought round to the kerb. Blow it up and it has to be paid for before you can have it again. Cars, paint and damage bills are saved. You can still jump into any parked or slow-moving car you see, but you don't get to keep it.
 - **Upgrades:** at a phone box, press Tab on a car you own. Engine, tyres, armour and boost, three stages each, dearer on dearer cars. They show on the car, survive a wreck and are saved. Everyone drives standard cars when playing together.
 - **Cash:** race prizes, crates, bins and cones to smash, wrecked cars, and money lying about.
-- **Racing:** stop a car on an orange ring and press E. R puts you back on the route. Four races on real roads against five others. Prizes go to the first three; best times are kept.
+- **Racing:** stop a car on an orange ring and press E. R puts you back on the route. Eight races on real roads against five others. Prizes go to the first three; best times are kept.
+- **Fighting:** everyone winds up before they hit, with a "!" over their head. Hold right click to block, block at the last moment to parry and leave them open, and press Space while blocking to dodge. Three punches in a row floor somebody. Lads are ordinary, lads with bats reach further, big ones shrug off light punches and hit through a block, and some hang back and throw bottles. *Fights* in the menu sets how hard they are.
+- **Side work:**
+  - **Taxi:** J in any car turns the light on. Quick fares tip, and tips grow with every fare in a row.
+  - **The Pit:** ten rounds of bare-knuckle fighting (orange dot on the map), paid by the round.
+  - **Speed cameras:** twelve. Cash for setting each off at 45 and again at 60, and your best is kept.
+  - **Slick Homes boards:** forty to knock down, with a prize for the lot.
+  - **Call-outs:** people ring with small jobs. N takes one.
+- **Achievements:** forty-one, listed in the menu.
 - **Weapons:** fists, a pistol that never runs out, and a shotgun and SMG that use ammunition found around town. They don't work indoors or near schools.
 - **Police:** trouble fills the ring round the minimap. When it is full they come after you. Stay out of sight to empty it; stop near them and you are nicked and fined.
 - Nobody dies. People who are hit get up again.
@@ -59,6 +67,7 @@ Doors are not shared between players: each player opens their own.
 - `src/Game/Folk.cs` - the people, sculpted in code: bodies, clothes, hair, faces; `src/Game/Figure.cs` - how they move and what they wear
 - `src/Game/Empire.cs` - property and trade; `src/Game/Beat.cs` - police work; `src/Game/PlaceView.cs` - their boards and pages; `src/Game/EmpireTest.cs` plays them
 - `src/Game/Turf.cs` - the Grubbs; `src/Game/Staff.cs` - staff, dodgy gear and the books; `src/Game/Fronts.cs` - shopfronts that change; `src/Game/TurfTest.cs` plays them
+- `src/Game/Combat.cs` - fighting on foot; `src/Game/Extras.cs`, `src/Game/ExtrasView.cs` - side work and achievements; `src/Game/ExtrasTest.cs` plays them
 - `src/Game/Fixtures.cs` - street furniture that breaks
 - `src/Game/ActionTest.cs` - plays all of it without a screen
 

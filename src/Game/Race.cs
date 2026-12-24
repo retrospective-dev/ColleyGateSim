@@ -17,15 +17,19 @@ public sealed partial class Sim
         new("High Street Dash", "Windmill Hill to Lyde Green", 0, 120, [new(354, 241), new(-19, -6), new(-218, -77), new(-600, 74)]),
         new("Colman Hill Circuit", "Three laps, Bellevale to Shelton Lane", 3, 180, [new(901, 249), new(687, 192), new(406, 236)]),
         new("Banners Lane Blast", "Two laps, all hills", 2, 220, [new(520, -384), new(168, -249), new(185, 198), new(354, 241), new(706, 181), new(695, -10)]),
-        new("Black Country Grand Prix", "One very long lap", 1, 400, [new(-212, -76), new(262, 228), new(151, 749)])];
+        new("Black Country Grand Prix", "One very long lap", 1, 400, [new(-212, -76), new(262, 228), new(151, 749)]),
+        new("Overend Sprint", "The estate to Colman Hill", 0, 260, [new(388, -383), new(168, -249), new(185, 198), new(600, 196)]),
+        new("Park Lane Loop", "Two laps, west side", 2, 300, [new(-176, -137), new(-203, -346), new(-847, -248)]),
+        new("Abbey Road Run", "Overend to Two Gates, the long way", 0, 320, [new(490, -585), new(618, 534), new(226, 731), new(71, 190)]),
+        new("The Long Way Round", "Everywhere, once", 1, 750, [new(55, 79), new(375, -67), new(-320, 327), new(-168, -753), new(-686, -736)])];
     public Race? Race; public readonly Dictionary<string, float> Best = new(); public readonly List<(RaceDef def, Path path, Vector2 at, Vector2 dir, float lap)> Starts = new();
     static readonly string[] Names = ["Daz", "Shaz", "Kev", "Tink", "Bab", "Gaz", "Mo", "Jules"]; static readonly Vector3[] Paints = [new(.98f, .78f, .05f), new(.10f, .62f, .90f), new(.95f, .30f, .05f), new(.35f, .80f, .18f), new(.72f, .18f, .72f)];
-    void FindRaces()
+    void FindRaces() { foreach (var d in Races) if (Lay(d) is { } s) Starts.Add(s); }
+    public (RaceDef def, Path path, Vector2 at, Vector2 dir, float lap)? Lay(RaceDef d)
     {
-        foreach (var d in Races)
         { // one lap first, then as many copies as there are laps
             var used = new HashSet<int>(); var pts = new List<Vector2>(); var head = Vector2.Zero; int n = d.Via.Length; for (int i = 0; i + (d.Loop ? 0 : 1) < n; i++) { var leg = Roads.Points(d.Via[i], d.Via[(i + 1) % n], head, used); if (leg == null || leg.Count < 2) continue; pts.AddRange(pts.Count > 0 ? leg.Skip(1) : leg); int k = pts.Count - 1; while (k > 0 && Vector2.Distance(pts[k - 1], pts[^1]) < 1) k--; head = M.Norm(pts[^1] - pts[Math.Max(0, k - 1)]); }
-            if (pts.Count < 3) continue; float lap = new Path(pts).Len; var all = new List<Vector2>(pts); for (int i = 1; i < d.Laps; i++) all.AddRange(pts.Skip(1)); if (d.Loop) { var one = new Path(pts); for (float s = 0; s < Game.Race.Grid + 14; s += 5) all.Add(one.Pos(s, out _)); } var path = Roads.Smooth(all, 8); if (d.Loop) lap = (path.Len - Game.Race.Grid - 12) / d.Laps; var at = path.Pos(Game.Race.Grid, out var dir); Starts.Add((d, path, at, dir, lap));
+            if (pts.Count < 3) return null; float lap = new Path(pts).Len; var all = new List<Vector2>(pts); for (int i = 1; i < d.Laps; i++) all.AddRange(pts.Skip(1)); if (d.Loop) { var one = new Path(pts); for (float s = 0; s < Game.Race.Grid + 14; s += 5) all.Add(one.Pos(s, out _)); } var path = Roads.Smooth(all, 8); if (d.Loop) lap = (path.Len - Game.Race.Grid - 12) / d.Laps; var at = path.Pos(Game.Race.Grid, out var dir); return (d, path, at, dir, lap);
         }
     }
     public (RaceDef def, Path path, Vector2 at, Vector2 dir, float lap)? StartHere() { if (!Playing || Race != null || Wanted || Job != null || Duty) return null; foreach (var s in Starts) if (Vector2.DistanceSquared(s.at, Focus) < 64) return s; return null; }

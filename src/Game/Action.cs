@@ -19,7 +19,8 @@ public sealed partial class App
         void G(MeshBuilder b, float y0, float y1, float x, float z0, float z1, uint c) => b.Box(new(0, (y0 + y1) / 2, (z0 + z1) / 2), Vector2.UnitX, x, MathF.Abs(y1 - y0) / 2, MathF.Abs(z1 - z0) / 2, c, Mat.Plain, true);
         gunM = [Make(b => { G(b, .02f, -.20f, .022f, -.075f, -.02f, steel); G(b, .04f, -.02f, .02f, -.03f, .10f, dark); G(b, -.20f, -.215f, .012f, -.06f, -.035f, dark); }),
             Make(b => { G(b, .02f, -.62f, .020f, -.075f, -.035f, steel); G(b, -.12f, -.50f, .024f, -.04f, .005f, wood); G(b, .34f, .0f, .024f, -.06f, .04f, wood); G(b, .05f, -.03f, .018f, 0, .10f, dark); }),
-            Make(b => { G(b, .16f, -.24f, .028f, -.085f, -.005f, dark); G(b, -.24f, -.38f, .014f, -.06f, -.03f, steel); G(b, .05f, -.01f, .02f, 0, .10f, dark); G(b, -.08f, -.13f, .018f, 0, .20f, steel); G(b, .34f, .16f, .012f, -.05f, -.02f, steel); })];
+            Make(b => { G(b, .16f, -.24f, .028f, -.085f, -.005f, dark); G(b, -.24f, -.38f, .014f, -.06f, -.03f, steel); G(b, .05f, -.01f, .02f, 0, .10f, dark); G(b, -.08f, -.13f, .018f, 0, .20f, steel); G(b, .34f, .16f, .012f, -.05f, -.02f, steel); }),
+            Make(b => { b.Cylinder(new(0, -.02f, .14f), new(0, -.02f, -.12f), .018f, .020f, 8, wood, Mat.Solid); b.Cylinder(new(0, -.02f, -.12f), new(0, -.02f, -.62f), .022f, .048f, 8, M.Hex(0xc89a5c), Mat.Solid); })];
     }
     IEnumerable<InstancedMesh> ActionMovers() => gunM == null ? [] : gunM.Append(archM).Append(crateM).Concat(junkM); IEnumerable<InstancedMesh> ActionGlow() => gunM == null ? [] : [puffM, glowM, tracerM, padM];
     void Smoke(Vector3 at, Vector3 vel, float size, float life, Vector3 col, float grow = 2.2f, bool glow = false) { if (puffs.Count > 420) puffs.RemoveAt(0); puffN++; puffs.Add(new() { At = at, Vel = vel, Size = size * (.75f + puffN * 37 % 11 / 20f), Life = life * (.8f + puffN * 53 % 13 / 30f), Col = col, Grow = grow, Glow = glow, Drag = 1.6f }); }

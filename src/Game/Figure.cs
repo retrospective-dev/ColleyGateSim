@@ -5,7 +5,7 @@ namespace ColleyGate.Game;
 /// Poses the people in `Folk` and picks what each of them is wearing.
 public sealed partial class App
 {
-    struct Pose { public bool Aim, Up, Talk, Wheel, Sit, Jump, Roof; public float Pitch, Tilt, Lift, Punch, Kick, Seed; public int Gun; public Matrix4x4? Seat; public Matrix4x4 Rest; public Vector3 Hold; }
+    struct Pose { public float Wind; public bool Guard, Aim, Up, Talk, Wheel, Sit, Jump, Roof; public float Pitch, Tilt, Lift, Punch, Kick, Seed; public int Gun; public Matrix4x4? Seat; public Matrix4x4 Rest; public Vector3 Hold; }
     Dictionary<(char part, int kind, int level), SkinnedMesh> folk = new();
     static readonly Task<Dictionary<(char, int, int), Folk.Baked>> sculpting = Task.Run(Folk.All);
     void FolkMeshes() { foreach (var (k, b) in sculpting.Result) folk[k] = new(b.V, b.I); }
@@ -32,7 +32,7 @@ public sealed partial class App
         var root = Matrix4x4.CreateScale(sc * tall) * (po.Seat is { } seat ? Tr(0, -.90f * sc * tall, 0) * seat : (down ? Tr(0, -.6f, 0) * RX(po.Tilt) * Tr(0, .6f, 0) : Matrix4x4.Identity) * RY(-yaw) * Tr(p.X, y, p.Y));
         float dist = Vector3.Distance(root.Translation, eye); int lv = dist < 7.5f ? 0 : dist < 24 ? 1 : 2; bool moving = amp > .02f && !po.Sit && !po.Jump && !down; float a1 = MathF.Min(amp, 1), sn = MathF.Sin(ph), t0 = time + po.Seed * 1.7f, breathe = MathF.Sin(t0 * 1.9f);
         // ---- trunk
-        float lean = po.Jump ? -.12f : run ? -.24f : po.Up ? .05f : -.035f * a1, twist = po.Aim || po.Sit ? 0 : sn * (run ? .34f : .16f) * a1; if (po.Punch > 0) twist = .75f * MathF.Sin(MathF.Min(po.Punch, 1) * M.Pi); if (po.Aim) twist = po.Gun >= 2 ? .32f : .16f;
+        float lean = po.Jump ? -.12f : run ? -.24f : po.Up ? .05f : -.035f * a1, twist = po.Aim || po.Sit ? 0 : sn * (run ? .34f : .16f) * a1; if (po.Punch > 0) twist = .75f * MathF.Sin(MathF.Min(po.Punch, 1) * M.Pi); if (po.Aim) twist = po.Gun is 2 or 3 ? .32f : .16f;
         float idle = moving || po.Aim || po.Sit || down || po.Jump ? 0 : 1, shift = idle * MathF.Sin(t0 * .45f), bounce = run ? .030f * MathF.Cos(ph * 2) * a1 - .050f * a1 : .012f * MathF.Cos(ph * 2) * a1 - .026f * a1, drop = po.Sit || down ? 0 : po.Jump ? .02f : bounce - .012f - .004f * MathF.Abs(shift), sway = po.Sit || down ? 0 : (run ? .010f : .018f) * -sn * a1 * 0 + .014f * shift + (moving ? .016f * MathF.Cos(ph) * a1 : 0);
         var J = Folk.J; joint[Folk.Pelvis] = RZ(moving ? .05f * MathF.Cos(ph) * a1 : .025f * shift) * RY(-twist * .45f) * Tr(sway, J[0].Y + drop, 0) * root; joint[Folk.Spine] = RX(lean * .45f) * RZ(-.030f * shift) * RY(twist * .65f) * Tr(J[1] - J[0]) * joint[0]; joint[Folk.Chest] = RX(lean * .55f + breathe * .010f) * RY(twist * .80f) * Tr(J[2] - J[1]) * joint[1];
         float look = idle * .38f * MathF.Sin(t0 * .31f) * M.Smooth(.2f, .8f, MathF.Abs(MathF.Sin(t0 * .17f))), nod = po.Aim ? po.Pitch * .6f : po.Up ? .16f : po.Talk ? .06f * MathF.Sin(t0 * 3.1f) : 0; joint[Folk.Neck] = RX(-lean * .45f + nod * .4f) * RY(-twist * .5f + look * .4f) * Tr(J[3] - J[2]) * joint[2]; joint[Folk.Head] = RX(-lean * .45f + nod * .6f) * RZ(po.Talk ? .05f * MathF.Sin(t0 * 2.3f) : 0) * RY(-twist * .5f + look * .6f) * Tr(J[4] - J[3]) * joint[3];
@@ -47,8 +47,10 @@ public sealed partial class App
             }
             joint[L] = RX(hip) * RZ(splay) * Tr(J[L].X + sway, J[L].Y + drop, 0) * root; joint[L + 1] = RX(-knee) * Tr(J[L + 1] - J[L]) * joint[L]; joint[L + 2] = RX(foot) * RZ(-splay) * Tr(J[L + 2] - J[L + 1]) * joint[L + 1]; joint[L + 3] = RX(toe) * Tr(J[L + 3] - J[L + 2]) * joint[L + 2];
             // ---- arm, worked out as if hanging straight down
-            float raise = moving ? -legSn * (run ? .95f : .42f) * a1 : .04f * breathe * .4f, outw = k * (run ? .20f : .135f), bend = run ? 1.55f + .25f * legSn : .26f + .20f * MathF.Max(0, -legSn) * a1, roll = 0, curl = .50f, tips = .45f, wrist = 0; bool two = po.Gun >= 2, armed = po.Gun > 0;
+            float raise = moving ? -legSn * (run ? .95f : .42f) * a1 : .04f * breathe * .4f, outw = k * (run ? .20f : .135f), bend = run ? 1.55f + .25f * legSn : .26f + .20f * MathF.Max(0, -legSn) * a1, roll = 0, curl = .50f, tips = .45f, wrist = 0; bool two = po.Gun is 2 or 3, armed = po.Gun > 0;
             if (po.Aim && (k > 0 || two)) { if (k > 0) { raise = M.Pi / 2 + po.Pitch - (two ? .42f : .02f) + po.Kick * .22f - lean; outw = two ? .02f : -.13f; bend = two ? .46f : .06f; } else { raise = M.Pi / 2 + po.Pitch - .20f + po.Kick * .18f - lean; outw = .52f; bend = .34f; } curl = 1.35f; tips = 1.3f; }
+            else if (po.Wind > 0) { raise = k > 0 ? po.Gun == 4 ? 2.7f : .15f - .5f * po.Wind : .9f; bend = k > 0 ? po.Gun == 4 ? .9f : 2.1f : 1.9f; outw = k > 0 ? .34f : -.1f; curl = 1.5f; tips = 1.5f; }
+            else if (po.Guard) { raise = 1.12f; bend = 2.15f; outw = -k * .20f; curl = 1.5f; tips = 1.5f; }
             else if (po.Punch > 0) { float h = MathF.Sin(MathF.Min(po.Punch, 1) * M.Pi); raise = k > 0 ? M.Lerp(.6f, 1.52f, h) : .75f; bend = k > 0 ? M.Lerp(1.9f, .12f, h) : 2.05f; outw = k > 0 ? -.10f * h : -.12f; curl = 1.5f; tips = 1.5f; }
             else if (po.Up) { raise = 2.75f + .10f * MathF.Sin(ph * 2 + k); outw = -k * .34f; bend = .30f; curl = .1f; tips = .1f; }
             else if (po.Sit) { raise = .98f; outw = -k * .07f; bend = .52f; curl = 1.25f; tips = 1.1f; } else if (po.Jump) { raise = k > 0 ? -.75f : 1.45f; outw = k * .42f; bend = .9f; } else if (down) { bool flying = po.Lift > .05f, back = po.Tilt > 0; raise = flying ? 1.6f + .5f * k : back ? -.10f : 2.55f + .2f * k; outw = flying || back ? k * .75f : -k * .45f; bend = flying ? .35f : back ? .25f : .8f; curl = .2f; }

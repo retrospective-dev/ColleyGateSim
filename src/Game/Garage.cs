@@ -20,7 +20,7 @@ public sealed partial class Sim
         new(CarKind.Mini, "Nipper", 150, new(.10f, .55f, .30f), "Tiny, light and full of beans"), new(CarKind.Estate, "Sunday Best", 200, new(.20f, .42f, .62f), "Room for the dog and the wallpaper"), new(CarKind.Saloon, "The Rep", 260, new(.42f, .45f, .52f), "Quick, comfy and wants to sell you a kitchen"),
         new(CarKind.Van, "White Lightning", 300, new(.95f, .95f, .94f), "Own the outside lane"), new(CarKind.IceCream, "Ninety-Nine", 420, new(.98f, .95f, .86f), "Heavy, tough and covered in sprinkles"), new(CarKind.Buggy, "Mudlark", 550, new(1.0f, .55f, .05f), "Happier on grass than on tarmac"),
         new(CarKind.Pickup, "The Gaffer", 650, new(.12f, .30f, .62f), "Hard as nails, climbs anything"), new(CarKind.Bus, "Last Bus", 800, new(.72f, .07f, .10f), "Eleven tons. Everyone gets out of the way"), new(CarKind.Muscle, "Bostin' Brute", 1000, new(.98f, .42f, .04f), "Loud, wide and always sideways"),
-        new(CarKind.Sports, "Flash", 1300, new(.98f, .80f, .08f), "Sharp steering, big wing"), new(CarKind.HotRod, "Hot Pot", 1600, new(.10f, .10f, .14f), "All engine and no roof. Breaks easily"), new(CarKind.Rocket, "Chainmaker", 0, new(.12f, .72f, .92f), "Win all four races and it's yours")];
+        new(CarKind.Sports, "Flash", 1300, new(.98f, .80f, .08f), "Sharp steering, big wing"), new(CarKind.HotRod, "Hot Pot", 1600, new(.10f, .10f, .14f), "All engine and no roof. Breaks easily"), new(CarKind.Rocket, "Chainmaker", 0, new(.12f, .72f, .92f), "Win every race and it's yours")];
     public static readonly Vector3[] Sprays = [default, new(.90f, .10f, .08f), new(1.0f, .50f, .05f), new(1.0f, .84f, .10f), new(.24f, .72f, .20f), new(.08f, .62f, .70f), new(.10f, .30f, .85f), new(.52f, .16f, .70f), new(.98f, .42f, .66f), new(.96f, .96f, .94f), new(.10f, .10f, .12f)];
     public static Deal DealFor(CarKind k) => Deals.First(d => d.Kind == k);
     public readonly HashSet<CarKind> Owned = [CarKind.Nova], Broken = new(); public readonly HashSet<string> Won = new(); public readonly Dictionary<CarKind, int> Spray = new();
@@ -55,7 +55,7 @@ public sealed partial class Sim
     /// Pays if need be and has the car brought round. The last one goes home.
     public Ring Call(Deal d, Booth b)
     {
-        var (what, cost) = Quote(d); if (what == "Win it") { Say("Win all four races to get this one"); return Ring.Locked; } if (Cash < cost) { Say($"You need £{cost - Cash} more"); Audio.Click(); return Ring.Short; }
+        var (what, cost) = Quote(d); if (what == "Win it") { Say("Win every race to get this one"); return Ring.Locked; } if (Cash < cost) { Say($"You need £{cost - Cash} more"); Audio.Click(); return Ring.Short; }
         Cash -= cost; Owned.Add(d.Kind); Broken.Remove(d.Kind); SendHome(); var spec = Models.Spec(d.Kind); var p = b.Drop; var f = M.Fwd(b.DropYaw);
         foreach (float s in new[] { 0f, 5, -9, 10, -14, 15 }) { var q = b.Drop + f * s; if (Map.SurfaceAt(q) != Surf.Road || Map.Push(q, spec.Wid / 2) != Vector2.Zero || ParkedNear(q, 14).Any(v => Vector2.Distance(v.Pos, q) < (v.S.Len + spec.Len) / 2)) continue; p = q; break; }
         foreach (var t in Traffic.Cars.ToArray()) if (Vector2.Distance(t.V.Pos, p) < (t.V.S.Len + spec.Len) / 2 + 1) Traffic.Take(t);

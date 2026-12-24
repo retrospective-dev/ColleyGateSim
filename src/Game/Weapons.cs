@@ -30,7 +30,7 @@ public sealed partial class Sim
         Cool -= dt; Recoil *= MathF.Exp(-9 * dt); Punch = MathF.Max(0, Punch - dt * 3.2f); Hurt = MathF.Max(0, Hurt - dt); if (Hurt <= 0 && Hp > 0) Hp = MathF.Min(100, Hp + 7 * dt); if (!Playing || Inside || Frozen) { Aiming = false; wasFiring = c.Fire; if (Inside && c.Fire && Held != Gun.Fists && ToastT <= 0) Say("Not in here"); return; }
         if (c.Slot > 0) { Held = (Gun)(c.Slot - 1); Audio.Click(); } if (c.Cycle != 0) { Held = (Gun)(((int)Held + c.Cycle + Guns.Length) % Guns.Length); Audio.Click(); } if (Car != null && Held == Gun.Shotgun) Held = c.Cycle < 0 ? Gun.Pistol : Gun.Smg; var g = Guns[(int)Held]; Aiming = Car == null && Held != Gun.Fists && (c.Aim || Recoil > .05f || c.Fire);
         bool go = c.Fire && (g.Auto || !wasFiring) && Cool <= 0; wasFiring = c.Fire; if (!go) return;
-        if (Held == Gun.Fists) { if (Car != null) return; Cool = g.Gap; Punch = 1; Swing(g.Range); return; }
+        if (Held == Gun.Fists) { if (Car != null || dazed > 0 || DodgeT > 0) return; Guarding = false; Cool = g.Gap; Punch = 1; Swing(g.Range); return; }
         if (NearSchool(Focus)) { Say("Not near a school"); return; } if (Held != Gun.Pistol && Ammo[(int)Held] <= 0) { Say($"Out of {(Held == Gun.Smg ? "rounds" : "shells")}"); Audio.Click(); Cool = .3f; return; }
         if (Held != Gun.Pistol) Ammo[(int)Held]--; Cool = g.Gap; Recoil = 1; var dir = LookDir; var right = new Vector3(-dir.Z, 0, dir.X); right = Vector3.Normalize(right); var up = Vector3.Cross(right, dir); var muzzle = Car != null ? new Vector3(Pos.X, Y + 1.15f, Pos.Y) + dir * 1.3f : new Vector3(Pos.X, Y + 1.36f, Pos.Y) + right * .24f + dir * .75f; var from = Eye == default ? muzzle : Eye; float skip = MathF.Max(0, Vector3.Dot(muzzle - from, dir));
         for (int i = 0; i < g.Pellets; i++) { float a = (float)rnd.NextDouble() * M.Tau, q = MathF.Sqrt((float)rnd.NextDouble()) * g.Spread * (c.Aim ? .6f : 1); var d = Vector3.Normalize(dir + right * MathF.Cos(a) * q + up * MathF.Sin(a) * q); Shoot(from + d * skip, d, g.Range, g.Harm, muzzle, true); }
@@ -39,8 +39,8 @@ public sealed partial class Sim
     }
     void Swing(float reach)
     {
-        var f = M.Fwd(Yaw); Audio.Step(); foreach (var p in Everyone().ToArray()) { var d = p.Pos - Pos; if (p.Down > 0 || d.Length() > reach || Vector2.Dot(M.Norm(d), f) < .4f) continue; var k = M.Norm(d) * 5; People.Knock(p, new(k.X, 3.2f, k.Y), 2.6f); Show(FxKind.Pow, On(p.Pos, 1.7f), default, 1, Words[rnd.Next(Words.Length)]); Audio.Thud(.35f); Offend(Minded(p, .35f, .14f)); People.Scare(Pos, 16); return; }
-        if (KickJunk(f, reach)) return;
+        var f = M.Fwd(Yaw); Audio.Step(); if (Punched(f, reach)) return; foreach (var p in Everyone().ToArray()) { var d = p.Pos - Pos; if (p.Down > 0 || HeavyOf(p) != null || d.Length() > reach || Vector2.Dot(M.Norm(d), f) < .4f) continue; var k = M.Norm(d) * 5; People.Knock(p, new(k.X, 3.2f, k.Y), 2.6f); Show(FxKind.Pow, On(p.Pos, 1.7f), default, 1, Words[rnd.Next(Words.Length)]); Audio.Thud(.35f); Offend(Minded(p, .35f, .14f)); People.Scare(Pos, 16); return; }
+        if (KickJunk(f, reach) || PunchBoard(f, reach)) return;
         foreach (var v in Cars(Pos, 6)) if (Vector2.Distance(v.Pos + v.F * M.Clamp(Vector2.Dot(Pos - v.Pos, v.F), -v.S.Len / 2, v.S.Len / 2), Pos) < 1.9f && Vector2.Dot(M.Norm(v.Pos - Pos), f) > 0) { Audio.Thud(.3f); Show(FxKind.Spark, On(Pos + f * .9f, 1), new(-f.X, .5f, -f.Y)); return; }
     }
     static readonly string[] Words = ["POW!", "WHACK!", "BIFF!", "OOF!", "THWACK!", "BOSH!"]; public Vector3 On(Vector2 p, float up) => new(p.X, Map.Ground(p) + up, p.Y);
@@ -58,7 +58,7 @@ public sealed partial class Sim
         float best = Map.Ray(o, d, range); object? what = best < range - .01f ? Map : null; foreach (var v in Cars(new(o.X, o.Z), range)) { float t = HitCar(v, o, d, best); if (t < best) { best = t; what = v; } }
         if (mine) foreach (var p in Everyone()) { float t = HitPed(p, Map.Ground(p.Pos), o, d, best); if (t < best) { best = t; what = p; } }
         var at = o + d * best; Show(FxKind.Tracer, muzzle, at); if (what is Vehicle q) { Show(FxKind.Spark, at, -d); Damage(q, harm); Audio.Ping(); foreach (var t in Traffic.Cars) if (t.V == q) t.Scared = 8; if (mine) Offend(Police.Cars.Any(z => z.V == q) ? .07f : .03f); }
-        else if (what is People.Ped p) { var k = new Vector2(d.X, d.Z) * (3 + harm * .28f); People.Knock(p, new(k.X, 3.4f, k.Y), 4); Modules.Raise(new PersonHit(p, false)); Show(FxKind.Pow, at + Vector3.UnitY * .4f, default, 1, Words[rnd.Next(Words.Length)]); Offend(Minded(p, .35f, .20f)); if (rnd.Next(2) == 0) Coins(p.Pos, 5 + rnd.Next(12)); }
+        else if (what is People.Ped p) { var k = new Vector2(d.X, d.Z) * (3 + harm * .28f); if (HeavyOf(p) is { } hv) { Wallop(hv, harm * 1.15f, M.Norm(k), harm < 9 && muzzle != default && Held == Gun.Shotgun && best < 9); return what; } People.Knock(p, new(k.X, 3.4f, k.Y), 4); Modules.Raise(new PersonHit(p, false)); Show(FxKind.Pow, at + Vector3.UnitY * .4f, default, 1, Words[rnd.Next(Words.Length)]); Offend(Minded(p, .35f, .20f)); if (rnd.Next(2) == 0) Coins(p.Pos, 5 + rnd.Next(12)); }
         else if (what != null) Show(FxKind.Spark, at, -d, .6f); return what;
     }
     public void Coins(Vector2 at, int n) { Cash += n; Show(FxKind.Cash, On(at, 1.2f), default, 1, $"+£{n}"); Audio.Coin(); }

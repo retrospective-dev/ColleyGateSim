@@ -40,8 +40,16 @@ public sealed partial class App
 
     void Lot()
     {
-        foreach (var h in sim.Heavies) if (Near(h.P.Pos, 170)) { var p = h.P; Figure(p.Pos, sim.Map.Ground(p.Pos), M.Yaw(p.Dir), p.Down > 0 ? p.Seed : p.Phase, p.Down > 0 ? 1 : h.Walk, p.Scale, p.Skin, p.Top, p.Legs, p.Hair, p.Speed > 3, p.Style, new() { Seed = p.Seed + .01f, Tilt = p.Tilt, Lift = p.Lift, Punch = h.Swing }); }
+        foreach (var h in sim.Heavies) if (Near(h.P.Pos, 170)) { var p = h.P; Figure(p.Pos, sim.Map.Ground(p.Pos), M.Yaw(p.Dir), p.Down > 0 ? p.Seed : p.Phase, p.Down > 0 ? 1 : h.Walk, p.Scale, p.Skin, p.Top, p.Legs, p.Hair, p.Speed > 3, p.Style, new() { Seed = p.Seed + .01f, Tilt = p.Tilt, Lift = p.Lift, Punch = h.Swing, Wind = p.Down <= 0 ? h.Wind : 0, Gun = h.Kind == Sort_.Bat ? 4 : 0 }); }
+        if (junkM.Length > 8) foreach (var b in sim.Bottles) junkM[8].Add(Matrix4x4.CreateScale(.55f) * Matrix4x4.CreateFromYawPitchRoll(b.T * 9, b.T * 13, 0) * Matrix4x4.CreateTranslation(b.At), new(1, 1, 1, 0));
         foreach (var q in sim.Places) if (q.Mine && !q.Crew && q.Guard is { } g && Near(q.At, 120)) { int k = Math.Abs(g.Name.Sum(c => c * 7)); var side = M.RightOf(q.Out); var at = q.Door.At + q.Out * .75f + side * (Vector2.Dot(q.At - q.Door.At, side) > 0 ? -1 : 1) * (q.Door.Door.Width / 2 + .45f); Figure(at, sim.Map.Ground(at), M.Yaw(q.Out), 0, 0, 1.08f, People.Skins[k % People.Skins.Length], new(.09f, .09f, .11f), new(.08f, .08f, .10f), People.Hairs[k % People.Hairs.Length], false, 1, new() { Seed = 1 + k % 19 }); }
+    }
+
+    /// A warning over anyone about to swing, and how much fight is left in them.
+    void Warnings(float W, float H)
+    {
+        foreach (var h in sim.Heavies) { if (h.Out || !h.Cross || !Near(h.P.Pos, 30)) continue; float top = 1.95f * h.P.Scale; if (Project(sim.On(h.P.Pos, top), W, H) is not { } q) continue; if (h.P.Down <= 0) { float full = h.Kind switch { Sort_.Hard => 100, Sort_.Bat => 38, Sort_.Thrower => 20, _ => 38 }; Bar(q.X - 24, q.Y - 6, 48, 6, h.Life / full, h.Open > 0 ? M.Hex(0xffd21f) : M.Hex(0xff5a3a)); } if (h.Wind > 0) Outline("!", q.X, q.Y - 62, 48, h.Kind == Sort_.Hard ? M.Hex(0xff3020) : M.Hex(0xffd21f)); }
+        if (sim.Combo > 1) Outline(sim.Combo == 3 ? "BOSTIN'!" : "x" + sim.Combo, W / 2 + 90, H / 2 - 30, 38, M.Hex(0xffd21f));
     }
 
     // ---- who holds what, on the map
