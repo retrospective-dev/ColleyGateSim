@@ -32,6 +32,7 @@ public static partial class Detailed
         Tube(m, [X(x, y - .02f, z + .15f), X(x, y + .22f, z + .215f), X(x, y + .50f, z + .275f)], [wide * .95f, wide, wide * .74f], 8, 14, c, Mat.Solid, .34f, Vector3.UnitX); for (int i = 0; i < 4; i++) { float t = i / 3f; Tube(m, X(x - wide * .75f, y + .08f + t * .33f, z + .115f + t * .078f), X(x + wide * .75f, y + .08f + t * .33f, z + .115f + t * .078f), .007f, edge, Mat.Solid, 5); } m.Blob(X(x, y + .655f, z + .295f), X(wide * .62f, .085f, .055f), 3, c, Mat.Solid);
         if (!wheel) return; var hub = X(x, y + .275f, z - .47f); var up = Vector3.Normalize(X(0, .90f, -.42f)); var ax = Vector3.Normalize(X(0, .42f, .90f)); Ring(m, hub, Vector3.UnitX, up, .172f, .0155f, Rubber, Mat.Solid, 28, 8); m.Blob(hub - ax * .02f, X(.052f, .050f, .030f), 2, Rubber, Mat.Solid); m.Blob(hub + ax * .010f, X(.018f, .018f, .012f), 1, Chrome, Mat.Solid); foreach (float a in new[] { 0, M.Pi, -M.Pi / 2 }) Tube(m, [hub - ax * .015f, hub + (Vector3.UnitX * MathF.Cos(a) + up * MathF.Sin(a)) * .165f], [.022f, .013f], 3, 7, Mesh, Mat.Solid, .5f); Tube(m, hub - ax * .03f, hub - ax * .34f, .028f, Rubber); foreach (int s in new[] { -1, 1 }) Tube(m, hub - ax * .06f, hub - ax * .06f + X(s * .15f, .015f, 0), .0085f, Rubber);
     }
+    public static float RoofOf(CarSpec s) => Shapes.TryGetValue(s.Kind, out var sh) ? Soft(sh.Roof, .08f, .045f) : s.Tall;
     static readonly Dictionary<CarKind, Vector3> Seats = new();
     /// Where a driver's hips go: on the right, low enough to keep their hair out of the roof.
     static Vector3 ShellSeat(CarKind k) { if (Seats.TryGetValue(k, out var v)) return v; var sh = Shapes[k]; var s = Models.Spec(k); float L = s.Len / 2, z = sh.Pillars[0] * L - .24f; return Seats[k] = X(s.Wid * .205f, MathF.Min(k is CarKind.Van or CarKind.IceCream or CarKind.Pickup ? .84f : .60f, Soft(sh.Roof, z / L, .045f) - .955f), z); }
@@ -126,6 +127,6 @@ public sealed partial class App
 {
     InstancedMesh[] wheels = [];
     InstancedMesh[] carsMid = []; const float CarFine = 20 * 20, CarMid = 45 * 45;
-    void FineCarMeshes() { carsMid = Models.Specs.Select(s => new InstancedMesh(Detailed.MidCar(s))).ToArray(); wheels = Enumerable.Range(0, 4).Select(k => new InstancedMesh(Detailed.FineWheel(k))).ToArray(); }
-    IEnumerable<InstancedMesh> FineCars() => wheels.Concat(carsMid);
+    void FineCarMeshes() { KitMeshes(); carsMid = Models.Specs.Select(s => new InstancedMesh(Detailed.MidCar(s))).ToArray(); wheels = Enumerable.Range(0, 4).Select(k => new InstancedMesh(Detailed.FineWheel(k))).ToArray(); }
+    IEnumerable<InstancedMesh> FineCars() => wheels.Concat(carsMid).Concat(kitM);
 }

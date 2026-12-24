@@ -33,6 +33,7 @@ Doors are not shared between players: each player opens their own.
 - **Jobs:** ten of them, told as a story. Whoever has the next one stands in a pink ring (pink dot on the map): press E to talk. Fetching, collecting, following, chasing, racing and shaking off the police. If one goes wrong, E tries again. Two need a particular car. After the last, they come round again for half the money. The people are made up.
 - **Golden gnomes:** thirty hidden round town, with a prize for finding them all. The full map (M) keeps count.
 - **Cars:** fourteen of them, ordered from the red phone boxes (blue dots on the map): press E at one, pick with left and right, paint with up and down, Enter to choose. The first is free, twelve are bought, and one is the prize for winning every race. Your car is brought round to the kerb. Blow it up and it has to be paid for before you can have it again. Cars, paint and damage bills are saved. You can still jump into any parked or slow-moving car you see, but you don't get to keep it.
+- **Upgrades:** at a phone box, press Tab on a car you own. Engine, tyres, armour and boost, three stages each, dearer on dearer cars. They show on the car, survive a wreck and are saved. Everyone drives standard cars when playing together.
 - **Cash:** race prizes, crates, bins and cones to smash, wrecked cars, and money lying about.
 - **Racing:** stop a car on an orange ring and press E. Four races on real roads against five others. Prizes go to the first three; best times are kept.
 - **Weapons:** fists, a pistol that never runs out, and a shotgun and SMG that use ammunition found around town. They don't work indoors or near schools.
@@ -45,6 +46,12 @@ Doors are not shared between players: each player opens their own.
 - `src/Game/Garage.cs`, `src/Game/GarageView.cs` - phone boxes and the cars you own; `src/Game/ComicCars.cs`, `src/Game/ComicPeople.cs` - how cars and people look
 - `src/Game/ActionTest.cs` - plays all of it without a screen
 
+## Updates
+
+The Windows game looks for a newer version when it starts, fetches only the files that changed, checks each against its SHA-256 and puts them in when you quit (or at once, with *Restart to update* in the menu). Anything in `content/` that you have edited, added or deleted is left alone. *Auto update* in the menu turns it off. `ColleyGate.exe --update` does it without opening the game.
+
+Updates come from the `windows` folder on `main`. To send one out: raise `<Version>` in `ColleyGate.csproj`, publish, run `python tools/package.py <published folder> windows`, then commit and push. The checks prove a file arrived intact, not who wrote it, so anyone who can push to `main` can update everybody's game.
+
 ## Phyrexian Engine
 
 The engine is its own library in `engine/` and knows nothing about Colley Gate. A game implements `IStage` (ground height and how to draw itself) and gets the rest.
@@ -52,6 +59,7 @@ The engine is its own library in `engine/` and knows nothing about Colley Gate. 
 - `engine/Renderer.cs`, `engine/Shaders` - comic cel renderer: flat bright colour in two tones, pen lines and swelling brush-pen contours, ink hatching in the shade, 3 shadow cascades
 - `engine/Gltf.cs` - reads glTF 2.0 (`.glb`, or `.gltf` with its files beside it): meshes, transforms, normals, vertex and base colours, PNG/JPEG base textures. Not animation, bones, lines, strips or Draco/meshopt compression
 - `engine/Scene.cs` - the content folder (`content/world.json` and `content/models`), placed entities, collision outlines
+- `engine/Updater.cs` - fetches, checks and swaps in new versions
 - `engine/Net.cs` - UDP: connection handshake, ordered reliable messages, newest-wins updates
 - `editor/` - the Phyrexian Editor
 - `src/Game` - the game: map, vehicles, traffic, pedestrians, multiplayer session (`Online.cs`), HUD

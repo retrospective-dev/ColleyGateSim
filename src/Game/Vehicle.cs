@@ -9,6 +9,8 @@ public sealed class Vehicle
     public int Id = -1; public CarSpec S; public Vector3 Colour; public Vector2 Pos, Vel; public float Yaw, W, Steer, Y, Vy, Pitch, Roll, PitchV, RollV, Spin, Rpm = 850, Throttle, Slip; public int Gear = 1; public bool Braking, Reverse; public float ImpactOut; Vector2 lastVel;
     /// Drift is 0, or the way the nose points (+1 right) while the car is held in a slide. Boost fills by drifting. Hp runs from 100 to 0.
     public float Drift, DriftTime, DriftPts, Boost = .35f, Hp = 100, Landed, SlideAngle; public bool Boosting, Air, Wreck; float counter;
+    /// Stage of each part fitted, or null for a standard car.
+    public int[]? Kit;
     /// How the body moves on its wheels, for show: leaning, nodding and squashing on springs that are a little too soft.
     public float LeanR, LeanP, Squash; float leanRV, leanPV, squashV;
     float Hold(Surf s, float wet) { float g = Grip(s, wet); return s is Surf.Grass or Surf.Wood or Surf.Field ? M.Lerp(g, .97f, S.Dirt) : g; }
@@ -19,7 +21,7 @@ public sealed class Vehicle
 
     public void Drive(Map map, float dt, float throttle, float steer, bool hand, float wet, bool boost = false)
     {
-        Boosting = boost && Boost > 0 && throttle > 0; if (Boosting) Boost = MathF.Max(0, Boost - dt * .28f);
+        Boosting = boost && Boost > 0 && throttle > 0; if (Boosting) Boost = MathF.Max(0, Boost - dt * .28f / S.Tank);
         if (Air) { Vel *= 1 - .05f * dt; W += (steer * 1.1f - W) * M.Damp(1.2f, dt); Yaw = M.Wrap(Yaw + W * dt); Pos += Vel * dt; Spin += (Forward + throttle * 6) * dt / S.WheelR; Slip = 0; Throttle = MathF.Abs(throttle); Rpm += (3500 + 2500 * Throttle - Rpm) * M.Damp(6, dt); Collide(map); Body(map, dt); return; }
         if (Drift == 0 && hand && MathF.Abs(steer) > .25f && Forward > 7 && S.Kind != CarKind.Bus) { Drift = MathF.Sign(steer); DriftTime = DriftPts = counter = 0; }
         if (Drift != 0 && Sliding(map, dt, throttle, steer, hand, wet)) return;
@@ -63,7 +65,7 @@ public sealed class Vehicle
         var surf = map.SurfaceAt(Pos); float mu = Hold(surf, wet) * S.Grip, a = mu * g * M.Lerp(.25f, 2.15f, M.Smooth(-.05f, .72f, beta)) * M.Lerp(.85f, 1.12f, (into + 1) / 2), turn = MathF.Min(a / v, 2.3f);
         float pull = throttle > 0 ? throttle * 1.75f * MathF.Min(S.MaxForce, S.Power / MathF.Max(v, 1)) / S.Mass : throttle < 0 ? throttle * 7 : -1.6f; if (Boosting) pull += 6; float drag = .42f * S.Wid * v * v / S.Mass + g * mu * .42f * MathF.Sin(MathF.Abs(beta)) + (hand ? 2.2f : 0) + (surf is Surf.Grass or Surf.Wood or Surf.Field ? 1.5f * (1 - S.Dirt) : surf == Surf.Water ? 4 : 0); if (v > S.Top + (Boosting ? 10 : 0)) pull = MathF.Min(pull, 0);
         course += Drift * turn * dt; v = MathF.Max(0, v + (pull - drag + Vector2.Dot(-map.Gradient(Pos) * g, M.Fwd(course))) * dt); float yaw = M.Wrap(course + beta * Drift); W = M.Clamp(M.Wrap(yaw - Yaw) / dt, -4, 4); Yaw = yaw; Vel = M.Fwd(course) * v; Pos += Vel * dt;
-        Boost = MathF.Min(1, Boost + dt * .12f * M.Clamp(beta / .5f, 0, 1.4f) * M.Clamp(v / 14, .5f, 1.6f)); DriftPts += v * MathF.Max(beta, 0) * dt * 12; Steer += (M.Clamp(-beta * .8f * Drift + steer * .15f, -.6f, .6f) - Steer) * M.Damp(14, dt); Slip = M.Clamp(.62f + beta * .5f, 0, 1); Throttle = MathF.Max(throttle, 0); Braking = throttle < 0; Reverse = false; Spin += (hand ? v * .2f : v * 1.35f) * dt / S.WheelR;
+        Boost = MathF.Min(1, Boost + dt * .12f * MathF.Sqrt(S.Tank) * M.Clamp(beta / .5f, 0, 1.4f) * M.Clamp(v / 14, .5f, 1.6f)); DriftPts += v * MathF.Max(beta, 0) * dt * 12; Steer += (M.Clamp(-beta * .8f * Drift + steer * .15f, -.6f, .6f) - Steer) * M.Damp(14, dt); Slip = M.Clamp(.62f + beta * .5f, 0, 1); Throttle = MathF.Max(throttle, 0); Braking = throttle < 0; Reverse = false; Spin += (hand ? v * .2f : v * 1.35f) * dt / S.WheelR;
         Gearbox(v * (1 + beta * .5f), dt); Collide(map); Body(map, dt); return true;
     }
     /// Coasting body with locked wheels: parked cars that were hit, or traffic after a shunt.

@@ -59,7 +59,7 @@ public sealed partial class Sim
         Cash -= cost; Owned.Add(d.Kind); Broken.Remove(d.Kind); SendHome(); var spec = Models.Spec(d.Kind); var p = b.Drop; var f = M.Fwd(b.DropYaw);
         foreach (float s in new[] { 0f, 5, -9, 10, -14, 15 }) { var q = b.Drop + f * s; if (Map.SurfaceAt(q) != Surf.Road || Map.Push(q, spec.Wid / 2) != Vector2.Zero || ParkedNear(q, 14).Any(v => Vector2.Distance(v.Pos, q) < (v.S.Len + spec.Len) / 2)) continue; p = q; break; }
         foreach (var t in Traffic.Cars.ToArray()) if (Vector2.Distance(t.V.Pos, p) < (t.V.S.Len + spec.Len) / 2 + 1) Traffic.Take(t);
-        var car = new Vehicle(spec, p, b.DropYaw, PaintOf(d.Kind)); car.Snap(Map); Park(car); Mine = car; Audio.Coin(); Say(what switch { "Buy" => $"{d.Name} is yours!", "Repair" => $"{d.Name}, good as new", _ => $"{d.Name} is outside" }); return Ring.Ok;
+        var car = new Vehicle(spec, p, b.DropYaw, PaintOf(d.Kind)); Refit(car); car.Snap(Map); Park(car); Mine = car; Audio.Coin(); Say(what switch { "Buy" => $"{d.Name} is yours!", "Repair" => $"{d.Name}, good as new", _ => $"{d.Name} is outside" }); return Ring.Ok;
     }
     void SendHome() { if (Mine is not { } v || v == Car) return; Unpark(v); loose.Remove(v); fuses.RemoveAll(x => x.v == v); Wrecks.RemoveAll(x => x.v == v); Mine = null; }
     /// Called when any car goes up.

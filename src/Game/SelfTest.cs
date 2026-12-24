@@ -9,7 +9,7 @@ public static partial class SelfTest
     static int fails; static void Check(string n, bool ok, string d) { Console.WriteLine($"{(ok ? "ok  " : "FAIL")} {n}: {d}"); if (!ok) fails++; }
     public static int Run(string? part = null)
     {
-        ModuleHost.Strict = true; if (part == "scripts") { ScriptTest.Run(Check, new Sim(new Font(false))); Console.WriteLine(fails == 0 ? "ALL PASSED" : $"{fails} FAILED"); return fails; }
+        if (part == "update") { Updates.Test(Check); Console.WriteLine(fails == 0 ? "ALL PASSED" : $"{fails} FAILED"); return fails; } ModuleHost.Strict = true; if (part == "scripts") { ScriptTest.Run(Check, new Sim(new Font(false))); Console.WriteLine(fails == 0 ? "ALL PASSED" : $"{fails} FAILED"); return fails; }
         if (part == "jobs") { MissionTest.Run(Check, new Sim(new Font(false)), Environment.GetEnvironmentVariable("JOB") is { } jk ? int.Parse(jk) : -1); Console.WriteLine(fails == 0 ? "ALL PASSED" : fails + " FAILED"); return fails; }
         if (part is "action" or "race") { var a = new Sim(new Font(false)); if (part == "action") ActionTest.Action(Check, a); else ActionTest.Race(Check, a, Environment.GetEnvironmentVariable("RACE") is { } rk ? int.Parse(rk) : -1); Console.WriteLine(fails == 0 ? "ALL PASSED" : $"{fails} FAILED"); return fails == 0 ? 0 : 1; }
         if (part == "reach") { var rs = new Sim(new Font(false)); InteriorTest.Reach(Check, rs, 1.8f); Fence(Check, rs); Console.WriteLine(fails == 0 ? "ALL PASSED" : $"{fails} FAILED"); return fails == 0 ? 0 : 1; }

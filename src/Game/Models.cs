@@ -4,7 +4,7 @@ namespace ColleyGate.Game;
 
 public enum CarKind { Hatch, Saloon, Estate, Van, Bus, Sports, Police, Mini, Muscle, Pickup, IceCream, HotRod, MilkFloat, Buggy, Rocket }
 /// Dirt is how little a car minds leaving the road, Tough divides the damage it takes, Tall is where its roof is, Open means the driver shows.
-public sealed record CarSpec(CarKind Kind, float Len, float Wid, float Base, float Mass, float Power, float MaxForce, float Top, float Grip, float WheelR, string Name, float Dirt = 0, float Tough = 1, float Tall = 1.4f, bool Open = false);
+public sealed record CarSpec(CarKind Kind, float Len, float Wid, float Base, float Mass, float Power, float MaxForce, float Top, float Grip, float WheelR, string Name, float Dirt = 0, float Tough = 1, float Tall = 1.4f, bool Open = false, float Tank = 1);
 
 /// Low-poly procedural models. Local space: -z forward, +x right, y up from the road.
 public static class Models
