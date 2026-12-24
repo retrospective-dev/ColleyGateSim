@@ -17,14 +17,14 @@ public sealed class Sky
         var sun = Vector3.Lerp(new(1f, .93f, .82f), new(1f, .55f, .28f), low) * 3.4f * M.Smooth(-.02f, .15f, s) * (1 - cl * .93f);
         var moon = new Vector3(.32f, .42f, .7f) * .16f * (1 - cl * .8f);
         if (s < .0f) { SunDir = Vector3.Normalize(new(-SunDir.X * .5f, .7f, .35f)); SunColor = moon * M.Smooth(0, .15f, -s); } else SunColor = sun;
-        Zenith = Vector3.Lerp(Vector3.Lerp(new(.055f, .32f, .74f), new(.38f, .46f, .55f), cl), new(.012f, .024f, .085f), Night);
-        Horizon = Vector3.Lerp(Vector3.Lerp(Vector3.Lerp(new(.56f, .84f, .90f), new(1.0f, .56f, .26f), low * .85f * day), new(.68f, .72f, .72f), cl), new(.045f, .085f, .19f), Night);
-        Ambient = Vector3.Lerp(Vector3.Lerp(new(.50f, .56f, .76f), new(.62f, .65f, .71f), cl), new(.035f, .044f, .082f), Night);
+        Zenith = Vector3.Lerp(Vector3.Lerp(new(.030f, .180f, .60f), new(.34f, .39f, .45f), cl), new(.012f, .024f, .085f), Night);
+        Horizon = Vector3.Lerp(Vector3.Lerp(Vector3.Lerp(new(.46f, .74f, .96f), new(1.0f, .50f, .26f), low * .85f * day), new(.58f, .62f, .65f), cl), new(.045f, .085f, .19f), Night);
+        Ambient = Vector3.Lerp(Vector3.Lerp(new(.47f, .54f, .72f), new(.56f, .60f, .66f), cl), new(.035f, .044f, .082f), Night);
         FogDensity = M.Lerp(.00038f, .0010f, cl) + Rain * .0018f;
     }
 }
 
-/// Painted cel renderer: flat two-tone light, ink outlines from depth/normal/id buffers, 3 shadow cascades, MSAA, reversed-Z.
+/// Anime film renderer: softly lit painted scenery, cel shaded people and cars, hairlines from depth/normal/id buffers, 3 shadow cascades, MSAA, reversed-Z.
 public sealed class Renderer
 {
     public const int Cascades = 3; static readonly float[] Range = [22, 80, 300];
