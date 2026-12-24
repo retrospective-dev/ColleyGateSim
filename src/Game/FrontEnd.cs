@@ -62,7 +62,7 @@ public sealed partial class App
     void Begin()
     {
         paused = title = false; titleCar = null; pages.Clear(); if (skyKept) { (sim.Sky.Hour, sim.Weather, sim.Sky.Cloud, sim.Sky.Rain, sim.Sky.Wet) = realSky; sim.Sky.Update(); skyKept = false; sim.Traffic.Cars.Clear(); sim.People.All.Clear(); if (sim.Online == null) sim.Fill(); }
-        if (sim.Playing && sim.Story == 0 && !set.Begun && sim.Modules.Saved.GetValueOrDefault("Scenes.Open") == 0) { sim.Say($"{sim.Giver.Name} has a job for you. Follow the pink dot"); if (!offscreen) { sim.Modules.Saved["Scenes.Open"] = 1; sim.Add_On<Looks>().Mirror(Looks.Kind.All, () => sim.Add_On<Scenes>().Play("open")); } }
+        if (sim.Playing && sim.Story == 0 && !set.Begun && sim.Modules.Saved.GetValueOrDefault("Scenes.Open") == 0) { if (offscreen) sim.Say($"{sim.Giver.Name} has a job for you. Follow the pink dot"); else { sim.Modules.Saved["Scenes.Open"] = 1; sim.Add_On<Looks>().Mirror(Looks.Kind.All, () => sim.Add_On<Arrival>().Begin()); } }
     }
     void TitleTick(float dt)
     {
@@ -96,7 +96,7 @@ public sealed partial class App
                 if (set.Begun || sim.Cash > 0) { Do("Continue", () => Wipe(Begin), Progress); Do("Saved games", OpenSaves, $"Playing save {set.Slot} of {Settings.Slots}"); Do("New game", () => Open(Screen.New)); } else Do("Start", () => Wipe(Begin), "Your car's outside. Make a name for yourself");
                 Do("Multiplayer", () => Open(Screen.Together), "Up to 16 of you around town"); Do("Options", () => Open(Screen.Options)); Do("Achievements", () => feats = true, $"{sim.Feats.Count} of {Sim.AllFeats.Length}"); Do("Controls", () => Open(Screen.Keys)); if (updates != null) Do(new_ ? "Update ready" : "Updates", () => Open(Screen.Updates), UpdateLine); Do("Quit", () => quit = true); break;
             case Screen.Pause:
-                Do("Resume", Begin); Do("Photo mode", StartPhoto, "Stop the town and take a picture"); Do("Options", () => Open(Screen.Options)); Do("Multiplayer", () => Open(Screen.Together)); Do("Achievements", () => feats = true); Do("Controls", () => Open(Screen.Keys)); if (new_) Do("Update ready", () => Open(Screen.Updates)); Do("Main menu", () => { Keep(); Wipe(() => ToTitle(false)); }); Do("Quit", () => quit = true); break;
+                Do("Resume", Begin); if (sim.Opening) Do("Skip the opening", () => { Begin(); sim.Add_On<Arrival>().Skip(); }, "Go straight to the first job"); Do("Photo mode", StartPhoto, "Stop the town and take a picture"); Do("Options", () => Open(Screen.Options)); Do("Multiplayer", () => Open(Screen.Together)); Do("Achievements", () => feats = true); Do("Controls", () => Open(Screen.Keys)); if (new_) Do("Update ready", () => Open(Screen.Updates)); Do("Main menu", () => { Keep(); Wipe(() => ToTitle(false)); }); Do("Quit", () => quit = true); break;
             case Screen.Saves: foreach (var (n, a, h) in SaveRows()) Do(n, a, h); break;
             case Screen.New: Do("No, keep my game", Back); Do("Yes, start again", () => Again = quit = true); break;
             case Screen.Together:

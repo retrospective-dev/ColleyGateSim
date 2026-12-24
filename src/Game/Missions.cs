@@ -67,7 +67,7 @@ public sealed partial class Sim
             if (best == null) throw new InvalidOperationException("Nowhere for " + c.name); var b = best.Body = People.Extra(best.At, best.Dir); b.Style = c.style; b.Skin = c.skin; b.Top = c.top; b.Legs = c.legs; b.Hair = c.hair; b.Scale = c.name == "Beryl" ? .90f : 1.02f; Locals.Add(best);
         }
     }
-    public Local? JobHere() { if (!Playing || Job != null || Race != null || Wanted || Frozen || Inside || Talking != null || Failed != null || Duty) return null; var g = Giver; float r = Car != null ? 8 : 2.4f; return Vector2.DistanceSquared(g.At, Focus) < r * r && (Car == null || Car.Speed < 4) ? g : null; }
+    public Local? JobHere() { if (!Playing || Opening || Job != null || Race != null || Wanted || Frozen || Inside || Talking != null || Failed != null || Duty) return null; var g = Giver; float r = Car != null ? 8 : 2.4f; return Vector2.DistanceSquared(g.At, Focus) < r * r && (Car == null || Car.Speed < 4) ? g : null; }
     public void Talk() { if (JobHere() == null) return; Talking = Jobs[NextJob]; Line = 0; Recite(); Closing = false; if (Car != null) Car.Vel = default; Vel = default; }
     void Recite() { var g = Giver; Speak(Talking!.Lines[Line], g.Name is "Beryl" or "Dinah" or "Nush" ? 205 : g.Name == "Daz" ? 150 : 108, .7f, .2f, g.Name.Length * 7); }
     /// Next line of the conversation; the last one starts the job.

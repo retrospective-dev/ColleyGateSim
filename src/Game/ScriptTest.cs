@@ -10,7 +10,7 @@ static class ScriptTest
     {
         var log = new List<string>(); var h = new ModuleHost(); var bad = new Probe("b", 2, log, true) { Source = "test" }; h.Add(new Probe("c", 3, log)); h.Add(bad); h.Add(new Probe("a", 1, log)); h.Update(.1f); h.Update(.1f);
         check("modules run in order", string.Concat(log) == "abcac", string.Concat(log)); check("a fault stops only its module", !bad.Enabled && bad.Error!.StartsWith("on purpose") && bad.Tidied == 1, bad.Error ?? "no error");
-        int own = s.Modules.All.Count; check("built-in systems", own == 32 && own == s.Modules.All.Select(m => m.Name).Distinct().Count() && s.Modules.All.All(m => m.Enabled), string.Join(", ", s.Modules.All.Select(m => m.Name)));
+        int own = s.Modules.All.Count; check("built-in systems", own == 33 && own == s.Modules.All.Select(m => m.Name).Distinct().Count() && s.Modules.All.All(m => m.Enabled), string.Join(", ", s.Modules.All.Select(m => m.Name)));
         var dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bostin-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(dir); var f = System.IO.Path.Combine(dir, "Count.cs"); int stamp = 0; void Write(string src, string? at = null) { File.WriteAllText(at ?? f, src); File.SetLastWriteTimeUtc(at ?? f, new DateTime(2030, 1, 1).AddSeconds(stamp++)); }
         try
         {

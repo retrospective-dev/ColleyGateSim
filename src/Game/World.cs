@@ -41,8 +41,8 @@ public sealed partial class World : IStage
             for (int i = 0; i < nk; i++, o += 16)
             {
                 Vector2 p = new(BitConverter.ToSingle(b, o), BitConverter.ToSingle(b, o + 4)), q = new(BitConverter.ToSingle(b, o + 8), BitConverter.ToSingle(b, o + 12)); uint kc = M.Rgba(.5f, .5f, .48f, 0);
-                g.Quad(map.On(p), map.On(q), map.On(q, Map.Kerb), map.On(p, Map.Kerb), kc, Mat.Paving); var n = -M.RightOf(M.Norm(q - p)) * -.14f; // kerb stone top, laid back over the pavement
-                g.Quad(map.On(p, Map.Kerb + .006f), map.On(q, Map.Kerb + .006f), map.On(q + n, Map.Kerb + .006f), map.On(p + n, Map.Kerb + .006f), kc, Mat.Paving);
+                var n = M.RightOf(M.Norm(q - p)) * .14f; p -= n * .12f; q -= n * .12f; /* stands just proud of the pavement edge behind it */ g.Quad(map.On(p), map.On(q), map.On(q, Map.Kerb + .006f), map.On(p, Map.Kerb + .006f), kc, Mat.Paving); // kerb stone top, laid back over the pavement
+                { var (k0, k1) = M.Cross(q - p, n) < 0 ? (p, q) : (q, p); g.Quad(map.On(k0, Map.Kerb + .006f), map.On(k1, Map.Kerb + .006f), map.On(k1 + n, Map.Kerb + .006f), map.On(k0 + n, Map.Kerb + .006f), kc, Mat.Paving); } // the right way up, or it is inked as an edge on both sides
             }
         }
     }
@@ -200,7 +200,7 @@ public sealed partial class World : IStage
                 if (hp) { var h0 = c + u * el * s - w * (hw + oh) * s; var tip = c + u * rl * s; m.Tri(V3(e1, ey), V3(h0, ey), V3(tip, ry), rc, rm, new(0, 0), new(2 * (hw + oh), 0), new(hw + oh, slope)); m.Quad(V3(e1, ey) + dn, V3(h0, ey) + dn, V3(h0, ey), V3(e1, ey), M.Hex(0xe9e7e1), Mat.Plain); }
                 else
                 {
-                    var g = c + u * hl * s; float hh = b.e; bool ur = upperRender; m.Tri(V3(g + w * hw * s, eave), V3(g - w * hw * s, eave), V3(g, ry), shed ? clad : ur ? M.Hex(rend) : wc, shed ? Mat.Cladding : ur ? Mat.Render : wm, new(0, hh), new(2 * hw, hh), new(hw, hh + rise));
+                    var g = c + u * hl * s; float hh = b.e; bool ur = upperRender; m.Tri(V3(g + w * hw * s, eave - .07f), V3(g - w * hw * s, eave - .07f), V3(g, ry), shed ? clad : ur ? M.Hex(rend) : wc, shed ? Mat.Cladding : ur ? Mat.Render : wm, new(0, hh - .07f), new(2 * hw, hh - .07f), new(hw, hh + rise)); /* laps the wall below, so no light shows between */
                     foreach (int z in new[] { -1, 1 }) { var v0 = V3(c + u * (hl + ga) * s + w * (hw + oh) * z, ey); var v1 = V3(c + u * (hl + ga) * s, ry); m.Quad(v0 + dn, v1 + dn, v1, v0, M.Hex(0xe4e1d8), Mat.Plain); } // barge boards
                 }
             }

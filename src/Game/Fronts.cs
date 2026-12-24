@@ -9,7 +9,7 @@ public sealed partial class App
     readonly Dictionary<Place, Front> fronts = new();
     /// What a shop sells, for the window: 0 groceries, 1 hot food, 2 hair, 3 baking, 4 games, 5 car parts, 6 pub, 7 carpets, 8 washing.
     public static uint Wares(string? name)
-    {
+    { if (name == "Cradley Nick") return 9; /* notices, and nothing for sale */
         if (name == null) return 0; string t = " " + name.ToLowerInvariant() + " "; bool Has(params string[] w) => w.Any(t.Contains);
         if (Has("suds", "laund", "wash")) return 8; if (Has("rug", "carpet", "floor")) return 7; if (Has("tyre", "motor", "auto", "garage", " mot ")) return 5; if (Has(" arms ", " inn ", "bacon", "puddler", "witch", " bar ", "tavern", "barrel")) return 6; if (Has("bake", "bakes", "cake")) return 3;
         if (Has("groom", "barber", "hair", "beauty", "nail", "salon", "tan ", "cut above")) return 2; if (Has("game", "geek", "comput", "phone", "coin", "tech", "repair")) return 4; if (Has("pizza", "grill", "balti", "chop", "fish", "kebab", "chicken", "chinese", "cafe", "cob", "tandoori", "curry", "burger", "batter", "kitchen")) return 1; return 0;

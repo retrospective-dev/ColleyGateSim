@@ -10,7 +10,7 @@ public sealed partial class App
     {
         var s = sim; void Pad(Vector2 p, float r) { float k = r + .2f * MathF.Sin(time * 3); padM.Add(Matrix4x4.CreateScale(k, 3, k) * Matrix4x4.CreateRotationY(time * .5f) * Matrix4x4.CreateTranslation(s.Map.On(p, .12f)), new(1.1f, .12f, .45f, 0)); }
         for (int i = 0; i < s.Gnomes.Count; i++) if (!s.Found.Contains(i) && Vector2.DistanceSquared(s.Gnomes[i], s.Focus) < 110 * 110) junkM[9].Add(Matrix4x4.CreateRotationY(time * 1.2f) * Matrix4x4.CreateTranslation(s.On(s.Gnomes[i], .05f)), new(1, 1, 1, 0));
-        if (s.Job == null) { if (s.Talking == null && s.Race == null && !s.Duty && Vector2.Distance(s.Giver.At, s.Focus) < 200) Pad(s.Giver.At, 1.5f); return; }
+        if (s.Job == null) { if (s.Talking == null && s.Race == null && !s.Duty && !s.Opening && Vector2.Distance(s.Giver.At, s.Focus) < 200) Pad(s.Giver.At, 1.5f); return; }
         var a = s.Job; if (a.Now.What is Do.Go or Do.Beat && Vector2.Distance(a.Goal, s.Focus) < 260) { Pad(a.Goal, 5); if (a.Now.What == Do.Beat && a.Way is { Len: > 12 } w) { w.Pos(w.Len - 2, out var d); ArchAt(a.Goal, d, Pink); } }
         foreach (var p in a.Things) if (Vector2.DistanceSquared(p, s.Focus) < 220 * 220) junkM[a.Now.Item].Add(Matrix4x4.CreateScale(1.7f) * Matrix4x4.CreateRotationY(time * 2) * Matrix4x4.CreateTranslation(s.On(p, .25f + .12f * MathF.Sin(time * 3 + p.X))), new(1, 1, 1, 0));
     }
@@ -27,7 +27,7 @@ public sealed partial class App
     {
         var s = sim; if (s.Job == null && s.Race == null && s.Failed == null && !s.Duty)
         {
-            var g = s.Giver; float d = Vector2.Distance(g.At, s.Focus); if (!s.Inside && d < 90 && Project(s.On(g.At, 2.35f + .08f * MathF.Sin(time * 4)), W, H) is { } p) Outline("!", p.X, p.Y - 40, M.Lerp(72, 34, M.Smooth(5, 70, d)), M.Hex(0xff4fa0)); if (s.JobHere() != null) Hint(W, H - (s.Car != null ? 130 : 0), Prompt.Or("E", "X"), $"Talk to {g.Name}");
+            var g = s.Giver; float d = Vector2.Distance(g.At, s.Focus); if (!s.Inside && !s.Opening && d < 90 && Project(s.On(g.At, 2.35f + .08f * MathF.Sin(time * 4)), W, H) is { } p) Outline("!", p.X, p.Y - 40, M.Lerp(72, 34, M.Smooth(5, 70, d)), M.Hex(0xff4fa0)); if (s.JobHere() != null) Hint(W, H - (s.Car != null ? 130 : 0), Prompt.Or("E", "X"), $"Talk to {g.Name}");
         }
         if (s.Failed is { } f && !s.Frozen) { float w = 620; ui.Brush(W / 2 - w / 2, H * .28f, w, 200, Panel); ui.BrushText("Job failed", W / 2, H * .28f + 10, 64, Gold, .5f); ui.BrushText(f.why, W / 2, H * .28f + 88, 30, Ink, .5f); ui.Text(Prompt.Or("E  Try again     Backspace  Leave it", "X  Try again     B  Leave it"), W / 2, H * .28f + 146, 18, Dim, .5f); }
         if (s.Passed is { } q) { float a = M.Clamp((5 - q.t) * 2, 0, 1); Outline(s.Duty ? "RESULT!" : "JOB DONE!", W / 2, H * .20f, 100 + 40 * MathF.Exp(-q.t * 8), M.Hex(0xffd21f, a)); if (q.prize > 0) Outline($"+£{q.prize}", W / 2, H * .20f + 110, 60, M.Hex(0x8cf07a, a)); string line = q.after; Outline(line, W / 2, H * .20f + 182, 26, M.Hex(0xffffff, a)); }

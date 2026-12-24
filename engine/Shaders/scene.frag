@@ -80,7 +80,7 @@ void main(){
   else if(vM==3||vM==16){ vec3 rd=vec3(.200,.205,.225); rd*=mix(.86,1.1,cut(.5,ns(w*.21)*.65+ns(w*1.1)*.35,.03)); rd*=1.-.16*dabs(w,1.7,.22,vec2(.42,.05)); id=.4;
     if(vM==16){ float k=ns(w*7.)*.6+ns(w*2.)*.4; a=mix(rd,a*.95,cut(.24,k,.05)); ink=0.; } else a=rd; gloss=uWet*.6*cut(.5,ns(w*.18+2.),.04); }
   else if(vM==4){ vec2 b=w/.75; b.x+=mod(floor(b.y),2.)*.5; vec2 f=fract(b); float k=1.-smoothstep(.03,.14,fw), j=1.-smoothstep(.012,.035,min(min(f.x,1.-f.x),min(f.y,1.-f.y))); a=vec3(.60,.53,.42)*mix(.92,1.06,cut(.5,h1(floor(b)),.3)); a*=1.-.38*j*k*step(.34,ns(w*.9)); if(vC.a<.5) a=vec3(.68,.64,.55); a*=1.-uWet*.25; gloss=uWet*.25; id=.5; }
-  else if(vM==5||vM==23||vM==18){ float m=ns(w*.05)*.6+ns(w*.31)*.4; vec3 c0=vec3(.17,.41,.08), c1=vec3(.33,.57,.11); if(vM==23){ c0=vec3(.32,.48,.10); c1=vec3(.52,.60,.15); } if(vM==18){ c0=vec3(.07,.21,.07); c1=vec3(.14,.29,.08); }
+  else if(vM==5||vM==23||vM==18){ float m=ns(w*.05)*.6+ns(w*.31)*.4; vec3 c0=vec3(.17,.41,.08), c1=vec3(.33,.57,.11); if(vM==23){ c0=vec3(.20,.43,.085); c1=vec3(.38,.58,.12); } if(vM==18){ c0=vec3(.07,.21,.07); c1=vec3(.14,.29,.08); }
     a=mix(c0,c1,cut(.5,m,.015)); a=mix(a,c1*1.25,.75*cut(.70,m+.05*ns(w*2.),.01)); float k=1.-smoothstep(.02,.10,fw); a*=1.+k*(.30*dabs(w+3.,.8,.5,vec2(.05,.30))-.24*dabs(w,.65,.45,vec2(.05,.34))); id=.6; rim=0.; }
   else if(vM==6||vM==7){ // flat painted glass: sky colour, two diagonal shines, chunky frame
     vec3 px=dFdx(vP),py=dFdy(vP); vec2 ux=dFdx(vUV),uy=dFdy(vUV); float dt=ux.x*uy.y-uy.x*ux.y; vec3 T=normalize(cross(vec3(0,1,0),N)); vec2 S=vec2(1); if(vM==6){ dt=abs(dt)<1e-12?1e-12:dt; S=clamp(vec2(length((px*uy.y-py*ux.y)/dt),length((py*ux.x-px*uy.x)/dt)),.2,6.); S=round(S*20.)/20.; }
@@ -92,10 +92,10 @@ void main(){
     else { // a shop window: goods on the sill, shelves behind, and a back wall, all sliding past each other as you walk by
       vec3 v=vec3(dot(V,T),V.y,max(dot(V,N),.06)); vec2 sl=v.xy/v.z; int raw=int(vC.a*255.+.5), kind=raw>>4; sd=float(raw&15)/16.+.03; float state=vT.a, stock=state<.5?.90:clamp(fract(state)/.98,0.,1.);
       float bay=abs(fract(vUV.x/1.5+.5)-.5)*1.5, fr=max(1.-smoothstep(.035-aa,.035+aa,bay),max(1.-smoothstep(.05,.05+aa,vUV.y),smoothstep(1.85-aa,1.85,vUV.y))); fr=max(fr,1.-smoothstep(.02-aa,.02+aa,abs(vUV.y-1.50)));
-      vec3 wall=kind==1?vec3(.62,.30,.14):kind==2?vec3(.55,.40,.52):kind==3?vec3(.66,.46,.28):kind==4?vec3(.14,.13,.30):kind==5?vec3(.30,.33,.38):kind==6?vec3(.30,.14,.09):kind==7?vec3(.52,.42,.30):kind==8?vec3(.40,.60,.66):vec3(.48,.46,.36);
+      vec3 wall=kind==1?vec3(.62,.30,.14):kind==2?vec3(.55,.40,.52):kind==3?vec3(.66,.46,.28):kind==4?vec3(.14,.13,.30):kind==5?vec3(.30,.33,.38):kind==6?vec3(.30,.14,.09):kind==7?vec3(.52,.42,.30):kind==8?vec3(.40,.60,.66):kind==9?vec3(.34,.44,.62):vec3(.48,.46,.36);
       vec2 b2=vUV-sl*2.6; vec3 rm=wall*mix(.62,.88,smoothstep(-.6,1.9,b2.y)); rm=mix(rm,wall*.34,step(b2.y,-.35)); rm=mix(rm,wall*1.5,.7*step(1.62,b2.y)*step(b2.y,1.70));
-      if(kind==1||kind==6){ vec2 q=vec2(fract(b2.x/1.15)-.5,b2.y-1.12); float bd=max(abs(q.x)-.42,abs(q.y)-.30); rm=mix(rm,vec3(.05,.05,.06),step(bd,.0)); rm=mix(rm,vec3(.92,.85,.62),step(bd,-.05)*step(.55,fract(q.y*9.))*step(fract(q.x*7.+floor(q.y*9.)*.37),.72)); }
-      for(int L=0;L<2;L++){ // shelves, then the sill
+      if(kind==1||kind==6||kind==9){ vec2 q=vec2(fract(b2.x/1.15)-.5,b2.y-1.12); float bd=max(abs(q.x)-.42,abs(q.y)-.30); rm=mix(rm,vec3(.05,.05,.06),step(bd,.0)); rm=mix(rm,vec3(.92,.85,.62),step(bd,-.05)*step(.55,fract(q.y*9.))*step(fract(q.x*7.+floor(q.y*9.)*.37),.72)); }
+      if(kind!=9) for(int L=0;L<2;L++){ // shelves, then the sill
         float dp=L==0?1.05:.30, cw=L==0?.30:.46, ch=L==0?.44:1.; vec2 q=vUV-sl*dp; float row=L==0?floor((q.y-.10)/ch):0., y=L==0?(q.y-.10)-row*ch:q.y-.06; if(L==0){ if(row<0.||row>2.) continue; rm=mix(rm,wall*.42,step(y,.028)); y-=.028; } else if(q.y<.06) rm=wall*.5;
         float cx=floor(q.x/cw), k=h1(vec2(cx+row*17.+sd*61.,row+float(L)*7.+3.)), k2=h1(vec2(cx*1.7+row*5.,k*31.)); if(k2>stock*1.04-.02) continue; vec2 e=vec2(q.x-(cx+.5)*cw,y); float z=L==0?.85:1.45; e/=z; vec4 g=goods(kind,e,k,L); rm=mix(rm,g.rgb,g.a); }
       if(kind==6) rm=mix(rm,vec3(.60,.66,.60)*(.8+.2*step(.5,fract((vUV.x+vUV.y)*6.))),.72*step(vUV.y,.72));
