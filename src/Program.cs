@@ -4,6 +4,7 @@ CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = CultureIn
 try
 {
     if (args.Contains("--selftest")) return SelfTest.Run(new[] { "engine", "town", "inside", "walk", "reach", "action", "empire", "turf", "extras", "more", "pad", "race", "jobs", "scripts", "update" }.FirstOrDefault(x => args.Contains("--" + x)));
+    if (args.Contains("--achievements")) { foreach (var f in Sim.AllFeats) Console.WriteLine($"{Steam.Id(f.Name)}\t{f.Name}\t{f.How}"); return 0; }
     if (args.Contains("--update")) return Updates.Run(args);
     if (args.Contains("--editor")) return EditorMain.Run(args);
     bool shot = args.Contains("--shot"), bench = args.Contains("--bench"); int w = 1600, h = 900; int i = Array.IndexOf(args, "--size"); if (i >= 0) { var q = args[i + 1].Split('x'); w = int.Parse(q[0]); h = int.Parse(q[1]); }

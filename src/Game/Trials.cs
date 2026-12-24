@@ -14,6 +14,7 @@ public sealed class Trials : Feature
         new("Slide Rule", true, 3.2f, [new(-176, -137), new(-203, -346), new(-847, -248)]), new("Sideways Sunday", true, 3.2f, [new(406, 236), new(706, 181), new(695, -10)]), new("Rubber Match", true, 3.2f, [new(388, -383), new(168, -249), new(-19, -6)])];
     static readonly string[] Locals = ["Daz", "Shaz", "Kev", "Tink", "Gaz", "Jules"];
     public sealed class Course { public Trial T = null!; public Path P = null!; public Vector2 At, Dir; public float End => P.Len - 6; }
+    public override IEnumerable<(Vector2, int, string)> Marks { get { if (On_ == null) foreach (var c in All) yield return (c.At, c.T.Drift ? 0x9fe04a : 0x4ad0e0, c.T.Drift ? "Drift" : "Time trial"); } }
     public readonly List<Course> All = new(); public Course? On_; public float T, D, Score; public int Medal = -1; float count, away, shown, best; float bank, was; readonly List<float> run = new(); Course? near; Vehicle? ghost;
     public override void Start()
     {
@@ -63,6 +64,7 @@ public sealed class Trials : Feature
 public sealed class Derby : Feature
 {
     public override string Name => "Demolition derby"; public static readonly Vector2 Ring_ = new(248, -696); public const float R = 24; public sealed class Banger { public Vehicle V = null!; public string Who = ""; public Wheelman W = null!; public float Mood, Back, Stuck; public bool Out; public Vehicle? Prey; }
+    public override IEnumerable<(Vector2, int, string)> Marks { get { if (!Running) yield return (Ring_, 0xe0503a, "Derby"); } }
     public readonly List<Banger> Field = new(); public bool Running; public float T, Count, Done = -1; public int Place, Level = 1; float still, over; bool here;
     static readonly CarKind[] Mix = [CarKind.Saloon, CarKind.Estate, CarKind.Hatch, CarKind.Muscle, CarKind.Mini, CarKind.Van, CarKind.Pickup, CarKind.Saloon, CarKind.Estate]; static readonly string[] Who = ["Bosher", "Dent", "Big Trace", "Scrapper", "Noddy", "Wreck-It Rita", "Crumple", "Tow Bar Tony", "Smithy"]; static readonly Vector3[] Paint = [new(.95f, .3f, .1f), new(.2f, .7f, .3f), new(.95f, .8f, .1f), new(.2f, .5f, .95f), new(.9f, .3f, .7f), new(.5f, .3f, .8f), new(.1f, .8f, .8f), new(.8f, .1f, .1f), new(.9f, .9f, .85f)];
     public override void Update(float dt)

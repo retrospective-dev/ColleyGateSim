@@ -57,6 +57,7 @@ public sealed class Deliveries : Feature
     static readonly string[] Food = ["a twelve inch with everything", "six chips and a pickled egg", "a balti for five", "one very lonely kebab", "a naan the size of a duvet", "chips, no bag, straight in the hands"], After = ["\"It's still steaming! Have a tip.\"", "\"You're not our usual lad. He was slower.\"", "\"Where's me drink?\"", "\"I'd have come down in me slippers for that.\""];
     public override void Start() { doors.Clear(); foreach (var n in Shops) if (Shop(n) is { } p) doors.Add((p, n)); }
     public IReadOnlyList<(Vector2 at, string name)> Doors => doors;
+    public override IEnumerable<(Vector2, int, string)> Marks { get { foreach (var d in doors) yield return (d.at, 0xff7a3c, "Deliveries"); } }
     public override void Update(float dt) { at = -1; if (!Free) return; for (int i = 0; i < doors.Count; i++) if (Close(doors[i].at, Driving ? 9 : 2.6f) && (Car == null || Car.Speed < 4)) at = i; if (at >= 0) Offer($"Deliver for {doors[at].name}"); }
     public override bool Use() { if (at < 0 || !Free) return false; Go(at); return true; }
     public void Go(int i)

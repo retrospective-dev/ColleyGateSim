@@ -1,4 +1,4 @@
-in vec2 vUV; out vec4 o; uniform sampler2D uTex,uBloom,uG,uDepth; uniform float uAmt,uExposure,uTime,uRain,uAspect,uInk,uNight,uRush; uniform vec2 uSize;
+in vec2 vUV; out vec4 o; uniform sampler2D uTex,uBloom,uG,uDepth; uniform float uAmt,uExposure,uTime,uRain,uAspect,uInk,uNight,uRush; uniform vec2 uSize; uniform int uLook,uFrame;
 // The finished picture: bright flat colour, then a fine pen line and a heavier brush-pen contour over the top.
 float h(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y); }
@@ -28,4 +28,8 @@ void main(){
     float z=min(b.y,1e3); vec3 ink=mix(mix(vec3(.045,.035,.060),vec3(.16,.22,.32),smoothstep(60.,500.,z)),vec3(.012,.012,.035),uNight); c=mix(c,ink,clamp(max(k*.94,kb),0.,1.)*uInk); }
   if(uRush>0.){ // speed lines at the edge of the frame
     vec2 d=(vUV-vec2(.5,.52))*vec2(uAspect,1.); float r=length(d), a=atan(d.y,d.x)*26., t=floor(uTime*14.), id=floor(a), g=h(vec2(id,t)), s=abs(fract(a)-.5), r0=mix(.78,.50,uRush)+.30*h(vec2(id+7.,t)); float w=.42*smoothstep(r0,r0+.35,r); c=mix(c,vec3(1.),step(.55,g)*(1.-smoothstep(w-.06,w,s))*step(.001,w)*min(uRush*2.,1.)*.85); }
+  float g=dot(c,vec3(.3,.56,.14)); // photo mode
+  if(uLook==1) c=vec3(smoothstep(.04,.96,g)); else if(uLook==2) c=mix(vec3(.16,.09,.05),vec3(1.,.91,.72),pow(g,.9))*(1.-.35*dot(vUV-.5,vUV-.5)*2.); else if(uLook==4) c=clamp(c*vec3(1.13,1.02,.80)+vec3(.05,.02,0.),0.,1.); else if(uLook==5) c=mix(vec3(g),c,.62)*vec3(.88,.99,1.16);
+  else if(uLook==3){ vec2 r=mat2(.866,.5,-.5,.866)*q/5.5, f=fract(r)-.5; float dt=smoothstep(.12,-.12,length(f)-.68*sqrt(1.-smoothstep(.05,.95,g))); c=mix(floor(c*4.+.5)/4.,c,.35); c=mix(mix(c,vec3(1.,.97,.88),.22),c*.62,dt); }
+  if(uFrame==1){ float b=min(min(gl_FragCoord.x,uSize.x-gl_FragCoord.x),min(gl_FragCoord.y,uSize.y-gl_FragCoord.y))/sc; if(b<26.) c=vec3(.985,.97,.93); else if(b<29.) c=vec3(.05,.04,.06); }
   o=vec4(c+(h(gl_FragCoord.xy*.37)-.5)/255.,1); }

@@ -52,7 +52,7 @@ public sealed partial class App
         JunkFx(dt);
         // race starts, gates and things to pick up
         if (s.Playing && s.Race == null) foreach (var q in s.Starts) if (Vector2.DistanceSquared(q.at, s.Focus) < 220 * 220) { padM.Add(Matrix4x4.CreateScale(5.5f + .25f * MathF.Sin(time * 3), 3, 5.5f + .25f * MathF.Sin(time * 3)) * Matrix4x4.CreateRotationY(time * .5f) * Matrix4x4.CreateTranslation(s.Map.On(q.at, .12f)), new(1.1f, .55f, .03f, 0)); Arch(q.at, q.dir, new(1, .80f, .12f)); }
-        if (s.Playing) JobMarks();
+        if (s.Playing && !s.Filming) JobMarks();
         if (s.Race is { } r) for (int i = r.Next; i < Math.Min(r.Next + 2, r.Gates.Count); i++) { var p = r.P.Pos(r.Gates[i], out var d); bool last = i == r.Gates.Count - 1; Arch(p, d, last ? new(1, .25f, .2f) : i == r.Next ? new(1, .82f, .15f) : new(.55f, .75f, .85f)); }
         if (s.Playing) foreach (var q in s.Pickups) if (q.Gone <= 0 && Vector2.DistanceSquared(q.At, s.Focus) < 120 * 120) crateM.Add(Matrix4x4.CreateRotationY(time * 1.6f) * Matrix4x4.CreateTranslation(s.On(q.At, .62f + .09f * MathF.Sin(time * 2.4f + q.At.X))), q.Kind switch { 0 => new(.95f, .20f, .20f, 0), 1 => new(.95f, .62f, .12f, 0), 2 => new(.20f, .55f, .95f, 0), _ => new(.28f, .80f, .32f, 0) });
         void Arch(Vector2 p, Vector2 d, Vector3 c) => ArchAt(p, d, c); }

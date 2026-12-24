@@ -104,7 +104,7 @@ public static partial class MoreTest
     static void T_Detective()
     {
         var f = s.Add_On<Detective>(); int good = 0, unique = 0; s.Duty = true; for (int i = 0; i < 12; i++) { s.MoveTo(s.Start); s.Doing = null; f.Begin(); if (f.Open is not { } o) continue; good++; var use = o.Clues.Select(c => c.trait).ToArray(); if (o.Suspects.Count(q => use.All(t => q.Is[t] == o.Suspects[o.Guilty].Is[t])) == 1) unique++; if (i < 11) { f.Arrest(o.Suspects[o.Guilty]); s.Doing = null; } } check("cases can be made anywhere", good == 12, $"{good} of 12"); check("and only one person ever fits", unique == good, $"{unique}");
-        var c = f.Open!; foreach (var q in c.Clues.ToArray()) { s.MoveTo(q.at); Wait(.05f); Use(); } check("clues can be picked up", c.Found == 3, $"{c.Found}"); foreach (var q in c.Suspects) { s.MoveTo(q.Who.P.Pos + q.Who.P.Dir * 1.2f); for (int i = 0; i < 3; i++) { Wait(.05f); Use(); } } check("everyone answers", c.Suspects.All(q => c.Clues.All(k => q.Known(k.trait))), ""); int points = s.Points, cash = s.Cash; var bad = c.Suspects[c.Guilty]; s.MoveTo(bad.Who.P.Pos + bad.Who.P.Dir * 1.2f); Wait(.05f); Use(); check("an arrest asks twice", f.Open != null, ""); Wait(.05f); Use(); check("the right one pays and counts", f.Open == null && s.Points > points && s.Cash > cash, $"£{s.Cash - cash}, {s.Points - points} points"); check("and they all go home", s.Folk_.Count == 0 && s.Doing == null, ""); s.SignOff();
+        var c = f.Open!; foreach (var q in c.Clues.ToArray()) { s.MoveTo(q.at); Wait(.05f); Use(); } check("clues can be picked up", c.Found == 3, $"{c.Found}"); foreach (var q in c.Suspects) { s.MoveTo(q.Who.P.Pos + q.Who.P.Dir * 1.2f); for (int i = 0; i < 3; i++) { Wait(.05f); Use(); } } check("everyone answers", c.Suspects.All(q => c.Clues.All(k => q.Known(k.trait))), ""); int points = s.Points, cash = s.Cash; var bad = c.Suspects[c.Guilty]; s.MoveTo(bad.Who.P.Pos + bad.Who.P.Dir * 1.2f); Wait(.05f); Use(); check("an arrest asks twice", f.Open != null, ""); Wait(.05f); Use(); check("the right one pays and counts", f.Open == null && s.Points > points && s.Cash > cash, $"£{s.Cash - cash}, {s.Points - points} points"); check("and they all go home", !c.Suspects.Any(q => s.Folk_.Contains(q.Who)) && s.Doing == null, ""); s.SignOff();
     }
 }
 public static partial class MoreTest
@@ -170,5 +170,50 @@ public static partial class MoreTest
         var f = s.Add_On<Chopshop>(); check("there is a yard", f.Yard != default && !s.NearSchool(f.Yard, 80), $"{f.Yard.X:0},{f.Yard.Y:0}"); s.MoveTo(f.Yard + new Vector2(1, 0)); Wait(.2f); Use(); check("Sparky has a list", f.Listing && f.Orders.Count == 3, string.Join(", ", f.Orders.Select(o => $"{o.Kind} £{o.Pay} {o.Street}"))); f.Choose("Leave it"); int first = f.Orders[0].Pay; s.Cash = 0;
         void Bring(Chopshop.Order o, float hp) { s.Unpark(o.Car!); s.Enter(o.Car!); Wait(.1f); s.Wanted = false; s.Heat = 0; s.Car!.Hp = hp; s.Car.Pos = f.Yard; s.Car.Vel = default; s.Car.Snap(s.Map); s.Wanted = false; Wait(.1f); Use(); } var a = f.Orders[0]; Bring(a, 100); check("a mint one pays best", s.Cash == (int)(first * 1.2f) && s.Car == null && f.Orders.Count == 2, $"£{s.Cash} for a £{first} car"); s.Cash = 0; var b = f.Orders[0]; Bring(b, 50); check("a bent one pays less", s.Cash < b.Pay * .5f && s.Cash > 0, $"£{s.Cash} for a £{b.Pay} car");
         var c = f.Orders[0]; s.Unpark(c.Car!); s.Enter(c.Car!); Wait(.1f); check("taking one can be noticed", c.Taken, $"heat {s.Heat:0.00}"); s.Wanted = true; s.Heat = 1; s.Car!.Pos = f.Yard; s.Car.Snap(s.Map); Wait(.05f); Use(); check("not with the police behind you", s.Car != null, "");
+    }
+    static void T_Together()
+    { // two whole games over the loopback, in real time because the connection is
+        var A = s; var B = new Sim(new Font(false), A.Project.Root); B.Look = Getup.From([1, 2, 1, 3, 2, 1, 2, 0, 1, 0, 1, 0, 1]); var o = Online.Host(A, "Ann", 0); var q = Online.Join(B, "Bob", $"127.0.0.1:{o.BoundPort}"); var fa = A.Add_On<Together>(); var fb = B.Add_On<Together>();
+        void Go(float sec, Func<bool>? done = null, Controls a = default, Controls b = default) { var w = System.Diagnostics.Stopwatch.StartNew(); double last = 0; while (w.Elapsed.TotalSeconds < sec && done?.Invoke() != true) { o.Update(); q.Update(); float d = (float)(w.Elapsed.TotalSeconds - last); last = w.Elapsed.TotalSeconds; A.Update(d, a, false); B.Update(d, b, false); Thread.Sleep(6); } }
+        void Move(Sim g, Vector2 p) { o.Relax(3); if (g.Car is { } c) { c.Pos = p; c.Vel = default; c.Snap(g.Map); } else g.MoveTo(p); }
+        try
+        {
+            Go(6, () => o.Others.Count == 1 && o.Others.Values.First().Seen && q.Others.Count == 1); Go(.4f); check("two games join up", o.Others.Count == 1 && q.Others.Count == 1, ""); if (o.Others.Count == 0) return; int bob = o.Others.Keys.First(); check("each sees how the other looks", o.Others[bob].Look.Pack().SequenceEqual(B.Look.Pack()), "");
+            // doors
+            var sh = A.World.Shells.First(x => A.World.AllDoorsOf(x).Any() && Vector2.Distance(A.World.AllDoorsOf(x).First().At, A.Start) < 60); var door = A.World.AllDoorsOf(sh).First(); Move(A, door.At + door.Out * .9f); Move(B, door.At + door.Out * 1.6f); Go(.4f); A.UseDoor(); Go(1); bool open = B.In != null && B.In.Doors.Any(l => l.Ref.Door == door.Door && l.Open > .5f || l.Want); check("a door opened by one is open for both", open, ""); Move(B, door.At + door.Out * 1.6f); Go(1, () => B.In != null && B.In.Doors.Any(l => l.Want)); B.UseDoor(); Go(1.2f); check("and either can shut it", A.In?.Doors.Any(l => l.Want) != true, "");
+            // a race
+            fb.Start_(Together.What.Race, 0); Go(6, () => fa.On_ == Together.What.Race && fb.On_ == Together.What.Race && fb.Count <= 0 && fa.Count <= 0); check("a guest can start a race", fa.On_ == Together.What.Race && fb.On_ == Together.What.Race && A.Car != null && B.Car != null && Vector2.Distance(A.Car.Pos, B.Car.Pos) > 2, fa.Aim()?.ToString() ?? ""); check("with a line up and no telling off", q.Corrections == 0, $"{q.Corrections} corrections");
+            void Lap(Sim g, Together f) { var c = g.Car!; for (int i = 0; i < 80 && f.Aim() is { } p; i++) { Move(g, p); Go(.05f); } } float far0 = fb.D; Lap(B, fb); Go(.4f); check("first over the line is first", fa.Order_.Count == 1 && fa.Order_[0].who == bob && fb.D > far0, $"{fb.D:0} m"); int cash = A.Cash, cb = B.Cash; Lap(A, fa); Go(4, () => fa.On_ == Together.What.None && fb.On_ == Together.What.None); check("it ends and pays both", fa.On_ == Together.What.None && fb.On_ == Together.What.None && B.Cash - cb > A.Cash - cash && A.Cash > cash, $"£{B.Cash - cb} and £{A.Cash - cash}");
+            // a chase
+            fa.Start_(Together.What.Chase, 0); Go(6, () => fb.On_ == Together.What.Chase && fb.Count <= 0 && fa.Count <= 0); bool aRuns = fa.Hunted == 0; var cop = aRuns ? B : A; var robber = aRuns ? A : B; check("one runs and one is the police", fa.On_ == Together.What.Chase && fa.Hunted == fb.Hunted && cop.Car?.S.Kind == CarKind.Police && robber.Car?.S.Kind != CarKind.Police, $"{(aRuns ? "Ann" : "Bob")} runs"); Go(1); check("not nicked from a distance", fa.On_ == Together.What.Chase, ""); Move(cop, robber.Car!.Pos + robber.Car.R * 4); Go(5, () => fa.On_ == Together.What.None && fb.On_ == Together.What.None); check("blocked in means nicked", fa.On_ == Together.What.None && fb.On_ == Together.What.None, $"held {fa.Held:0.0}");
+            // a job of each sort of step
+            check("story jobs can be shared", Together.Shared.Length >= 4, $"{Together.Shared.Length}: {string.Join(", ", Together.Shared.Select(i => Sim.Jobs[i].Name))}"); int all = 0, tried = 0; foreach (int j in Together.Shared)
+            {
+                if (tried++ >= 4) break; int was = B.Cash; fb.Start_(Together.What.Job, j); Go(2, () => fb.On_ == Together.What.Job && fb.Now_ != null && fb.Clock_ > 0); for (int n = 0; n < 60 && fa.On_ == Together.What.Job; n++)
+                { if (fa.Now_.What == Do.Wreck) { if (fb.Target is { } t && B.Car is { } c) { Move(B, t.Pos - t.F * 5.2f); c.Yaw = t.Yaw; c.Vel = t.Vel + t.F * 16; } Go(.5f); if (n > 50) break; } else { var g = n % 2 == 0 ? B : A; var f = n % 2 == 0 ? fb : fa; if (f.Aim() is { } p) Move(g, p); Go(.35f); } } Go(1.5f, () => fb.On_ == Together.What.None); if (B.Cash > was) all++; else { Console.WriteLine($"  stuck: {Sim.Jobs[j].Name} step {fa.Stage} {fa.Now_.What} net {fa.Net:0}"); fa.Start_(Together.What.None, 0); }
+            }
+            check("and finished by two people, who are both paid", all == Math.Min(4, tried), $"{all} of {tried}");
+            q.Dispose(); Go(12, () => o.Others.Count == 0); check("leaving tidies up", o.Others.Count == 0 && B.Online == null, "");
+        }
+        finally { o.Dispose(); q.Dispose(); A.Online = null; A.Traffic.Target = 0; }
+    }
+    static void T_Saves()
+    {
+        string d = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bostin-saves-" + Guid.NewGuid().ToString("N")); Settings.Elsewhere = d; try
+        {
+            var a = Settings.Load(); check("no saves yet", !a.Begun && a.Slot == 1 && Settings.Peek(2) == null, ""); a.Cash = 500; a.Story = 3; a.Volume = .2f; a.Feats = ["Ton Up"]; a.Numbers["Heists.Done"] = 2; a.Save(); bool went = a.SwitchTo(2); var b = Settings.Load(); check("another slot starts fresh", went && b.Slot == 2 && !b.Begun && b.Numbers.Count == 0 && b.Volume == .2f && b.Feats.Count == 1, "options and achievements come along");
+            b.Cash = 70; b.Feats.Add("Leg It"); b.Save(); check("the first one shows in the list", Settings.Peek(1) is { Cash: 500, Story: 3 }, ""); b.SwitchTo(1); var c = Settings.Load(); check("and comes back whole", c.Slot == 1 && c.Cash == 500 && c.Story == 3 && c.Numbers["Heists.Done"] == 2 && c.Feats.Count == 2 && Settings.Peek(2)!.Cash == 70, "");
+            c.Cash = 600; c.Save(); c.Cash = 601; c.Save(); string f = System.IO.Path.Combine(d, "settings.json"); var t = File.ReadAllText(f); File.WriteAllText(f, t[..(t.Length / 2)]); check("half a file doesn't lose the game", Settings.Load().Cash == 600, "the one before it is used"); check("silly slots are refused", !c.SwitchTo(1) && !c.SwitchTo(9), "");
+        }
+        finally { Settings.Elsewhere = null; Directory.Delete(d, true); }
+    }
+    static void T_Photo()
+    {
+        var p = new Photographer(); var at = new Vector3(s.Pos.X, s.Y + 1.3f, s.Pos.Y); p.Open(at, 0, 0, at, false); for (int i = 0; i < 600; i++) p.Move(new(4, 9, -6), new(.01f, .03f), dt, s.Map.Ground); check("the camera stays near and above ground", Vector3.Distance(p.Eye, at) < 32 && p.Eye.Y > s.Map.Ground(new(p.Eye.X, p.Eye.Z)) + .2f && p.Pitch < 1.5f, $"{Vector3.Distance(p.Eye, at):0} m away"); p.Zoom(99); check("and zooms within reason", p.Fov == .25f, "");
+    }
+    static void T_Steam()
+    {
+        var ids = Sim.AllFeats.Select(f => Steam.Id(f.Name)).ToList(); check("every achievement has its own Steam name", ids.Distinct().Count() == ids.Count && ids.All(i => i.Length is > 2 and < 64 && i.All(c => char.IsAsciiLetterOrDigit(c) || c == '_')), $"{ids.Count}, such as {ids[^1]}"); check("not a Steam copy", !Steam.Here() && Steam.Start() == null, "");
+        if (Environment.GetEnvironmentVariable("FAKE_STEAM") is { } d) { var st = Steam.Start(d); check("talks to Steam's library", st != null, ""); st!.Sync(["Ton Up", "Leg It"], .1f); st.Sync(["Ton Up", "Leg It", "Leg It"], .1f); st.Dispose(); }
     }
 }

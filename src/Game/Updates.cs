@@ -11,7 +11,7 @@ public static class Updates
     public static string Version => typeof(Updates).Assembly.GetName().Version!.ToString(3);
     /// Another address is only for trying it out, and only on this computer.
     static string From(string[] a) { int i = Array.IndexOf(a, "--update-from"); if (i < 0 || i + 1 >= a.Length) return Address; return new Uri(a[i + 1]).IsLoopback ? a[i + 1] : Address; }
-    public static Updater? Make(string[] a) { var u = new Updater(AppContext.BaseDirectory, From(a)); return u.Able ? u : null; }
+    public static Updater? Make(string[] a) { if (Steam.Here()) return null; var u = new Updater(AppContext.BaseDirectory, From(a)); return u.Able ? u : null; }
     /// --update: check, install and leave, without opening the game.
     public static int Run(string[] a)
     {

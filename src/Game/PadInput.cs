@@ -9,7 +9,7 @@ public static class Prompt { public static bool Pad; public static string Or(str
 /// What the controller's buttons mean, depending on what is on screen. No window needed, so it can be tested.
 public sealed class PadInput(Pad pad)
 {
-    public enum On { Menu, Typing, Page, Talk, Phone, Foot, Car }
+    public enum On { Menu, Typing, Page, Talk, Phone, Foot, Car, Photo }
     public readonly Pad Pad = pad; public readonly HashSet<Keys> Keys_ = new(); On last = On.Menu; float giveUp; bool gaveUp;
     public const float GiveUpTime = .7f;
     /// Turns this frame's buttons into the key presses the menus already understand.
@@ -21,6 +21,7 @@ public sealed class PadInput(Pad pad)
             K(Btn.Start, Keys.Escape); K(Btn.Back, Keys.M); K(Btn.Up, Keys.N); if (map) K(Btn.B, Keys.Escape); else if (failed) K(Btn.B, Keys.Backspace);
             if (!p.Down(Btn.Down)) { giveUp = 0; gaveUp = false; } else if ((giveUp += dt) >= GiveUpTime && !gaveUp) { gaveUp = true; Keys_.Add(Keys.Backspace); } return;
         }
+        if (on == On.Photo) { K(Btn.A, Keys.Enter); K(Btn.B, Keys.Escape); K(Btn.Start, Keys.Escape); K(Btn.X, Keys.F); K(Btn.Y, Keys.H); K(Btn.Up, Keys.G); return; }
         giveUp = 0; if (on == On.Typing) { K(Btn.A, Keys.Enter); K(Btn.Start, Keys.Enter); K(Btn.B, Keys.Escape); return; }
         var n = p.Nav; if (n.Y > 0) Keys_.Add(Keys.Up); if (n.Y < 0) Keys_.Add(Keys.Down); if (n.X > 0) Keys_.Add(Keys.Right); if (n.X < 0) Keys_.Add(Keys.Left);
         K(Btn.A, on == On.Talk ? Keys.E : Keys.Enter); K(Btn.X, Keys.Tab); K(Btn.Start, Keys.Escape); if (!(on == On.Menu && title)) K(Btn.B, on is On.Page or On.Phone ? Keys.Backspace : Keys.Escape);

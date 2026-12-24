@@ -17,6 +17,7 @@ public sealed class Detective : Feature
     public sealed class Suspect { public string Name = ""; public Extra_ Who = null!; public int[] Is = new int[4]; public int Asked; public bool Known(int t) => (Asked & 1 << t) != 0; }
     public sealed class File { public (string name, string what, string end) Case; public Vector2 Scene; public readonly List<(Vector2 at, int trait, bool found)> Clues = new(); public readonly List<Suspect> Suspects = new(); public int Guilty; public int Found => Clues.Count(c => c.found); }
     public File? Open; string line = ""; float lineT, sure; int nearClue = -1; Suspect? near; bool board; int asking;
+    public override IEnumerable<(Vector2, int, string)> Marks { get { if (Sim.Duty && Open == null) yield return (Board, 0x5a8cff, "Case board"); if (Open is { } f) { yield return (f.Scene, 0x5a8cff, f.Case.name); foreach (var x in f.Suspects) yield return (x.Who.P.Pos, 0xb0c8ff, x.Name); } } }
     public int Solved => (int)Load("Solved"); bool Ready => Sim.Playing && Sim.Duty && Sim.Job == null && Sim.Race == null && !Sim.Frozen && Sim.Talking == null && Sim.Doing == null; Vector2 Board => Sim.Nick.At + Sim.Nick.Out * 1.2f + M.RightOf(Sim.Nick.Out) * 3.2f;
     public override void Update(float dt)
     {

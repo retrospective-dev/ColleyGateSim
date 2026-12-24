@@ -8,7 +8,7 @@ namespace ColleyGate.Game;
 /// Everything outside play: the loading screen, the title, the pause menu and their pages.
 public sealed partial class App
 {
-    enum Screen { Press, Main, Pause, New, Together, Options, Picture, Sound, Handling, Game, Keys, Updates }
+    enum Screen { Press, Main, Pause, New, Together, Options, Picture, Sound, Handling, Game, Keys, Updates, Saves }
     /// One line of a menu: a setting to turn left and right, or something to do.
     sealed record Row(string Name, Action? Go = null, Func<string>? Value = null, Action<int>? Turn = null, string Hint = "");
     readonly Stack<(Screen page, int sel)> pages = new(); readonly bool straight; public bool Again; bool quit, showLoading; Screen Page => pages.Count > 0 ? pages.Peek().page : Screen.Main;
@@ -93,10 +93,11 @@ public sealed partial class App
         switch (Page)
         {
             case Screen.Main:
-                if (set.Begun || sim.Cash > 0) { Do("Continue", () => Wipe(Begin), Progress); Do("New game", () => Open(Screen.New)); } else Do("Start", () => Wipe(Begin), "Your car's outside. Make a name for yourself");
+                if (set.Begun || sim.Cash > 0) { Do("Continue", () => Wipe(Begin), Progress); Do("Saved games", OpenSaves, $"Playing save {set.Slot} of {Settings.Slots}"); Do("New game", () => Open(Screen.New)); } else Do("Start", () => Wipe(Begin), "Your car's outside. Make a name for yourself");
                 Do("Multiplayer", () => Open(Screen.Together), "Up to 16 of you around town"); Do("Options", () => Open(Screen.Options)); Do("Achievements", () => feats = true, $"{sim.Feats.Count} of {Sim.AllFeats.Length}"); Do("Controls", () => Open(Screen.Keys)); if (updates != null) Do(new_ ? "Update ready" : "Updates", () => Open(Screen.Updates), UpdateLine); Do("Quit", () => quit = true); break;
             case Screen.Pause:
-                Do("Resume", Begin); Do("Options", () => Open(Screen.Options)); Do("Multiplayer", () => Open(Screen.Together)); Do("Achievements", () => feats = true); Do("Controls", () => Open(Screen.Keys)); if (new_) Do("Update ready", () => Open(Screen.Updates)); Do("Main menu", () => { Keep(); Wipe(() => ToTitle(false)); }); Do("Quit", () => quit = true); break;
+                Do("Resume", Begin); Do("Photo mode", StartPhoto, "Stop the town and take a picture"); Do("Options", () => Open(Screen.Options)); Do("Multiplayer", () => Open(Screen.Together)); Do("Achievements", () => feats = true); Do("Controls", () => Open(Screen.Keys)); if (new_) Do("Update ready", () => Open(Screen.Updates)); Do("Main menu", () => { Keep(); Wipe(() => ToTitle(false)); }); Do("Quit", () => quit = true); break;
+            case Screen.Saves: foreach (var (n, a, h) in SaveRows()) Do(n, a, h); break;
             case Screen.New: Do("No, keep my game", Back); Do("Yes, start again", () => Again = quit = true); break;
             case Screen.Together:
                 if (sim.Online != null) Do("Leave the game", () => { LeaveGame(); Back(); }); else { Do("Host a game", () => { HostGame(); if (sim.Online != null) Wipe(Begin); }, "Friends join at your address, port " + Online.Port); Do("Join a game", () => { typing = 1; typed = set.Address; }, "You'll need the host's address"); }
@@ -117,7 +118,7 @@ public sealed partial class App
         if (pages.Count > 1 && Page != Screen.New) Do("Back", Back); return r;
     }
     string UpdateLine => updates?.Now switch { Updater.Stage.Checking => "Looking for a new version", Updater.Stage.Latest => $"{Updates.Version} is the latest version", Updater.Stage.Loading => $"Fetching {updates.Found}, {updates.Progress * 100:0}% done", Updater.Stage.Ready => $"{updates.Found} is ready to go in", Updater.Stage.Failed => updates.Trouble, _ => "Not checked yet" };
-    string Heading => Page switch { Screen.Pause => "Paused", Screen.New => "Start again?", Screen.Together => "Multiplayer", Screen.Handling => "Controls", Screen.Keys => "Controls", _ => Page.ToString() };
+    string Heading => Page switch { Screen.Pause => "Paused", Screen.New => "Start again?", Screen.Saves => "Saved games", Screen.Together => "Multiplayer", Screen.Handling => "Controls", Screen.Keys => "Controls", _ => Page.ToString() };
     /// Only the front of the title sits straight on the picture. Everything else gets a panel.
     bool Bare => title && Page == Screen.Main; float RowX => Bare ? 96 : 104; float RowW => Bare ? 400 : 500; float RowH(int n) => Bare ? 56 : MathF.Min(52, 520f / MathF.Max(n, 1));
     float RowY(float H, int n) => Bare ? H - 118 - n * RowH(n) : Page == Screen.New ? 340 : Page == Screen.Updates ? 336 : Page == Screen.Keys ? H - 150 : 236;
@@ -153,7 +154,7 @@ public sealed partial class App
         else
         {
             ui.Rect(0, 0, W, H, M.Hex(0x15101a, title ? .28f : .45f)); bool wide = Page == Screen.Keys; float bottom = wide ? H - 60 : y + n * rh + 56; ui.Brush(56, 92, wide ? 940 : RowW + 100, bottom - 92, Panel); ui.BrushText(Heading, x - 4, 118, 78, Gold);
-            if (Page == Screen.New) { ui.Text($"You'd lose {Progress}.", x, 236, 19, Ink); ui.Text("Cars and property too. Options and achievements stay.", x, 266, 17, Dim); ui.Text("The old save is kept beside the new one.", x, 292, 17, Dim); }
+            if (Page == Screen.New) { ui.Text($"You'd lose {Progress}.", x, 236, 19, Ink); ui.Text("Cars and property too. Options and achievements stay.", x, 266, 17, Dim); ui.Text("To keep this game, use an empty slot in Saved games instead.", x, 292, 17, Dim); }
             if (Page == Screen.Updates) { ui.Text(UpdateLine, x, 236, 20, Ink); if (updates?.Now == Updater.Stage.Loading) { ui.Brush(x - 4, 270, RowW, 26, M.Hex(0xe6d5b0)); if (updates.Progress > .04f) ui.Brush(x, 274, (RowW - 10) * updates.Progress, 16, Gold); } else ui.Text(updates?.Now == Updater.Stage.Ready ? "It takes a few seconds, and your save is safe." : $"You have {Updates.Version}.", x, 268, 17, Dim); }
             if (wide) for (int c = 0; c < 2; c++) { var help = c == 0 ? Keys1 : Pad1; float cx = x + c * 440; ui.Text(c == 0 ? "Keyboard and mouse" : "Controller", cx, 218, 21, Ink); for (int i = 0; i < help.Length; i++) { float cy = 256 + i * MathF.Min(36, (H - 440) / 13); ui.Text(help[i].Item1, cx, cy, 17, Gold); ui.Text(help[i].Item2, cx + 128, cy, 17, Ink); } }
             if (Page == Screen.Pause && sim.Playing) Card(W - 420, 92);
