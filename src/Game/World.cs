@@ -32,7 +32,11 @@ public sealed partial class World : IStage
             {
                 int typ = I(), nv = I(), ni = I(); uint k = (uint)g.V.Count; var mat = SurfMat[typ]; float up = typ is 1 or 6 ? 0 : Map.Kerb;
                 for (int i = 0; i < nv; i++) { var p = new Vector2(I() / 100f, I() / 100f); var gr = map.Gradient(p); g.V.Add(new(map.On(p, up), Vector3.Normalize(new(-gr.X, 1, -gr.Y)), p, ~0u, mat)); }
-                for (int i = 0; i < ni; i++, o += 2) g.I.Add(k + BitConverter.ToUInt16(b, o));
+                int i0 = g.I.Count; for (int i = 0; i < ni; i++, o += 2) g.I.Add(k + BitConverter.ToUInt16(b, o));
+                // pieces of ground only nearly touch, so each hangs a lip down its edge to close the crack
+                var rim = new HashSet<(uint, uint)>(); for (int i = i0; i < i0 + ni; i += 3) for (int e = 0; e < 3; e++) { uint x = g.I[i + e], y = g.I[i + (e + 1) % 3]; if (!rim.Remove((y, x))) rim.Add((x, y)); }
+                var lip = new Dictionary<uint, uint>(); uint Low(uint v) { if (!lip.TryGetValue(v, out uint l)) { var q = g.V[(int)v]; q.P.Y -= .3f; lip[v] = l = (uint)g.V.Count; g.V.Add(q); } return l; }
+                foreach (var (x, y) in rim) { uint lx = Low(x), ly = Low(y); g.I.AddRange([x, lx, ly, x, ly, y]); }
             }
             for (int i = 0; i < nk; i++, o += 16)
             {
@@ -84,6 +88,8 @@ public sealed partial class World : IStage
         uint wc = M.Hex(wholeRender && !shed ? rend : brick), clad = M.Hex(Pick(new[] { 0x8d979c, 0x6f7f8a, 0xa9aba6, 0x5d6b62, 0x9aa7b0 })), frame = M.Hex(Pick(Frames)); var wm = wholeRender && !shed ? Mat.Render : Mat.Brick; if (civic || b.k == "flats") { wc = M.Hex(brick); wm = Mat.Brick; }
         uint Frame() => frame & 0xffffff | (uint)r.Next(256) << 24;
         void Wall(Vector2 a, Vector2 c, float y0, float y1, uint col, Mat mt) { float l = Vector2.Distance(a, c); m.Quad(V3(a, y0), V3(c, y0), V3(c, y1), V3(a, y1), col, mt, new(0, y0 - floor), new(l, y1 - floor)); }
+        // a pair or a terrace: party walls run back from the front, so nothing on any wall may sit across one
+        var party = new List<Vector2>(); var along = Vector2.UnitX; if (house && b.d >= 0) { along = M.Norm(P[(b.d + 1) % n] - P[b.d]); foreach (float s in b.u) { party.Add(P[b.d] + along * s); shell.Cuts.Add((b.d, s)); } }
         for (int i = 0; i < n; i++)
         {
             var a = P[i]; var c = P[(i + 1) % n]; float L = Vector2.Distance(a, c); if (L < .05f) continue; eave = b.h != null && i < b.h.Length ? b.h[i] : mainEave; var d = (c - a) / L; var o = -M.RightOf(d) * -1; o = new(-d.Y, d.X); int kind = i < b.w.Length ? b.w[i] : 1;
@@ -121,17 +127,24 @@ public sealed partial class World : IStage
             {
                 if (i == b.d && house) { float dx = r.Next(2) == 0 ? .16f : L - .16f; det.Cylinder(On(dx, floor - .1f, .07f), On(dx, eave - .1f, .07f), .038f, .038f, 6, M.Hex(0x232427), Mat.Plain, false); if (b.f > 1 && r.Next(4) == 0) { var q = On(L - dx, floor + 4.9f, .32f); det.Cylinder(q, q + o3 * .07f + new Vector3(0, .03f, 0), .06f, .28f, 12, M.Hex(0x8f9396), Mat.Plain); det.Cylinder(On(L - dx, floor + 4.8f, 0), q, .02f, .02f, 5, M.Hex(0x555555), Mat.Plain, false); } if (b.f > 1 && r.Next(5) == 0) Bx(L * .5f - .13f, .26f, floor + 4.75f, floor + 5.05f, .09f, M.Hex(r.Next(2) == 0 ? 0xf2f2ee : 0xd8b52a), Mat.Plain);
                     if (L > 4.2f) for (int q = 0, nb = r.Next(4); q < nb; q++) { float bx = L - dx + (dx < L / 2 ? -.35f - q * .68f : .35f + q * .68f); var bp = a + d * bx + o * .55f; float by = map.Ground(bp); uint bc = M.Hex(new[] { 0x26282b, 0x2f5a38, 0x5a4632 }[q % 3]); det.Box(V3(bp, by + .52f), d, .27f, .46f, .32f, bc, Mat.Plain); det.Box(V3(bp + o * .02f, by + 1.02f), d, .30f, .04f, .37f, bc, Mat.Plain, true); } }
-                bool front = i == b.d; int bays = Math.Max(1, (int)MathF.Round(L / (civic || b.k == "flats" ? 2.9f : 3.1f))); if (L < 2) continue; float bw = L / bays; int door = front ? (r.Next(2) == 0 ? 0 : bays - 1) : -1; bool single = bays == 1 && front;
+                bool front = i == b.d; if (L < 2) continue; var stops = new List<float> { 0 }; float run = Vector2.Dot(d, along); if (MathF.Abs(run) > .3f) foreach (var q in party) { float s = Vector2.Dot(q - a, along) / run; if (s > .9f && s < L - .9f) stops.Add(s); } stops.Sort(); stops.Add(L);
+                for (int un = 0; un + 1 < stops.Count; un++)
+                {
+                float at0 = stops[un], uw = stops[un + 1] - at0; int bays = Math.Max(1, (int)MathF.Round(uw / (civic || b.k == "flats" ? 2.9f : 3.1f))); float bw = uw / bays, own = front && un < b.o.Length ? b.o[un] : -1; int door = !front ? -1 : own >= 0 ? Math.Clamp((int)((own - at0) / bw), 0, bays - 1) : r.Next(2) == 0 ? 0 : bays - 1; bool single = bays == 1 && front;
+                if (front && un > 0) { float px = at0; det.Cylinder(On(px, floor - .1f, .06f), On(px, eave - .1f, .06f), .038f, .038f, 6, M.Hex(0x232427), Mat.Plain, false); }
+                if (stops.Count > 2 && (int)(MathF.Abs(MathF.Sin(cen.X * 3.1f + un * 7.7f) * 91.7f) % 1 * 5) is var taste && taste < 2 && !wholeRender)   // some owners have painted theirs
+                { float y0p = taste == 0 ? bot : MathF.Min(floor + 2.7f, eave); det.Quad(On(at0, y0p, .012f), On(at0 + uw, y0p, .012f), On(at0 + uw, eave, .012f), On(at0, eave, .012f), M.Hex(Rend[(int)(MathF.Abs(cen.Y) + un * 3) % Rend.Length]), Mat.Render, new(at0, y0p - floor), new(at0 + uw, eave - floor)); }
                 for (int f = 0; f < b.f; f++) for (int k = 0; k < bays; k++)
                 {
-                    float cx = (k + .5f) * bw, y = floor + f * 2.65f; float ww = MathF.Min(bw - .5f, f == 0 ? 1.75f : 1.45f); if (y + 2.2f > eave) break;
-                    if (f == 0 && k == door) { float dx = single ? bw * .22f : cx; uint dcol = M.Hex(Pick(Doors0), .2f + (float)r.NextDouble() * .8f); Pane(dx - .47f, .94f, floor - .03f, floor + 2.05f, dcol, Mat.Door); Rec(i, dx - .47f, dx + .47f, floor, floor + 2.05f, Hole.Door, dcol, floor); Bx(dx - .7f, 1.4f, floor + 2.18f, floor + 2.28f, .55f, M.Hex(0xe8e6df), Mat.Plain, m); Bx(dx - .6f, 1.2f, bot, floor - .02f, .7f, M.Hex(0x9b9890), Mat.Plain, m); if (single && bw > 3.2f) Window(bw * .45f, bw * .45f, floor + .9f, 1.25f); else if (bw > 2.9f && !single) { } continue; }
+                    float cx = at0 + (k + .5f) * bw, y = floor + f * 2.65f; float ww = MathF.Min(bw - .5f, f == 0 ? 1.75f : 1.45f); if (y + 2.2f > eave) break;
+                    if (f == 0 && k == door) { float dx = own >= 0 ? own : single ? at0 + bw * .22f : cx; uint dcol = M.Hex(Pick(Doors0), .2f + (float)r.NextDouble() * .8f); Pane(dx - .47f, .94f, floor - .03f, floor + 2.05f, dcol, Mat.Door); Rec(i, dx - .47f, dx + .47f, floor, floor + 2.05f, Hole.Door, dcol, floor); Bx(dx - .7f, 1.4f, floor + 2.18f, floor + 2.28f, .55f, M.Hex(0xe8e6df), Mat.Plain, m); Bx(dx - .6f, 1.2f, bot, floor - .02f, .7f, M.Hex(0x9b9890), Mat.Plain, m); if (single && bw > 3.2f) Window(dx < at0 + bw / 2 ? at0 + bw * .45f : at0 + bw * .1f, bw * .45f, floor + .9f, 1.25f); else if (bw > 2.9f && !single) { } continue; }
                     if (front && f == 0 && house && bw > 2.6f && (int)(cen.X / 45 + 1000) % 2 == 0)
                     { // bay window
                         float h0 = floor + .75f, h1 = floor + 2.1f, bx = ww / 2 + .1f, dp = .55f; Rec(i, cx - bx, cx + bx, h0, h1, Hole.Window, frame); m.Box(On(cx, (bot + h0) / 2, dp / 2), d, bx, (h0 - bot) / 2, dp / 2, wc, wm); m.Box(On(cx, h1 + .1f, dp / 2), d, bx + .12f, .1f, dp / 2 + .1f, M.Hex(tile), Mat.Roof, true);
                         det.Quad(On(cx - bx + .02f, h0, dp - .01f), On(cx + bx - .02f, h0, dp - .01f), On(cx + bx - .02f, h1, dp - .01f), On(cx - bx + .02f, h1, dp - .01f), Frame(), Mat.Window, default, Vector2.One); det.Quad(On(cx - bx, h0, 0), On(cx - bx, h0, dp), On(cx - bx, h1, dp), On(cx - bx, h1, 0), Frame(), Mat.Window, default, Vector2.One); det.Quad(On(cx + bx, h0, dp), On(cx + bx, h0, 0), On(cx + bx, h1, 0), On(cx + bx, h1, dp), Frame(), Mat.Window, default, Vector2.One);
                     }
                     else Window(cx - ww / 2, ww, y + (f == 0 ? .9f : 1.0f), f == 0 ? 1.25f : 1.15f);
+                }
                 }
             }
         }
@@ -165,6 +178,14 @@ public sealed partial class World : IStage
             if (q[10] > 0 && !shed && b.k != "garage")
             { float ch0 = MathF.Max(q[10], .9f); var cc = c + u * q[9]; m.Box(V3(cc, ry + ch0 / 2 - .3f), u, .32f, ch0 / 2 + .3f, .45f, M.Hex(brick), Mat.Brick); m.Box(V3(cc, ry + ch0 + .02f), u, .37f, .05f, .5f, M.Hex(0x8c8578), Mat.Plain); foreach (int z in new[] { -1, 1 }) det.Cylinder(V3(cc + w * .2f * z, ry + ch0), V3(cc + w * .2f * z, ry + ch0 + .35f), .11f, .09f, 8, M.Hex(0xa5583a), Mat.Plain); }
         }
+        void Stack(Vector2 pc, Vector2 u, Vector2 w, float ry, float hw)
+        { // shared by the homes either side of a party wall: two pots each
+            m.Box(V3(pc, ry + .2f), u, .30f, .95f, .62f, M.Hex(brick), Mat.Brick); m.Box(V3(pc, ry + 1.17f), u, .36f, .06f, .68f, M.Hex(0x8c8578), Mat.Plain); foreach (float z in new[] { -.42f, -.14f, .14f, .42f }) det.Cylinder(V3(pc + w * z, ry + 1.2f), V3(pc + w * z, ry + 1.55f), .10f, .085f, 10, M.Hex(0xa5583a), Mat.Plain);
+        }
+        if (b.r.Length == 0) for (int i = 0; i < n; i++)
+        { // a flat roof has a parapet and a coping round it
+            var a = P[i]; var c = P[(i + 1) % n]; float L = Vector2.Distance(a, c); if (L < .1f) continue; var d = (c - a) / L; var o = new Vector2(-d.Y, d.X); var mid = (a + c) / 2 - o * .11f; m.Box(V3(mid, eave + .24f), d, L / 2, .25f, .12f, shed ? clad : wc, shed ? Mat.Cladding : wm); m.Box(V3(mid, eave + .52f), d, L / 2 + .04f, .04f, .17f, M.Hex(0xc9c4b8), Mat.Plain, true);
+        }
         for (int t = 0; t < b.r.Length; t++)
         {
             var q = b.r[t]; if (q.Length > 5) { Measured(q); continue; } var c = new Vector2(q[0], q[1]); var u = new Vector2(MathF.Cos(q[2]), MathF.Sin(q[2])); var w = new Vector2(-u.Y, u.X); float hl = q[3], hw = q[4], oh = shed ? .1f : .28f, ga = shed ? .05f : .16f, rise = MathF.Min(hw * pitch, shed ? 2.4f : church ? 9 : 4.6f), sl = rise / hw; uint rc = M.Hex(shed ? 0x7f8689 : tile); var rm = shed ? Mat.Cladding : Mat.Roof; bool hp = hip && hl > 2;
@@ -184,7 +205,8 @@ public sealed partial class World : IStage
                 }
             }
             if (!shed) det.Cylinder(V3(c - u * rl, ry + .01f), V3(c + u * rl, ry + .01f), .1f, .1f, 6, M.Hex(tile), Mat.Plain, false);
-            if (t == 0 && (house || shop) && r.NextDouble() < .8) { var cc = c + u * (rl - (hp ? .2f : .55f)) * (r.Next(2) * 2 - 1); m.Box(V3(cc, ry + .25f), u, .32f, .85f, .45f, M.Hex(brick), Mat.Brick); if (r.Next(3) == 0) { var ab = V3(cc + w * .3f, ry + 1.1f); det.Cylinder(ab, ab + new Vector3(0, 1.7f, 0), .018f, .018f, 4, M.Hex(0x888b8e), Mat.Plain, false); var tp = ab + new Vector3(0, 1.6f, 0); det.Cylinder(tp - V3(u, 0) * .5f, tp + V3(u, 0) * .5f, .012f, .012f, 4, M.Hex(0x888b8e), Mat.Plain, false); for (int ae = -4; ae <= 4; ae++) det.Cylinder(tp + V3(u, 0) * ae * .12f - V3(w, 0) * .16f, tp + V3(u, 0) * ae * .12f + V3(w, 0) * .16f, .008f, .008f, 3, M.Hex(0x888b8e), Mat.Plain, false); } m.Box(V3(cc, ry + 1.12f), u, .37f, .05f, .5f, M.Hex(0x8c8578), Mat.Plain); foreach (int z in new[] { -1, 1 }) det.Cylinder(V3(cc + w * .2f * z, ry + 1.15f), V3(cc + w * .2f * z, ry + 1.5f), .11f, .09f, 7, M.Hex(0xa5583a), Mat.Plain); }
+            foreach (var q2 in party) { float up = Vector2.Dot(q2 - c, u), dv = MathF.Abs(Vector2.Dot(along, u)); if (dv < .9f || MathF.Abs(up) > rl - .6f || hw < 2) continue; var pc = c + u * up; Stack(pc, u, w, ry, hw); }
+            if (t == 0 && party.Count == 0 && (house || shop) && r.NextDouble() < .8) { var cc = c + u * (rl - (hp ? .2f : .55f)) * (r.Next(2) * 2 - 1); m.Box(V3(cc, ry + .25f), u, .32f, .85f, .45f, M.Hex(brick), Mat.Brick); if (r.Next(3) == 0) { var ab = V3(cc + w * .3f, ry + 1.1f); det.Cylinder(ab, ab + new Vector3(0, 1.7f, 0), .018f, .018f, 4, M.Hex(0x888b8e), Mat.Plain, false); var tp = ab + new Vector3(0, 1.6f, 0); det.Cylinder(tp - V3(u, 0) * .5f, tp + V3(u, 0) * .5f, .012f, .012f, 4, M.Hex(0x888b8e), Mat.Plain, false); for (int ae = -4; ae <= 4; ae++) det.Cylinder(tp + V3(u, 0) * ae * .12f - V3(w, 0) * .16f, tp + V3(u, 0) * ae * .12f + V3(w, 0) * .16f, .008f, .008f, 3, M.Hex(0x888b8e), Mat.Plain, false); } m.Box(V3(cc, ry + 1.12f), u, .37f, .05f, .5f, M.Hex(0x8c8578), Mat.Plain); foreach (int z in new[] { -1, 1 }) det.Cylinder(V3(cc + w * .2f * z, ry + 1.15f), V3(cc + w * .2f * z, ry + 1.5f), .11f, .09f, 7, M.Hex(0xa5583a), Mat.Plain); }
             if (t == 0 && church) { var tc = c + u * (hl + 1.6f); float ty = map.Terrain(tc.X, tc.Y) - .5f; m.Box(V3(tc, ty + 8), u, 2.4f, 8.5f, 2.4f, M.Hex(0x9c8468), Mat.Brick); m.Box(V3(tc, ty + 16.6f), u, 2.55f, .25f, 2.55f, M.Hex(0xb6a78c), Mat.Plain); foreach (int x in new[] { -1, 1 }) foreach (int z in new[] { -1, 1 }) m.Cylinder(V3(tc + u * 2.2f * x + w * 2.2f * z, ty + 16.8f), V3(tc + u * 2.2f * x + w * 2.2f * z, ty + 18.6f), .28f, .02f, 5, M.Hex(0xb6a78c), Mat.Plain); }
         }
     }
@@ -238,9 +260,14 @@ public sealed partial class World : IStage
             if (e.Rank <= 3 && e.v >= 2) { var s = q + d * 2.4f + side * .1f; if (map.SurfaceAt(s) is Surf.Pave && map.SurfaceAt(s + side * .6f) is not Surf.Road && map.Push(s, 1.0f) == Vector2.Zero) { float sy = map.Ground(s); b.Box(V3(s, sy + 2.35f), d, 1.5f, .05f, .55f, M.Hex(0x30343a), Mat.Plain, true); var g = s + side * .5f; b.Box(V3(g, sy + 1.25f), d, 1.45f, .95f, .02f, M.Hex(0x9fb4bd), Mat.CarGlass); foreach (int z in new[] { -1, 1 }) b.Box(V3(g + d * 1.45f * z, sy + 1.15f), d, .04f, 1.2f, .04f, M.Hex(0x30343a), Mat.Plain); b.Box(V3(g - side * .2f, sy + .5f), d, 1.1f, .03f, .14f, M.Hex(0xb3202c), Mat.Plain, true); Close(map.Fix(Fixed.Shelter, g, 0, 2.4f, new Seg(g - d * 1.45f, g + d * 1.45f, 2.3f)), q, mk); } }
         }
         foreach (var c in L("post_box")) { var q = Map.V(c); float y = map.Ground(q); var mk = Open(q); var b = At(q).Solid; uint red = M.Hex(0xb5121b); b.Cylinder(V3(q, y - .2f), V3(q, y + .12f), .25f, .25f, 14, M.Hex(0x141414), Mat.Plain); b.Cylinder(V3(q, y + .12f), V3(q, y + 1.45f), .23f, .23f, 14, red, Mat.Plain); b.Cylinder(V3(q, y + 1.45f), V3(q, y + 1.62f), .28f, .2f, 14, red, Mat.Plain); Close(map.Fix(Fixed.PostBox, q, .26f, 1.6f), q, mk); }
+        foreach (var w in map.J.paths)
+        { // front paths, laid over the lawn
+            Vector2 a = new(w[0], w[1]), c = new(w[2], w[3]); float far = Vector2.Distance(a, c); var d = (c - a) / far; var sd = M.RightOf(d) * .5f; var g = At(a).Detail; int n = Math.Max(1, (int)(far / .8f)); uint pc = M.Hex(new[] { 0xb9b2a4, 0xa8a49c, 0xb07a5c }[(int)MathF.Abs(a.X + a.Y) % 3]);
+            for (int i = 0; i < n; i++) { Vector2 p = Vector2.Lerp(a, c, (float)i / n), q = Vector2.Lerp(a, c, (i + 1f) / n); g.Quad(map.On(p - sd, Map.Kerb + .02f), map.On(q - sd, Map.Kerb + .02f), map.On(q + sd, Map.Kerb + .02f), map.On(p + sd, Map.Kerb + .02f), pc, Mat.Plain); foreach (int k in new[] { -1, 1 }) { var e = sd * 1.08f * k; g.Quad(map.On(p + e, Map.Kerb + .05f), map.On(q + e, Map.Kerb + .05f), map.On(q + sd * k, Map.Kerb + .05f), map.On(p + sd * k, Map.Kerb + .05f), M.Hex(0x8d887e), Mat.Plain); } }
+        }
         int panel = 0; foreach (var w in map.J.walls)
         { // garden walls and hedges
-            Vector2 a = new(w[0], w[1]), c = new(w[2], w[3]); float L2 = Vector2.Distance(a, c); if (L2 < .6f) continue; var d = (c - a) / L2; var ch = At(a); bool hedge = w[4] == 1, fence = w[4] == 3; float th = hedge ? .32f : fence ? .03f : .11f, hh = hedge ? 1.15f : fence ? 1.7f : .75f; int n = Math.Max(1, (int)(L2 / 2.5f)); uint col = hedge ? M.Hex(0x3f5c26) : M.Hex(Bricks[(int)(MathF.Abs(a.X / 45)) % Bricks.Length]);
+            Vector2 a = new(w[0], w[1]), c = new(w[2], w[3]); float L2 = Vector2.Distance(a, c); if (L2 < .6f) continue; var d = (c - a) / L2; var ch = At(a); bool hedge = w[4] == 1, fence = w[4] == 3; float th = hedge ? .32f : fence ? .03f : .11f, hh = hedge ? 1.15f : fence ? 1.7f : .75f; int n = Map.Panels(w[4], L2); uint col = hedge ? M.Hex(0x3f5c26) : M.Hex(Bricks[(int)(MathF.Abs(a.X / 45)) % Bricks.Length]);
             for (int i = 0; i < n; i++) { var p = Vector2.Lerp(a, c, (i + .5f) / n); float y = map.Ground(p); float hy = (hh + .3f) / 2; var mk = Open(a); ch.Solid.Box(V3(p, y - .3f + hy), d, L2 / n / 2 + .01f, hy, th, fence ? M.Hex(new[] { 0x7a5a3c, 0x8a6a48, 0x6a5644, 0x5c4a38 }[(int)MathF.Abs(a.X * 3 + a.Y) % 4]) : col, hedge ? Mat.Leaf : fence ? Mat.Cladding : Mat.Brick); if (!hedge && !fence) ch.Solid.Box(V3(p, y + hh + .03f), d, L2 / n / 2 + .02f, .035f, th + .04f, M.Hex(0xa39c8d), Mat.Plain, true); Close(map.Fixtures[panel++], a, mk); }
         }
     }

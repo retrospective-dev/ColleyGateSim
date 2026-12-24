@@ -8,9 +8,10 @@ public sealed partial class Interior
     readonly struct Frame(MeshBuilder m, Vector2 back, Vector2 u, Vector2 v, float floor)
     {
         public Vector3 P(float a, float b, float y) { var p = back + u * a + v * b; return new(p.X, floor + y, p.Y); }
-        public void Box(float u0, float u1, float v0, float v1, float y0, float y1, uint c, Mat mat = Bostin.Mat.Solid) => m.Box(P((u0 + u1) / 2, (v0 + v1) / 2, (y0 + y1) / 2), u, (u1 - u0) / 2, (y1 - y0) / 2, (v1 - v0) / 2, c, mat, true);
-        public void Tube(float a, float b, float y0, float y1, float r, uint c) => m.Cylinder(P(a, b, y0), P(a, b, y1), r, r, 10, c, Bostin.Mat.Solid);
-        public void Ball(float a, float b, float y, Vector3 s, uint c) => m.Blob(P(a, b, y), s, 1, c, Bostin.Mat.Solid);
+        public void Box(float u0, float u1, float v0, float v1, float y0, float y1, uint c, Mat mat = Bostin.Mat.Solid) { float a = (u1 - u0) / 2, b = (v1 - v0) / 2, h = (y1 - y0) / 2, least = MathF.Min(a, MathF.Min(b, h)); bool soft = Stuffed.Contains(c); /* upholstery is plump, joinery just has its corners taken off */ if (mat != Bostin.Mat.Solid) m.Box(P((u0 + u1) / 2, (v0 + v1) / 2, (y0 + y1) / 2), u, a, h, b, c, mat, true); else m.Soft(P((u0 + u1) / 2, (v0 + v1) / 2, (y0 + y1) / 2), u, a, h, b, soft ? MathF.Min(.085f, least * .9f) : MathF.Min(.016f, least * .4f), c, mat, soft ? 3 : 1); }
+        static readonly HashSet<uint> Stuffed = [.. Cloth.Select(z => M.Hex(z))];
+        public void Tube(float a, float b, float y0, float y1, float r, uint c) => m.Cylinder(P(a, b, y0), P(a, b, y1), r, r, 16, c, Bostin.Mat.Solid);
+        public void Ball(float a, float b, float y, Vector3 s, uint c) => m.Blob(P(a, b, y), s, 2, c, Bostin.Mat.Solid);
         public void Legs(float hu, float v0, float v1, float h, uint c) { foreach (float a in new[] { -hu, hu - .06f }) foreach (float b in new[] { v0, v1 - .06f }) Box(a, a + .06f, b, b + .06f, 0, h, c); }
     }
     static uint H(int c) => M.Hex(c); T Any<T>(params T[] a) => a[r.Next(a.Length)];

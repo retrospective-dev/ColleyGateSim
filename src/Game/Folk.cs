@@ -245,10 +245,12 @@ public static class Folk
         }
         return new([.. V], [.. I]);
     }
+    /// Hair is lit mostly as one round shape, so light and shade fall across the head and not on every lock.
+    static Baked Combed(Baked b) { var c = J[Head] + new Vector3(0, .10f, 0); for (int i = 0; i < b.V.Length; i++) { ref var v = ref b.V[i]; v.N = Vector3.Normalize(v.N * .30f + Vector3.Normalize(v.P - c) * .70f); } return b; }
     /// Every part anyone can be made of, at each level of detail.
     public static Dictionary<(char part, int kind, int level), Baked> All()
     {
         var jobs = new List<(char, int, Func<List<Lump>>)>(); void J_(char c, int n, Func<int, List<Lump>> f) { for (int i = 0; i < n; i++) { int k = i; jobs.Add((c, k, () => f(k))); } } J_('t', Tops, Top); J_('b', Bottoms, Bottom); J_('s', 2, Shoe); J_('p', 1, _ => Palms()); J_('a', 1, _ => BareArms()); J_('h', 3, Skull_); J_('d', Dos, Hair); J_('x', Extras, Extra);
-        return jobs.SelectMany(j => Enumerable.Range(0, Levels).Select(l => (j, l))).AsParallel().Select(q => ((q.j.Item1, q.j.Item2, q.l), Bake(q.j.Item3(), q.l))).ToDictionary(x => x.Item1, x => x.Item2);
+        return jobs.SelectMany(j => Enumerable.Range(0, Levels).Select(l => (j, l))).AsParallel().Select(q => ((q.j.Item1, q.j.Item2, q.l), q.j.Item1 == 'd' ? Combed(Bake(q.j.Item3(), q.l)) : Bake(q.j.Item3(), q.l))).ToDictionary(x => x.Item1, x => x.Item2);
     }
 }

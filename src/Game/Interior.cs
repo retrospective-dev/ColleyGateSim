@@ -42,7 +42,7 @@ public sealed partial class Interior
             if (!units[u].Any(e => e.Src == edge && at > e.S0 + .5f && at < e.S0 + e.Len - .5f)) continue; if (Cut(units[u], s.At(edge, at), s.Out(edge), -1) is not { } c) break;
             bool Has(List<Side> q) => MathF.Abs(AreaOf(q)) > 10 && doors.Any(d => q.Any(e => On(e, d.Door))); if (Has(c.a) && Has(c.b) && !Slices(s, units[u], s.At(edge, at), s.Out(edge), true)) { units[u] = c.a; units.Add(c.b); } break;
         }
-        var unit = units.First(u => u.Any(e => On(e, door.Door))); Interior? q = null; for (int k = 0; k < 14; k++) { q = new(s, unit, doors, k); if (q.Stuck == 0) break; } if (q!.Stuck > 0) foreach (var d in q.Doors) d.Locked = q.lostDoors.Contains(d); return q;
+        var unit = units.First(u => u.Any(e => On(e, door.Door))); Interior? q = null; for (int k = 0; k < 14; k++) { q = new(s, unit, doors, k); if (q.Stuck == 0 && q.Sound) break; } if (!q!.Sound && s.Cuts.Count > 0 && s.B.k == "house") { var all = Enumerable.Range(0, n).Where(i => s.Len(i) > .01f).Select(i => new Side(s.P[i], s.P[(i + 1) % n], i, 0)).ToList(); for (int k = 0; k < 14; k++) { q = new(s, all, doors, k); if (q.Stuck == 0) break; } } /* too awkward a corner to share out */ if (q!.Stuck > 0) foreach (var d in q.Doors) d.Locked = q.lostDoors.Contains(d); return q;
     }
     static float AreaOf(List<Side> q) { float a = 0; foreach (var e in q) a += M.Cross(e.A, e.B); return a / 2; }
     /// Would a line pass through a door or window?
@@ -201,6 +201,19 @@ public sealed partial class Interior
 
     // ---- standing and moving
     public bool Contains(Vector2 p) => World.Within(P, p);
+    /// No room folds back over itself.
+    bool Sound { get { float got = 0, tri = 0; foreach (var q in Rooms) if (q.Level == 0) { float a = 0; for (int i = 0; i < q.In.Length; i++) a += M.Cross(q.In[i], q.In[(i + 1) % q.In.Length]); got += MathF.Abs(a / 2); foreach (var z in Ears(q.In)) tri += MathF.Abs(M.Cross(z[1] - z[0], z[2] - z[0]) / 2); } return MathF.Abs(tri - got) <= .05f * got + .04f; } }
+    /// How far a camera can sit back from somebody's shoulder before a wall, a tall cupboard or a shut door is in the way.
+    public float Room4Camera(Vector3 from, Vector3 dir, float want, float feet)
+    {
+        int lv = LevelAt(feet); const float r = .20f; for (float q = .1f; q <= want; q += .08f)
+        {
+            var p = from + dir * q; var f = new Vector2(p.X, p.Z); bool hit = !Contains(f) || p.Y > Tops[lv] - .10f && !StairRect(.3f).Has(f) || p.Y < Floors[lv] + .15f && !StairRect(.3f).Has(f); if (!hit) foreach (var w in walls) if (feet >= w.Lo && feet < w.Hi && Out(f, w.A, w.B, r) != default) { hit = true; break; }
+            if (!hit) foreach (var (_, w, k) in doorWalls) if (feet < w.Hi && Out(f, w.A, w.B, r) != default) { hit = true; break; } if (!hit) foreach (var i in Items) if (i.Level == lv && Floors[lv] + i.Tall > p.Y - .1f) { var d = f - i.R.C; if (MathF.Abs(Vector2.Dot(d, i.R.U)) < i.R.Hu + r * .8f && MathF.Abs(Vector2.Dot(d, i.R.V)) < i.R.Hv + r * .8f) { hit = true; break; } }
+            if (hit) return MathF.Max(0, q - .12f);
+        }
+        return want;
+    }
     /// Height of whatever is underfoot for someone at height y.
     public float FloorAt(Vector2 p, float y)
     {

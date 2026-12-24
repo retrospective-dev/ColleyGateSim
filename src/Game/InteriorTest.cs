@@ -22,6 +22,16 @@ public static class InteriorTest
             catch (Exception e) { fail.Add($"{d.Shell.Id} {d.Shell.B.k}: {e.GetType().Name} {e.Message} {e.StackTrace?.Split('\n').FirstOrDefault()?.Trim()}"); }
         });
         int steep = w.Shells.Count(s => w.AllDoorsOf(s).Where(d => w.Clear(s, d.Door.Edge, d.Door.Mid)).Select(d => d.Door.Floor - w.GroundAt(d.At + d.Out * .6f)).DefaultIfEmpty(99).All(h => h is < -1.1f or > 1.7f)); Console.WriteLine($"     {steep} buildings whose only doors are far above or below the ground outside");
+        // the camera behind your shoulder, all over a few hundred homes
+        int views = 0, back = 0; var bad = new ConcurrentBag<string>(); Parallel.For(0, 500, k =>
+        {
+            var q = Interior.For(w, doors[k * 7919 % doors.Count]); var r = new Random(k); foreach (var room in q.Rooms) for (int v = 0; v < 6; v++)
+            {
+                float y = q.Floors[room.Level]; var p = Vector2.Lerp(room.Mid, room.In[r.Next(room.In.Length)], (float)r.NextDouble() * .6f); if (!World.Within(room.In, p) || q.Push(p, y).Length() > .01f || q.StairRect(.5f).Has(p) && q.Floors.Count > 1) continue; float a = (float)r.NextDouble() * M.Tau, tip = -.35f + (float)r.NextDouble() * .5f; var d = M.Fwd(a); var dir = -new Vector3(d.X * MathF.Cos(tip), MathF.Sin(tip), d.Y * MathF.Cos(tip)); var from = new Vector3(p.X, y + 1.64f, p.Y); float got = q.Room4Camera(from, dir, 2.15f, y); var e = from + dir * got; var f = new Vector2(e.X, e.Z);
+                Interlocked.Increment(ref views); if (got >= .62f) Interlocked.Increment(ref back); if (!q.Contains(f) || got > .1f && !q.Rooms.Any(z => z.Level == room.Level && (World.Within(z.In, f) || Enumerable.Range(0, 8).Any(n => World.Within(z.In, f + M.Fwd(n * M.Tau / 8) * .3f)))) /* a doorway is between two rooms */ || e.Y > q.Tops[room.Level] && !q.StairRect(.35f).Has(f)) bad.Add($"{q.Shell.Id} {room.Use} L{room.Level} in={q.Contains(f)} room={q.Rooms.Any(z => z.Level == room.Level && World.Within(z.In, f))} over={e.Y - q.Tops[room.Level]:0.00} got={got:0.00} stair={q.StairRect(.35f).Has(f)}");
+            }
+        });
+        check("the camera stays in the room", bad.IsEmpty && back > views * .35f, $"{views} views, behind you in {100 * back / Math.Max(1, views)}%, {bad.Count} outside {string.Join("; ", bad.Take(9))}");
         var a1 = Interior.For(w, doors[77]); var a2 = Interior.For(w, doors[77]); same = a1.Items.Zip(a2.Items, (x, y) => x.R == y.R).Count(z => z); foreach (var f in fail.Take(14)) Console.WriteLine("     " + f); Console.WriteLine("     " + string.Join(", ", kinds.OrderByDescending(k => k.Value).Select(k => $"{k.Key} {k.Value}")) + $"; {upstairs} with an upstairs, {noStairs} with no room for stairs, {bare} unfurnished, {cleared} items taken out of the way, {again} laid out again, {opened} left open plan");
         check("insides build", fail.IsEmpty && badFloor == 0, $"{rooms} rooms, {items} pieces of furniture, slowest {worst} ms ({slow}), mean {total / (float)doors.Count:0.0} ms"); check("every room can be reached", stuck == 0, $"{stuck} cut off, {locked} spare doors locked"); check("insides are the same each time", same == a1.Items.Count && same == a2.Items.Count, $"{same} pieces");
     }

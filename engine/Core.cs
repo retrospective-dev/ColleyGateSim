@@ -81,6 +81,22 @@ public sealed class MeshBuilder
         Quad(c - x + z + y, c + x + z + y, c + x - z + y, c - x - z + y, col, m);
         if (bottom) Quad(c - x - z - y, c + x - z - y, c + x + z - y, c - x + z - y, col, m);
     }
+    /// A box with its edges rounded off by `rad`; more `seg` is rounder.
+    public void Soft(Vector3 c, Vector2 axis, float hx, float hy, float hz, float rad, uint col, Mat m, int seg = 2)
+    {
+        float least = MathF.Min(hx, MathF.Min(hy, hz)); if (least < .012f || rad < .003f) { Box(c, axis, hx, hy, hz, col, m, true); return; } rad = MathF.Min(rad, least * .98f); seg = Math.Max(1, seg);
+        var X = new Vector3(axis.X, 0, axis.Y); var Z = new Vector3(-axis.Y, 0, axis.X); var h = new Vector3(hx, hy, hz); int n = seg * 2 + 1; // steps across a face: a curve, the flat, a curve
+        for (int f = 0; f < 6; f++)
+        {
+            int d = f / 2, u = (d + 1) % 3, v = (d + 2) % 3; float s = f % 2 == 0 ? 1 : -1; uint k = (uint)V.Count;
+            for (int i = 0; i <= n; i++) for (int j = 0; j <= n; j++)
+            {
+                float Lean(int t) => t <= seg ? -MathF.Tan(MathF.PI / 4 * (seg - t) / seg) : MathF.Tan(MathF.PI / 4 * (t - seg - 1) / seg); Vector3 q = default, o = default; q[d] = s; q[u] = Lean(i); q[v] = Lean(j) * s; q = Vector3.Normalize(q); o[d] = s * (h[d] - rad); o[u] = (i <= seg ? -1 : 1) * (h[u] - rad); o[v] = (j <= seg ? -1 : 1) * s * (h[v] - rad);
+                var p = o + q * rad; V.Add(new(c + X * p.X + Vector3.UnitY * p.Y + Z * p.Z, X * q.X + Vector3.UnitY * q.Y + Z * q.Z, new(p[u], p[v]), col, m));
+            }
+            for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) { uint a = k + (uint)(i * (n + 1) + j), b = a + (uint)n + 1; I.Add(a); I.Add(b); I.Add(b + 1); I.Add(a); I.Add(b + 1); I.Add(a + 1); }
+        }
+    }
     public void Cylinder(Vector3 a, Vector3 b, float ra, float rb, int seg, uint col, Mat m, bool caps = true)
     {
         var d = Vector3.Normalize(b - a); var u = Vector3.Normalize(Vector3.Cross(d, MathF.Abs(d.Y) > .9f ? Vector3.UnitX : Vector3.UnitY)); var w = Vector3.Cross(d, u);

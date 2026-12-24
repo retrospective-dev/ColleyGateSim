@@ -14,7 +14,7 @@ public sealed class Edge
 }
 public sealed class Building
 {
-    public float[][] p { get; set; } = []; public string k { get; set; } = ""; public int f { get; set; } public float e { get; set; } public int[] w { get; set; } = []; public int d { get; set; }
+    public float[] u { get; set; } = []; public float[] o { get; set; } = []; /* a row of homes: where it divides along its front, and each front door */ public float[][] p { get; set; } = []; public string k { get; set; } = ""; public int f { get; set; } public float e { get; set; } public int[] w { get; set; } = []; public int d { get; set; }
     public float[][] r { get; set; } = []; public float[]? t { get; set; } public JsonElement[][]? s { get; set; } public (string name, int edge)[] Signs = []; public int j { get; set; }
     /// Measured from LIDAR where present: main eaves height and the top of each wall, metres above sea level.
     public float? y { get; set; } public float[]? h { get; set; }
@@ -25,7 +25,7 @@ public sealed class MapJson
 {
     public Dictionary<string, Look> look { get; set; } = new();
     public float[][] nodes { get; set; } = []; public Edge[] edges { get; set; } = []; public Building[] buildings { get; set; } = []; public float[][] trees { get; set; } = [];
-    public Dictionary<string, float[][]> infra { get; set; } = new(); public float[][] walls { get; set; } = []; public float[][] parked { get; set; } = []; public float[][][] rail { get; set; } = [];
+    public Dictionary<string, float[][]> infra { get; set; } = new(); public float[][] walls { get; set; } = []; public float[][] paths { get; set; } = []; public float[][] parked { get; set; } = []; public float[][][] rail { get; set; } = [];
 }
 /// Owner is the building a wall belongs to, or -1.
 public readonly struct Seg(Vector2 a, Vector2 b, float top, int owner = -1) { public readonly Vector2 A = a, B = b; public readonly float Top = top; public readonly int Owner = owner; }
@@ -38,6 +38,8 @@ public sealed partial class Map
     public readonly byte[] Surface; public readonly int SW, SH; public const float Kerb = .1f;
     readonly Dictionary<int, List<Seg>> segs = new(); readonly Dictionary<int, List<Vector3>> posts = new(); const float Cell = 8;
 
+    /// How many pieces a garden wall or fence breaks into.
+    public static int Panels(float kind, float len) => Math.Max(1, (int)(len / (kind == 3 ? 3.8f : 2.5f)));
     public Map()
     {
         Assets.Register(typeof(Map).Assembly);
@@ -55,7 +57,7 @@ public sealed partial class Map
         for (int k = 0; k < J.buildings.Length; k++) { var q = J.buildings[k]; for (int i = 0; i < q.p.Length; i++) AddSeg(new(V(q.p[i]), V(q.p[(i + 1) % q.p.Length]), 99, k)); }
         foreach (var w in J.walls)
         { // in panels, so that a car can go through one of them
-            Vector2 a = new(w[0], w[1]), c = new(w[2], w[3]); float top = w[4] == 0 ? .8f : w[4] == 3 ? 1.75f : 1.2f, L = Vector2.Distance(a, c); if (L < .6f) { AddSeg(new(a, c, top)); continue; } int n = Math.Max(1, (int)(L / 2.5f)); for (int i = 0; i < n; i++) { Vector2 p = Vector2.Lerp(a, c, (float)i / n), q = Vector2.Lerp(a, c, (i + 1f) / n); Fix(w[4] == 1 ? Fixed.Hedge : w[4] == 3 ? Fixed.Fence : Fixed.Wall, (p + q) / 2, 0, top, new Seg(p, q, top)); }
+            Vector2 a = new(w[0], w[1]), c = new(w[2], w[3]); float top = w[4] == 0 ? .8f : w[4] == 3 ? 1.75f : 1.2f, L = Vector2.Distance(a, c); if (L < .6f) { AddSeg(new(a, c, top)); continue; } int n = Panels(w[4], L); for (int i = 0; i < n; i++) { Vector2 p = Vector2.Lerp(a, c, (float)i / n), q = Vector2.Lerp(a, c, (i + 1f) / n); Fix(w[4] == 1 ? Fixed.Hedge : w[4] == 3 ? Fixed.Fence : Fixed.Wall, (p + q) / 2, 0, top, new Seg(p, q, top)); }
         }
         foreach (var t in J.trees) AddPost(new(t[0], t[1]), .22f * t[2]);
     }

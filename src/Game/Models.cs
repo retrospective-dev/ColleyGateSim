@@ -35,12 +35,18 @@ public static class Models
             var ci = X(H(c), c.Y, c.X); m.Tri(ci, X(hb, bi.Y, bi.X), X(ha, ai.Y, ai.X), col, mat); ci.X = -ci.X; m.Tri(ci, X(-ha, ai.Y, ai.X), X(-hb, bi.Y, bi.X), col, mat);
         }
     }
+    /// The same outline with each corner turned into a curve.
+    static Vector2[] Eased(Vector2[] p, float[] r)
+    {
+        var o = new List<Vector2>(); for (int i = 0; i < p.Length; i++) { var q = p[i]; var a = p[(i + p.Length - 1) % p.Length] - q; var b = p[(i + 1) % p.Length] - q; float k = MathF.Min(r[i], MathF.Min(a.Length(), b.Length()) * .45f); a = q + M.Norm(a) * k; b = q + M.Norm(b) * k; for (int j = 0; j <= 6; j++) { float t = j / 6f; o.Add(Vector2.Lerp(Vector2.Lerp(a, q, t), Vector2.Lerp(q, b, t), t)); } }
+        return [.. o];
+    }
     public static MeshBuilder Car(CarSpec s)
     {
         var m = new MeshBuilder(); float L = s.Len / 2, W = s.Wid / 2, wb = s.Base / 2; uint white = M.Rgba(1, 1, 1), dark = M.Hex(0x16171a), plateW = M.Hex(0xf2f2ee), plateY = M.Hex(0xf0c21c);
         if (s.Kind == CarKind.Bus)
         {
-            Shell(m, [new(-L, .35f), new(L, .35f), new(L, 4.0f), new(L - .25f, 4.25f), new(-L + .7f, 4.25f), new(-L + .15f, 3.6f), new(-L, 2.2f)], W, .1f, white, Mat.Paint); uint band = M.Hex(0xe9e6dd);
+            Shell(m, Eased([new(-L, .35f), new(L, .35f), new(L, 4.25f), new(-L + .28f, 4.25f), new(-L, 2.2f)], [.12f, .12f, .40f, .62f, .3f]), W, .16f, white, Mat.Paint); uint band = M.Hex(0xe9e6dd);
             foreach (int sd in new[] { -1, 1 })
             {
                 float x = sd * (W + .012f); void Side(float z0, float z1, float y0, float y1, uint c, Mat mt, float e = 0) { var a = X(x + sd * e, y0, z0); var b = X(x + sd * e, y0, z1); var cc = X(x + sd * e, y1, z1); var d = X(x + sd * e, y1, z0); if (sd > 0) m.Quad(b, a, d, cc, c, mt); else m.Quad(a, b, cc, d, c, mt); }
