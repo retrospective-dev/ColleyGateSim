@@ -12,7 +12,7 @@ From source (.NET 10 SDK):
     dotnet run -c Release
     dotnet publish -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o dist/win-x64
 
-Controls are listed on the start screen (Esc brings it back). F3 shows debug information.
+Controls are listed on the start screen (Esc brings it back). F3 shows the frame rate and graphics time. The game aims for 100 fps: with "Hold 100 fps" on (the default) it lowers smoothing and then internal resolution when the graphics card can't keep up. `Benchmark.cmd` times seven fixed views and writes `benchmark.txt`.
 
 ## Going inside
 
@@ -29,6 +29,8 @@ Doors are not shared between players: each player opens their own.
 
 The engine is its own library in `engine/` and knows nothing about Colley Gate. A game implements `IStage` (ground height and how to draw itself) and gets the rest.
 
+- `src/Game/Motion.cs`, `Figures.cs`, `engine/Skinned.cs` - people: a walk and run solved from the feet up, skinned bodies in three levels of detail, faces painted by the shader
+- `src/Game/InsideView.cs` - rooms, which are built and drawn only once a door of their building opens
 - `engine/Renderer.cs`, `engine/Shaders` - anime film renderer: softly lit painted scenery, cel shaded people and cars, hairline ink, painted cumulus, film grade, 3 shadow cascades
 - `engine/Gltf.cs` - reads glTF 2.0 (`.glb`, or `.gltf` with its files beside it): meshes, transforms, normals, vertex and base colours, PNG/JPEG base textures. Not animation, bones, lines, strips or Draco/meshopt compression
 - `engine/Scene.cs` - the content folder (`content/world.json` and `content/models`), placed entities, collision outlines

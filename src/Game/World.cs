@@ -9,7 +9,7 @@ public sealed partial class World : IStage
     public float Height(float x, float z) => map.Ground(new(x, z)); public Vector3 Home => map.On(new(0, 12));
     const int Tile = 80;
     sealed class Chunk { public MeshBuilder Ground = new(), Solid = new(), Detail = new(); public Mesh? Mesh; public int NG, NS, ND; public Vector3 C; public float R; public List<int> Trees = new(); }
-    readonly Map map; readonly Font font; readonly Chunk[] chunks; readonly int nx, nz; Mesh? far; InstancedMesh[]? near, low;
+    readonly Map map; readonly Font font; readonly Chunk[] chunks; readonly int nx, nz; Mesh? far; InstancedMesh[][]? trees;
     public readonly List<Vector3> Lamps = new(); public readonly List<(Vector3 pos, Vector2 dir, int node)> Signals = new(); public readonly HashSet<int> SignalNodes = new(); public int DrawnChunks; public long DrawnTris;
     public World(Map m, Font f)
     {
@@ -256,28 +256,48 @@ public sealed partial class World : IStage
         var f = new MeshBuilder(); int n = map.FarN; float s0 = map.FarStep, h0 = map.FarHalf; uint Id(int x, int z) => (uint)(z * n + x);
         for (int z = 0; z < n; z++) for (int x = 0; x < n; x++) { float X = x * s0 - h0, Z = z * s0 - h0; bool inside = MathF.Abs(X) < map.HX && MathF.Abs(Z) < map.HZ; float y = map.FarHeight(X, Z); var g = new Vector3(map.FarHeight(X - 60, Z) - map.FarHeight(X + 60, Z), 120, map.FarHeight(X, Z - 60) - map.FarHeight(X, Z + 60)); f.V.Add(new(new(X, inside ? y - 25 : y - 1.5f, Z), Vector3.Normalize(g), default, ~0u, MathF.Sin(x * .9f) * MathF.Sin(z * .7f + x * .3f) + .5f * MathF.Sin(x * 2.3f + z * 1.9f) > .55f ? Mat.Woodland : Mat.Field)); }
         for (int z = 0; z < n - 1; z++) for (int x = 0; x < n - 1; x++) { float X = (x + .5f) * s0 - h0, Z = (z + .5f) * s0 - h0; if (MathF.Abs(X) < map.HX - s0 && MathF.Abs(Z) < map.HZ - s0) continue; f.I.AddRange([Id(x, z), Id(x, z + 1), Id(x + 1, z + 1), Id(x, z), Id(x + 1, z + 1), Id(x + 1, z)]); }
-        far = f.Build(); near = Enumerable.Range(0, 6).Select(k => new InstancedMesh(Detailed.Tree(k))).ToArray(); low = Enumerable.Range(0, 6).Select(k => new InstancedMesh(Models.Tree(k, false))).ToArray();
+        far = f.Build(); trees = Enumerable.Range(0, 3).Select(l => Enumerable.Range(0, 6).Select(k => new InstancedMesh(Detailed.Tree(k, l))).ToArray()).ToArray(); PlaceTrees();
     }
+    public Action<string>? Mark; readonly List<(float d, Chunk c)> order = new(); void Order(Frustum f, Vector3 eye) { order.Clear(); foreach (var c in chunks) if (c.Mesh != null && f.Sphere(c.C, c.R)) order.Add((Vector3.Distance(eye, c.C) - c.R, c)); order.Sort((a, b) => a.d.CompareTo(b.d)); }
+    /// Depth of the buildings round the camera, which hide most of the town.
+    public void DrawDepth(Frustum f, Vector3 eye, float range) { Order(f, eye); foreach (var (d, c) in order) if (d < range) c.Mesh!.DrawRange(0, c.NG + c.NS); }
     public void DrawScene(Frustum f, Vector3 eye, Shader s, Shader inst, float detail)
     {
-        s.Use(); far!.Draw(); DrawnChunks = 0; DrawnTris = 0; foreach (var c in chunks) { if (c.Mesh == null || !f.Sphere(c.C, c.R)) continue; DrawnChunks++; DrawnTris += (c.NG + c.NS) / 3; float d = Vector3.Distance(eye, c.C) - c.R; c.Mesh.DrawRange(0, c.NG + c.NS + (d < detail ? c.ND : 0)); }
-        TreePass(f, eye, inst, 85, 1100, true);
+        s.Use(); DrawnChunks = 0; DrawnTris = 0; Order(f, eye); foreach (var (d, c) in order) { DrawnChunks++; DrawnTris += (c.NG + c.NS + (d < detail ? c.ND : 0)) / 3; c.Mesh!.DrawRange(0, c.NG + c.NS + (d < detail ? c.ND : 0)); } far!.Draw(); Mark?.Invoke("trees");
+        TreePass(f, eye, inst, 42, 1100, true);
     }
     public void DrawShadow(int cascade, Frustum f, Vector3 eye, Shader s, Shader inst)
-    { s.Use(); foreach (var c in chunks) if (c.Mesh != null && f.Sphere(c.C, c.R)) c.Mesh.DrawRange(cascade < 2 ? c.NG : c.NG, c.NS); TreePass(f, eye, inst, cascade == 0 ? 40 : 0, 400, false); }
-    void TreePass(Frustum f, Vector3 eye, Shader inst, float nearD, float farD, bool cull)
+    { s.Use(); foreach (var c in chunks) if (c.Mesh != null && f.Sphere(c.C, c.R)) c.Mesh.DrawRange(cascade < 2 ? c.NG : c.NG, c.NS); TreePass(f, eye, inst, cascade == 0 ? 1000 : 0, 400, false, cascade == 1 ? 1000 : 0); }
+    void PlaceTrees()
     {
-        foreach (var t in near!) t.Items.Clear(); foreach (var t in low!) t.Items.Clear();
+        var T = map.J.trees; placed = new Instance[T.Length]; for (int i = 0; i < T.Length; i++) { var t = T[i]; float a = i * 1.7f, sc = t[2], hs = sc * (.88f + .24f * ((i * 37 & 63) / 63f)), g = .82f + .36f * ((i * 53 & 31) / 31f); placed[i] = new(Matrix4x4.CreateScale(hs, sc, hs) * Matrix4x4.CreateRotationY(a) * Matrix4x4.CreateTranslation(t[0], map.Terrain(t[0], t[1]), t[1]), new(g, g * (.95f + .1f * ((i * 11 & 7) / 7f)), g * .9f, 0)); }
+    }
+    Instance[] placed = []; public int DrawnTrees;
+    void TreePass(Frustum f, Vector3 eye, Shader inst, float nearD, float farD, bool cull, float castMid = 0)
+    {
+        App.Own.Start(); foreach (var l in trees!) foreach (var t in l) t.Items.Clear(); DrawnTrees = 0; float midD = cull ? 300 : castMid;
         foreach (var c in chunks)
         {
-            if (c.Trees.Count == 0 || c.Mesh == null || !f.Sphere(c.C, c.R + 8)) continue; float cd = Vector3.Distance(eye, c.C) - c.R; if (cd > farD) continue;
+            if (c.Trees.Count == 0 || c.Mesh == null || !f.Sphere(c.C, c.R + 8)) continue; float cd = Vector3.Distance(eye, c.C); if (cd - c.R > farD) continue; bool all = cd - c.R > 160;
             foreach (int i in c.Trees)
             {
-                var t = map.J.trees[i]; var p = new Vector2(t[0], t[1]); float d = Vector2.Distance(p, new(eye.X, eye.Z)); if (d > farD || d > 380 && (i & 1) == 1 && cull) continue; float y = map.Terrain(p.X, p.Y), sc = t[2]; if (d < 120 && !f.Sphere(new(p.X, y + 4 * sc, p.Y), 5 * sc)) continue;
-                float a = i * 1.7f, hs = sc * (.88f + .24f * ((i * 37 & 63) / 63f)); if (d > 380 && cull) hs *= 1.25f; var m = Matrix4x4.CreateScale(hs, sc, hs) * Matrix4x4.CreateRotationY(a) * Matrix4x4.CreateTranslation(p.X, y, p.Y); float g = .82f + .36f * ((i * 53 & 31) / 31f);
-                (d < nearD ? near : low)[(int)t[3] % 6].Add(m, new(g, g * (.95f + .1f * ((i * 11 & 7) / 7f)), g * .9f, (int)t[3] % 6 != 5 && false ? 3 : 0));
+                ref var p = ref placed[i]; var at = p.M.Translation; float sc = p.M.M22, d = Vector2.Distance(new(at.X, at.Z), new(eye.X, eye.Z)); if (d > farD || d > 480 && (i & 1) == 1 && cull) continue; if (!all && !f.Sphere(at + new Vector3(0, 4.5f * sc, 0), 5.5f * sc)) continue; DrawnTrees++; trees[d < nearD ? 0 : d < midD ? 1 : 2][(int)map.J.trees[i][3] % 6].Items.Add(p);
             }
         }
-        inst.Use(); foreach (var t in near) { t.Upload(); t.Draw(); } foreach (var t in low) { t.Upload(); t.Draw(); }
+        App.Own.Stop(); inst.Use(); foreach (var l in trees) foreach (var t in l) { t.Upload(); t.Draw(); }
+    }
+    // ---- blades of grass round the camera
+    InstancedMesh? grass; Vector3 grassAt = new(1e9f); readonly Dictionary<(int, int), Matrix4x4?> turf = new();
+    static MeshBuilder Tuft() { var m = new MeshBuilder(); var r = new Random(8); float R() => (float)r.NextDouble(); for (int i = 0; i < 120; i++) { float x = R() - .5f, z = R() - .5f, h = .07f + .11f * R() * R() + .02f, a = R() * 6.28f, w = .0065f + .005f * R(), lean = (R() - .5f) * .12f, l2 = (R() - .5f) * .12f; var s = new Vector3(MathF.Cos(a), 0, MathF.Sin(a)) * w; var o = new Vector3(x, -.01f, z); var k = o + new Vector3(lean * .35f, h * .6f, l2 * .35f); var t = o + new Vector3(lean, h, l2); uint c = M.Rgba(.8f + .2f * R(), .85f + .15f * R(), .8f, 1); m.Quad(o - s, o + s, k + s * .75f, k - s * .75f, c, Mat.Blade, Vector2.Zero, new(1, .6f)); m.Tri(k - s * .75f, k + s * .75f, t, c, Mat.Blade, new(0, .6f), new(1, .6f), new(.5f, 1)); } return m; }
+    public void DrawGrass(Vector3 eye, Frustum f, Interior? open)
+    {
+        const int N = 17; if (eye.Y - map.Terrain(eye.X, eye.Z) > 14) return; grass ??= new(Tuft()); App.Own.Start(); grass.Items.Clear(); int cx = (int)MathF.Floor(eye.X), cz = (int)MathF.Floor(eye.Z); if (turf.Count > 9000) turf.Clear();
+        for (int z = -N; z <= N; z++) for (int x = -N; x <= N; x++)
+            {
+                var k = (cx + x, cz + z); var c = new Vector2(k.Item1 + .5f, k.Item2 + .5f); float d = Vector2.Distance(c, new(eye.X, eye.Z)); if (d > N) continue;
+                if (!turf.TryGetValue(k, out var m)) { bool ok = true; for (int q = 0; q < 9 && ok; q++) { var p = c + new Vector2(q % 3 - 1, q / 3 - 1) * .56f; ok = map.SurfaceAt(p) is Surf.Grass && !map.Blocked(c, p + new Vector2(.01f, .01f)); } if (!ok) m = null; else { float h = map.Ground(c), dx = map.Ground(c + new Vector2(.5f, 0)) - map.Ground(c - new Vector2(.5f, 0)), dz = map.Ground(c + new Vector2(0, .5f)) - map.Ground(c - new Vector2(0, .5f)); m = new Matrix4x4(1, dx, 0, 0, 0, 1, 0, 0, 0, dz, 1, 0, c.X, h, c.Y, 1); } turf[k] = m; }
+                if (m is not { } b || open != null && (open.Contains(c) || open.Contains(c + new Vector2(.5f, .5f)) || open.Contains(c - new Vector2(.5f, .5f)) || open.Contains(c + new Vector2(.5f, -.5f)) || open.Contains(c + new Vector2(-.5f, .5f)))) continue; if (!f.Sphere(new(c.X, b.M42 + .1f, c.Y), .9f)) continue; float s = M.Smooth(N, N * .55f, d); int turn = (k.Item1 * 7 + k.Item2 * 13) & 3; var rot = turn switch { 0 => Matrix4x4.Identity, 1 => new(0, 0, 1, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 0, 1), 2 => new(-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1), _ => new Matrix4x4(0, 0, -1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1) }; grass.Items.Add(new(Matrix4x4.CreateScale(1, s, 1) * rot * b, new(1, 1, 1, 0)));
+            }
+        App.Own.Stop(); grass.Upload(); grass.Draw();
     }
 }

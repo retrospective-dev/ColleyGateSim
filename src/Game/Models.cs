@@ -67,27 +67,17 @@ public static class Models
         m.Box(X(0, .42f, -L - .045f), Vector2.UnitX, .26f, .055f, .01f, plateW, Mat.Solid); m.Box(X(0, s.Kind == CarKind.Bus ? .6f : .70f, L + .02f), Vector2.UnitX, .26f, .055f, .012f, plateY, Mat.Solid);
         return m;
     }
-    /// Unit wheel (radius 1, width 1) with alloy spokes, axle along x.
+    /// Unit wheel (radius 1, width 1) on an axle along x: rounded tyre, deep rim, ten thin spokes.
     public static MeshBuilder Wheel()
     {
-        var m = new MeshBuilder(); m.Cylinder(X(-.5f, 0, 0), X(.5f, 0, 0), 1, 1, 20, M.Hex(0x111113), Mat.Solid);
-        foreach (int s in new[] { -1, 1 }) { m.Cylinder(X(s * .49f, 0, 0), X(s * .52f, 0, 0), .66f, .62f, 16, M.Hex(0x3a3c40), Mat.Solid); for (int i = 0; i < 5; i++) { float a = i * M.Tau / 5; var d = X(0, MathF.Cos(a), MathF.Sin(a)); var w = X(0, -MathF.Sin(a), MathF.Cos(a)) * .11f; var o = X(s * .56f, 0, 0); m.Quad(o + w, o - w, o - w + d * .62f, o + w + d * .62f, M.Hex(0xb9bcc2), Mat.Solid); } }
-        return m;
-    }
-    /// Limb with its pivot at the origin, hanging down 1 unit.
-    public static MeshBuilder Limb() { var m = new MeshBuilder(); m.Cylinder(X(0, 0, 0), X(0, -1, 0), .55f, .38f, 7, M.Rgba(1, 1, 1), Mat.Plain); return m; }
-    public static MeshBuilder Torso()
-    { var m = new MeshBuilder(); uint c = M.Rgba(1, 1, 1); Vector3[] R(float y, float w, float d) => Enumerable.Range(0, 8).Select(i => { float a = (i + .5f) * M.Tau / 8; return X(MathF.Cos(a) * w, y, MathF.Sin(a) * d); }).ToArray(); var rs = new[] { R(0, .17f, .11f), R(.12f, .17f, .115f), R(.42f, .215f, .125f), R(.54f, .19f, .10f), R(.60f, .07f, .07f) };
-        for (int k = 0; k < rs.Length - 1; k++) for (int i = 0; i < 8; i++) { int j = (i + 1) % 8; m.Quad(rs[k][j], rs[k][i], rs[k + 1][i], rs[k + 1][j], c, Mat.Plain); } return m; }
-    public static MeshBuilder Head() { var m = new MeshBuilder(); m.Blob(X(0, .12f, 0), X(.085f, .115f, .1f), 2, M.Rgba(1, 1, 1), Mat.Plain); m.Cylinder(X(0, -.06f, 0), X(0, .06f, 0), .05f, .05f, 7, M.Rgba(1, 1, 1), Mat.Plain); return m; }
-    public static MeshBuilder Hair() { var m = new MeshBuilder(); m.Blob(X(0, .16f, .02f), X(.096f, .095f, .108f), 2, M.Rgba(1, 1, 1), Mat.Plain); return m; }
-    public static MeshBuilder Tree(int kind, bool near)
-    {
-        var m = new MeshBuilder(); var r = new Random(kind * 31 + 7); uint bark = M.Hex(0x4a3b2d), leaf = M.Hex(new[] { 0x5d7a34, 0x4c6b2c, 0x6d8038, 0x587331, 0x7d8a3f, 0x455f2e }[kind % 6]); float H = 5.5f + kind % 3 * .9f;
-        m.Cylinder(X(0, -.4f, 0), X(0, H * .62f, 0), .2f, .09f, near ? 7 : 4, bark, Mat.Plain, false);
-        if (kind == 5) { for (int i = 0; i < (near ? 4 : 2); i++) { float t = near ? i / 4f : i / 2f; m.Cylinder(X(0, 1 + t * 5.5f, 0), X(0, 3.8f + t * 5.5f, 0), 1.9f * (1 - t * .65f), .05f, near ? 10 : 6, leaf, Mat.Leaf, false); } return m; }
-        if (!near) { m.Blob(X(0, H * .78f, 0), X(2.2f, 2.3f, 2.2f), 1, leaf, Mat.Leaf, .13f, kind); return m; }
-        for (int i = 0; i < 7; i++) { float a = i * 2.4f + kind, q = i == 0 ? 0 : 1.15f; float s = i == 0 ? 1.75f : 1.0f + (float)r.NextDouble() * .5f; m.Blob(X(MathF.Cos(a) * q, H * .78f + (i == 0 ? .3f : (float)r.NextDouble() * 2.2f - 1.1f), MathF.Sin(a) * q), X(s, s * .88f, s), 2, leaf, Mat.Leaf, .16f, i + kind * 3); }
+        var m = new MeshBuilder(); const int n = 32; uint rubber = M.Hex(0x1b1b1e), wall = M.Hex(0x242428), rim = M.Hex(0xa9adb4), deep = M.Hex(0x1f2024), cap = M.Hex(0xc9ccd2); Vector3 C(float x, float r, int i) { float a = i * M.Tau / n; return X(x, MathF.Cos(a) * r, MathF.Sin(a) * r); }
+        void Band(float x0, float r0, float x1, float r1, uint c, Vector2 n0, Vector2 n1) { for (int i = 0; i < n; i++) { int k = m.V.Count; m.Quad(C(x0, r0, i), C(x0, r0, i + 1), C(x1, r1, i + 1), C(x1, r1, i), c, Mat.Solid); for (int q = k; q < m.V.Count; q++) { var v = m.V[q]; bool first = MathF.Abs(v.P.X - x0) < 1e-4f && MathF.Abs(MathF.Sqrt(v.P.Y * v.P.Y + v.P.Z * v.P.Z) - r0) < 1e-3f; var e = first ? n0 : n1; float l = MathF.Sqrt(v.P.Y * v.P.Y + v.P.Z * v.P.Z); v.N = Vector3.Normalize(new Vector3(e.X, v.P.Y / l * e.Y, v.P.Z / l * e.Y)); m.V[q] = v; } } }
+        Band(-.42f, 1, .42f, 1, rubber, new(-.3f, 1), new(.3f, 1)); foreach (int s in new[] { -1, 1 })
+        {
+            Band(s * .42f, 1, s * .52f, .91f, rubber, new(s * .3f, 1), new(s, .5f)); Band(s * .52f, .91f, s * .50f, .70f, wall, new(s, .5f), new(s, -.2f)); Band(s * .50f, .70f, s * .53f, .67f, rim, new(s, .2f), new(s, 0)); Band(s * .53f, .67f, s * .30f, .61f, rim, new(s * .3f, -1), new(s * .1f, -1)); Band(s * .30f, .61f, s * .30f, .02f, deep, new(s, 0), new(s, 0));
+            for (int i = 0; i < 10; i++) { float a = i * M.Tau / 10; var d = X(0, MathF.Cos(a), MathF.Sin(a)); var w = X(0, -MathF.Sin(a), MathF.Cos(a)); var h = X(s * .49f, 0, 0); var e = X(s * .50f, 0, 0) + d * .655f; m.Quad(h + w * .055f, h - w * .055f, e - w * .034f, e + w * .034f, rim, Mat.Solid); var bk = X(-s * .12f, 0, 0); m.Quad(h + w * .055f, e + w * .034f, e + w * .034f + bk, h + w * .055f + bk, M.Hex(0x6d7077), Mat.Solid); m.Quad(h - w * .055f, e - w * .034f, e - w * .034f + bk, h - w * .055f + bk, M.Hex(0x6d7077), Mat.Solid); }
+            Band(s * .50f, .13f, s * .545f, .10f, cap, new(s, .4f), new(s, .2f)); Band(s * .545f, .10f, s * .55f, .005f, cap, new(s, .1f), new(s, 0));
+        }
         return m;
     }
 }

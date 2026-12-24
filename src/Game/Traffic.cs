@@ -103,9 +103,11 @@ public sealed class Traffic
 }
 
 /// Pedestrians walk the pavements, always turning left, so they circle blocks without stepping into the road.
+/// What one passer-by is wearing.
+public sealed class Kit { public FigureData look; public int outfit, hair; public float seed, wide; }
 public sealed class People
 {
-    public sealed class Ped { public Vector2 Pos, Dir, Push; public float D, Speed, Phase, Scale, Pause, Fall; public Path P = null!; public int Edge, Style; public bool Fwd; public Vector3 Skin, Top, Legs, Hair; }
+    public sealed class Ped { public Vector2 Pos, Dir, Push; public float D, Speed, Phase, Scale, Pause, Fall; public Path P = null!; public int Edge, Style; public bool Fwd; public Vector3 Skin, Top, Legs, Hair; public Kit? Kit; }
     readonly Map map; readonly World world; readonly Random r = new(3); public readonly List<Ped> All = new(); public int Target = 60; static readonly Vector3[] Skins = [new(.86f, .66f, .54f), new(.93f, .75f, .64f), new(.55f, .36f, .25f), new(.38f, .24f, .17f), new(.74f, .54f, .4f)];
     public People(Map m, World w) { map = m; world = w; }
     Path Walk(int i, bool f) { var e = map.Edges[i]; var pts = f ? e.Pts : e.Pts.Reverse().ToArray(); int A = f ? e.a : e.b, B = f ? e.b : e.a; float o = e.w / 2 + e.v * .5f, ra = map.At[A].Count > 2 ? MathF.Min(world.NodeR(A) + 1, e.Len * .4f) : 0, rb = map.At[B].Count > 2 ? MathF.Min(world.NodeR(B) + 1, e.Len * .4f) : 0; var raw = new Path(pts); var l = new List<Vector2>(); float end = e.Len - rb; int n = Math.Max(1, (int)((end - ra) / 4)); // hug the kerb where buildings pinch the pavement
@@ -123,7 +125,7 @@ public sealed class People
         foreach (var p in All)
         {
             foreach (var v in near) { var rel = p.Pos - v.Pos; if (rel.LengthSquared() > 200) continue; float a = Vector2.Dot(rel, M.Norm(v.Vel)), l = M.Cross(M.Norm(v.Vel), rel); if (a > -2 && a < 2 + v.S.Len / 2 + v.Speed * .8f && MathF.Abs(l) < v.S.Wid / 2 + .75f && map.SurfaceAt(v.Pos + v.F * 2) != Surf.Road | MathF.Abs(l) < v.S.Wid / 2 + .3f) { p.Push += M.RightOf(M.Norm(v.Vel)) * (l >= 0 ? 1 : -1) * 16 * dt; p.Pause = 1.2f; } } // leap clear
-            p.Push *= MathF.Exp(-1.2f * dt); if (p.Push.Length() > 3) p.Push = M.Norm(p.Push) * 3; if (p.Pause > 0) { p.Pause -= dt; p.Phase *= .9f; } else { p.D += p.Speed * dt; p.Phase += p.Speed * dt * 4.1f; }
+            p.Push *= MathF.Exp(-1.2f * dt); if (p.Push.Length() > 3) p.Push = M.Norm(p.Push) * 3; if (p.Pause > 0) { p.Pause -= dt; } else { p.D += p.Speed * dt; p.Phase += p.Speed * dt * Motion.Rate(0) / p.Scale; }
             if (p.D >= p.P.Len) Turn(p); var q = p.P.Pos(MathF.Min(p.D, p.P.Len), out var dir); var to = q + p.Push; var d = to - p.Pos; float mv = d.Length(); p.Pos += mv > 6 * dt ? d / mv * 6 * dt : d; p.Dir = M.Norm(Vector2.Lerp(p.Dir, dir, M.Damp(6, dt)));
         }
     }
