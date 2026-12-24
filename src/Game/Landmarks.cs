@@ -90,7 +90,7 @@ public sealed partial class World
         void Hood(float s0, float s1) => q.Slope(q.At(s0, -.75f, h + 2.35f), q.At(s1, -.75f, h + 2.35f), q.At(s1 - .15f, 0, h + 2.95f), q.At(s0 + .15f, 0, h + 2.95f), tile);
         float w = sp / 4; for (int i = 0; i < 3; i++) { float s0 = i * w + (i == 2 ? 1.05f : .25f), s1 = (i + 1) * w - .2f + (i == 2 ? .15f : 0); q.Bay(s0, s1, low, h + .6f, h + 2.4f, white, frame, .3f + i * .2f); Hood(s0 - .2f, s1 + .2f); }
         q.Panel(false, 0, 2 * w - .05f, 2 * w + .87f, h, h + 2.1f, .04f, M.Hex(0xeeeeea, 1), Mat.Door); q.Box(2 * w - .2f, 2 * w + 1.0f, -.4f, 0, h + 2.2f, h + 2.32f, frame);
-        q.Panel(false, 0, 3 * w + .25f, sp - .15f, low, h + .75f, .05f, M.Hex(0x9a5540), Mat.Brick, new(w, 1.2f)); q.Panel(false, 0, 3 * w + .25f, sp - .15f, h + .75f, h + 2.4f, .05f, frame & 0xffffff | 90u << 24, Mat.ShopGlass, new(MathF.Round(w / 1.5f) * 1.5f, 1.9f)); Hood(3 * w + .1f, sp - .05f);
+        q.Panel(false, 0, 3 * w + .25f, sp - .15f, low, h + .75f, .05f, M.Hex(0x9a5540), Mat.Brick, new(w, 1.2f)); q.Panel(false, 0, 3 * w + .25f, sp - .15f, h + .75f, h + 2.4f, .05f, frame & 0xffffff | 0x15u << 24, Mat.ShopGlass, new(MathF.Round(w / 1.5f) * 1.5f, 1.9f)); Hood(3 * w + .1f, sp - .05f);
 
         // ---- openings, so the inside matches
         shell.Floor = g; shell.Eave = back; shell.Storey = 2.95f; shell.Cuts.Add((0, sp)); Rec(0, L - 1.65f, L - .65f, g, g + 2.15f, Hole.Door, 0xff27262a, g); Rec(0, 2 * w - .05f, 2 * w + .87f, h, h + 2.1f, Hole.Door, 0xffeaeeee, h);

@@ -112,7 +112,7 @@ public sealed class People
     {
         public Vector2 Pos, Dir, Push; public float D, Speed, Phase, Scale, Pause; public Path P = null!; public int Edge, Style; public bool Fwd; public Vector3 Skin, Top, Legs, Hair;
         /// Down counts the seconds left on the ground, Fear the seconds left running away.
-        public float Down, Fear, Lift, Tilt; public Vector3 Fly; public bool Talk, Officer; public Vector2 Threat; public float Seed; public Vector2 Stand; public bool Upright => Down <= 0;
+        public float Down, Fear, Lift, Tilt; public Vector3 Fly; public bool Talk, Officer, Grubb; public Vector2 Threat; public float Seed; public Vector2 Stand; public bool Upright => Down <= 0;
     }
     readonly Map map; readonly World world; readonly Random r = new(3); public readonly List<Ped> All = new(); public int Target = 110; public static readonly Vector3[] Skins = [new(.86f, .66f, .54f), new(.93f, .75f, .64f), new(.55f, .36f, .25f), new(.38f, .24f, .17f), new(.74f, .54f, .4f)];
     public static readonly Vector3[] Clothes = [new(.86f, .20f, .16f), new(.16f, .36f, .74f), new(.95f, .74f, .18f), new(.20f, .58f, .36f), new(.92f, .91f, .86f), new(.14f, .15f, .20f), new(.52f, .26f, .62f), new(.94f, .50f, .18f), new(.38f, .72f, .80f), new(.92f, .46f, .60f), new(.46f, .48f, .52f), new(.56f, .36f, .24f)], Trousers = [new(.15f, .22f, .42f), new(.12f, .12f, .15f), new(.34f, .34f, .38f), new(.50f, .42f, .30f), new(.24f, .34f, .55f), new(.30f, .20f, .16f)];

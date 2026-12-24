@@ -2,7 +2,7 @@ using System.Numerics;
 using Phyrexian;
 namespace ColleyGate.Game;
 
-public enum Do { Go, Collect, Smash, Tail, Wreck, Lose, Beat, Stop, Nab }
+public enum Do { Go, Collect, Smash, Tail, Wreck, Lose, Beat, Stop, Nab, Brawl }
 /// One thing to do. Pace is how fast (m/s) the clock expects you to get there, 0 for no clock.
 public sealed record Step(Do What, string Text, Vector2 To = default, float Pace = 0, int N = 0, CarKind Kind = CarKind.Van, string Who = "", int Item = 7);
 /// Needs is the only sort of car the job can be done in, if there is one.
@@ -12,7 +12,7 @@ public sealed class Local { public string Name = ""; public Vector2 At, Dir, Ker
 public sealed class Active
 {
     public Job Job = null!; public int Index, Step, Got; public float Clock = -1, Far, Near, Banner = 2.5f; public Vehicle? Target; public Driver? Dr; public readonly List<Vector2> Things = new(); public Vector2 Goal; public Path? Way; public float WayT; public CarKind Came; /// For work that is not part of the story: what happens after.
-    public Action? Won, Lost; public bool Side; public Runner? Run; public float Pinned; public Vector3 Paint;
+    public Action? Won, Lost; public bool Side; public Runner? Run; public List<Heavy> Foes = []; public float Pinned; public Vector3 Paint;
     public Step Now => Job.Steps[Step];
 }
 
@@ -64,7 +64,7 @@ public sealed partial class Sim
         var a = Job!; var s = a.Now; a.Clock = -1; a.Got = 0; a.Far = a.Near = a.Pinned = 0; a.Run = null; a.Things.Clear(); a.Banner = 2.5f; a.Way = null; a.WayT = 0; a.Goal = s.To == default ? default : RoadAt(s.To).at;
         switch (s.What)
         {
-            case Do.Go: foreach (var l in Locals) if (Vector2.Distance(l.At, a.Goal) < 40) a.Goal = l.Kerb; if (s.Pace > 0) a.Clock = 25 + Length(Focus, a.Goal) / s.Pace; break;
+            case Do.Go: if (!a.Side) foreach (var l in Locals) if (Vector2.Distance(l.At, a.Goal) < 40) a.Goal = l.Kerb; if (s.Pace > 0) a.Clock = 25 + Length(Focus, a.Goal) / s.Pace; break;
             case Do.Collect:
                 // strung out along the way there, so that there is a line to drive
                 var from = a.Step > 0 && a.Target != null ? a.Target.Pos : Focus; var way = Vector2.Distance(from, a.Goal) > 150 ? Roads.Go(from, a.Goal) : Roads.Go(a.Goal, RoadAt(Furlong).at); way ??= new Path([from, a.Goal]); var r = new Random(a.Index * 31 + 5); float len = MathF.Min(way.Len, 90 * s.N); for (int i = 0; i < s.N; i++) { var p = way.Pos(MathF.Min(way.Len - 2, 25 + (len - 30) * i / MathF.Max(1, s.N - 1)), out var d); float side = ((float)r.NextDouble() - .5f) * 5; a.Things.Add(Map.SurfaceAt(p + M.RightOf(d) * side) == Surf.Road && Map.Push(p + M.RightOf(d) * side, 1.3f) == Vector2.Zero ? p + M.RightOf(d) * side : p); }
@@ -75,7 +75,8 @@ public sealed partial class Sim
             case Do.Beat: { var f = Car ?? Mine; var (at, dir) = Ahead(10); Spawn_(s, at, dir); a.Target!.Boost = 1; if (Roads.Go(at, a.Goal, dir) is { } w) a.Dr!.Follow(w); a.Dr!.Top = 24; break; }
             case Do.Lose: Offend(1.1f); Offend(1); break;
             case Do.Stop: { var (at, dir) = Ahead(85); Spawn_(s, at, dir); a.Dr!.Top = s.Pace; break; }
-            case Do.Nab: a.Run = LetRun(); break;
+            case Do.Nab: a.Run = LetRun(); if (s.Who == "Nev") { var b = a.Run.P; b.Top = new(.46f, .20f, .62f); b.Legs = Purple * .5f; b.Hair = new(.70f, .70f, .74f); b.Style = 3; b.Scale = 1.28f; b.Grubb = true; } break;
+            case Do.Brawl: SquareUp(a); break;
         }
     }
     (Vector2, Vector2) Ahead(float by)
@@ -106,7 +107,7 @@ public sealed partial class Sim
         if ((a.WayT -= dt) <= 0) { a.WayT = 1.5f; var to = Aim(); a.Way = to is { } g && Vector2.Distance(g, me) > 25 ? Roads.Go(me, g, Car?.F ?? default) : null; }
         switch (s.What)
         {
-            case Do.Go: if (Vector2.Distance(me, a.Goal) < (Car != null ? 7 : 4) && (Car == null || Car.Speed < 9) && right) Next(); break;
+            case Do.Go: if ((Vector2.Distance(me, a.Goal) < (Car != null ? 7 : 4) || a.Side && Car == null && Vector2.Distance(me, s.To) < 5) && (Car == null || Car.Speed < 9) && right) Next(); break;
             case Do.Collect: for (int i = a.Things.Count - 1; i >= 0; i--) if (right && Vector2.Distance(me, a.Things[i]) < (Car != null ? 3.4f : 1.6f)) { a.Things.RemoveAt(i); a.Got++; a.WayT = 0; Audio.Coin(); Show(FxKind.Pow, On(me, 2.4f), default, .9f, $"{a.Got} OF {s.N}"); } if (a.Things.Count == 0) Next(); break;
             case Do.Smash: if (Smashed > a.Got) { a.Got = Smashed; if (a.Got >= s.N) Next(); } break;
             case Do.Lose: if (!Wanted) Next(); break;
@@ -114,11 +115,12 @@ public sealed partial class Sim
             case Do.Wreck: { float gap = Vector2.Distance(me, a.Target!.Pos); if (a.Target.Hp <= 0) { a.Goal = a.Target.Pos; if (a.Target.Wreck) Next(); break; } a.Far = gap > 320 ? a.Far + dt : 0; if (a.Far > 8) Fail("They got away"); break; }
             case Do.Stop: { float gap = Vector2.Distance(me, a.Target!.Pos); a.Pinned = gap < 8.5f && a.Target.Speed < 3 && a.Banner < 0 ? a.Pinned + dt : MathF.Max(0, a.Pinned - dt); if (a.Target.Hp <= 45 || a.Pinned > 1.6f) { a.Target.Vel *= .3f; Show(FxKind.Pow, On(a.Target.Pos, 2.4f), default, 1.4f, "NICKED!"); Next(); break; } a.Far = gap > 260 ? a.Far + dt : 0; if (a.Far > 8) Fail("They got away"); break; }
             case Do.Nab: ChaseOnFoot(a, dt); break;
+            case Do.Brawl: Brawl(a, dt); break;
             case Do.Beat: if (Vector2.Distance(me, a.Goal) < 11) Next(); else if (a.Dr!.P is { } bp && a.Dr.D > bp.Len - 9 || a.Target!.Wreck) { if (a.Target!.Wreck) Next(); else Fail($"{s.Who} got there first"); } break;
         }
     }
     /// Where the arrow points.
-    public Vector2? Aim() => Job is not { } a ? null : a.Now.What switch { Do.Go or Do.Beat => a.Goal, Do.Collect => a.Things.Count > 0 ? a.Things[0] : null, Do.Tail or Do.Wreck or Do.Stop => a.Target?.Pos, Do.Nab => a.Run?.P.Pos, Do.Smash => Junks.Where(j => j.Gone <= 0).Select(j => (Vector2?)j.At).MinBy(p => Vector2.DistanceSquared(p!.Value, Focus)), _ => null };
+    public Vector2? Aim() => Job is not { } a ? null : a.Now.What switch { Do.Go or Do.Beat => a.Goal, Do.Collect => a.Things.Count > 0 ? a.Things[0] : null, Do.Tail or Do.Wreck or Do.Stop => a.Target?.Pos, Do.Nab => a.Run?.P.Pos, Do.Brawl => a.Foes.Where(h => !h.Out).Select(h => (Vector2?)h.P.Pos).MinBy(p => Vector2.DistanceSquared(p!.Value, Focus)) ?? a.Goal, Do.Smash => Junks.Where(j => j.Gone <= 0).Select(j => (Vector2?)j.At).MinBy(p => Vector2.DistanceSquared(p!.Value, Focus)), _ => null };
     void Next()
     {
         var a = Job!; Audio.Beep(1040); bool keep = a.Step + 1 < a.Job.Steps.Length && a.Job.Steps[a.Step + 1] is { What: Do.Wreck } n && n.Kind == a.Now.Kind || a.Now.What == Do.Wreck; if (!keep) Away(); if (++a.Step < a.Job.Steps.Length) { Start_(); if (a.Now.What is not (Do.Wreck or Do.Stop)) a.Target = null; return; }
@@ -126,7 +128,7 @@ public sealed partial class Sim
     }
     /// The quarry goes back to being an ordinary parked car.
     void Away() { if (Job?.Target is not { } v) return; if (!v.Wreck && !Parked.Contains(v)) { v.Vel = default; Park(v); } Job.Target = null; }
-    void Drop() { Away(); Job = null; }
+    void Drop() { Away(); if (Job is { } a) Stand(a); Job = null; }
     void Fail(string why) { if (Job is not { } a) return; if (a.Side) { Drop(); Audio.Thud(.5f); Say(why); a.Lost?.Invoke(); return; } Failed = (a.Job.Name, why, a.Index, 0); Drop(); Audio.Thud(.5f); }
     public void QuitJob() { if (Job is not { } a) return; Drop(); Say("Job abandoned"); if (a.Side) a.Lost?.Invoke(); }
     /// Straight back to the start of the job, with something to drive.

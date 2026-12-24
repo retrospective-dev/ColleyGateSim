@@ -8,11 +8,11 @@ public sealed class Runner { public People.Ped P = null!; public Path? Way; publ
 /// The police side: shifts, calls on the radio, arrests and promotion.
 public sealed partial class Sim
 {
-    static readonly (string name, int points)[] Ranks = [("Special", 0), ("Constable", 4), ("Sergeant", 12), ("Inspector", 25), ("Superintendent", 45), ("Chief Constable", 75)];
+    static readonly (string name, int points)[] Ranks = [("Special", 0), ("Constable", 4), ("Sergeant", 12), ("Inspector", 25), ("Chief Inspector", 45), ("Chief Constable", 75)];
     public bool Duty; public int Points; public float Blame; float callIn; int lastCall = -1; Vehicle? patrol; public int Rank => Array.FindLastIndex(Ranks, r => Points >= r.points); public string RankName => Ranks[Rank].name; public int NextRank => Rank + 1 < Ranks.Length ? Ranks[Rank + 1].points : 0; public int Wage(int basic) => (int)(basic * (1 + .3f * Rank) / 5) * 5;
     public void SignOn()
     {
-        if (!Playing || Duty) return; Duty = true; Blame = 0; Heat = 0; callIn = 5; Ringing = null; Failed = null; var n = Nick; Tidy(n.Kerb); if (Mine is { } m && m != Car && Vector2.Distance(m.Pos, n.Kerb) < 7) { Unpark(m); loose.Remove(m); m.Pos = n.Kerb - M.Fwd(n.KerbYaw) * 7.5f; m.Snap(Map); Park(m); }
+        if (!Playing || Duty) return; Duty = true; GoStraight(); Blame = 0; Heat = 0; callIn = 5; Ringing = null; Failed = null; var n = Nick; Tidy(n.Kerb); if (Mine is { } m && m != Car && Vector2.Distance(m.Pos, n.Kerb) < 7) { Unpark(m); loose.Remove(m); m.Pos = n.Kerb - M.Fwd(n.KerbYaw) * 7.5f; m.Snap(Map); Park(m); }
         if (patrol != null && patrol != Car) RemoveCar(patrol); patrol = new Vehicle(Tune(Models.Spec(CarKind.Police), Math.Min(3, Rank), Math.Min(3, Rank), Math.Min(3, Rank), Math.Min(3, Rank)), n.Kerb, n.KerbYaw, new(.95f, .96f, .98f)); patrol.Snap(Map); Park(patrol); Say($"On duty, {RankName}. Your car's outside"); Dirty = true;
     }
     public void SignOff() { if (!Duty) return; Duty = false; Ringing = null; if (Job is { Side: true }) QuitJob(); if (patrol != null && patrol != Car && Vector2.Distance(patrol.Pos, Focus) > 40) { RemoveCar(patrol); patrol = null; } Say("Off duty"); Dirty = true; }
@@ -26,7 +26,7 @@ public sealed partial class Sim
     Vector2? Somewhere(float least, float most) { for (int i = 0; i < 60; i++) { var e = Map.Edges[Rand(Map.Edges.Length)]; if (!e.Drivable || e.v <= 0 || e.Len < 25) continue; var p = new Path(e.Pts).Pos(e.Len / 2, out _); float d = Vector2.Distance(p, Focus); if (d < least || d > most || NearSchool(p, 130) || MathF.Abs(p.X) > Map.HX - 90 || MathF.Abs(p.Y) > Map.HZ - 90) continue; if (Roads.Go(Focus, p) is { } w && w.Len < d * 2.6f + 80) return p; } return null; }
     public void Call_(int which = -1)
     {
-        int n = Rank >= 2 ? 6 : 5, k = which >= 0 ? which : Rand(n); if (which < 0 && k == lastCall) k = (k + 1) % n; lastCall = k; if (Somewhere(150, 520) is not { } at) return; string street = Map.StreetAt(at, out _); if (street == "") street = "town"; float r = Rank;
+        int n = Rank >= 2 ? 6 : 5, k = which >= 0 ? which : Rand(n); if (which < 0 && k == lastCall) k = (k + 1) % n; if (which < 0 && Grubbs && Rand(5) < 2) k = 6 + Rand(3); lastCall = k; if (k >= 6 && (GrubbCall(k) || which >= 0)) return; if (k >= 6) k = Rand(n); if (Somewhere(150, 520) is not { } at) return; string street = Map.StreetAt(at, out _); if (street == "") street = "town"; float r = Rank;
         Vector3[] paints = [new(.80f, .12f, .10f), new(.95f, .72f, .08f), new(.12f, .45f, .20f), new(.35f, .12f, .45f)]; var paint = paints[Rand(paints.Length)];
         void Radio(string text, string name, int pay, int points, string after, params Step[] steps) => Ring_("Radio", text, 16, () => Side(name, Wage(pay), after, steps, () => Earn(points), null, paint), () => { });
         switch (k)
@@ -55,6 +55,6 @@ public sealed partial class Sim
     }
     void ChaseOnFoot(Active a, float dt)
     {
-        if (a.Run is not { } r) { Fail("They got away"); return; } float gap = Vector2.Distance(Focus, r.P.Pos); a.Far = gap > 130 ? a.Far + dt : 0; if (a.Far > 7) { Fail("They got away"); return; } if (Car != null || gap > 1.6f) return; Show(FxKind.Pow, On(r.P.Pos, 2.2f), default, 1.4f, "NICKED!"); Next();
+        if (a.Run is not { } r) { Fail("They got away"); return; } float gap = Vector2.Distance(Focus, r.P.Pos); a.Far = gap > 130 ? a.Far + dt : 0; if (a.Far > 7) { Fail("They got away"); return; } if (Car != null || gap > 1.6f) return; Show(FxKind.Pow, On(r.P.Pos, 2.2f), default, 1.4f, Duty ? "NICKED!" : "GOTCHA!"); Next();
     }
 }

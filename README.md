@@ -33,8 +33,16 @@ Doors are not shared between players: each player opens their own.
 - **Jobs:** ten of them, told as a story. Whoever has the next one stands in a pink ring (pink dot on the map): press E to talk. Fetching, collecting, following, chasing, racing and shaking off the police. If one goes wrong, E tries again. Two need a particular car. After the last, they come round again for half the money. The people are made up.
 - **Golden gnomes:** thirty hidden round town, with a prize for finding them all. The full map (M) keeps count.
 - **Making a living:** two ways, and you can switch between them. The full map (M) numbers every place and lists what it costs. All of it is off when playing together.
-  - **Business:** walk up to a For Sale board and press E. Nine shops, three warehouses and five homes, all in real buildings with made-up names. A shop takes money while it has stock: fetch it from the Cash and Carry, or pay double to have it delivered. Expand it, or hire a manager to bank the till. A warehouse keeps every shop you own stocked; a van carries four loads, a bus six. Press N when a shop rings to say it has been robbed, and stop the van to get the money back. Live in a home (sleep until morning, change clothes, wake there after a knock) or let it out for rent.
+  - **Business:** walk up to a For Sale board and press E. Nine shops, three warehouses and five homes, all in real buildings with made-up names. A shop takes money while it has stock: fetch it from the Cash and Carry, or pay double to have it delivered. Expand it, or hire people to run it. A warehouse keeps every shop you own stocked; a van carries four loads, a bus six. Press N when a shop rings to say it has been robbed, and stop the van to get the money back. Live in a home (sleep until morning, change clothes, wake there after a knock) or let it out for rent.
   - **Police:** sign up at the Cradley Nick board. You get a uniform and a patrol car, and calls come over the radio: N takes one. Pull cars over by ramming them or boxing them in, and get out to grab people on foot. Points bring promotion through six ranks, with better pay and a faster car. Cause trouble and you are sent home.
+  - **The Grubbs:** a made-up family who already run seven of the places you want (purple boards, purple on the map).
+    - **Taking a place:** buy them out, wreck their van or start on the lads outside to loosen their grip, then turf them out and have it cheap. Trading well next door wears them down too.
+    - **What they do back:** bricks through windows, price wars, stolen vans, "insurance", and moving in when a shop's hold runs out.
+    - **As a police officer:** calls about them build evidence. Three gets a warrant for one place.
+    - **Big Nev:** once only Overend Depot is left, or you are a Chief Inspector with five evidence, go and finish it.
+  - **Staff:** shopkeepers bank the takings, security sees trouble off and drivers fill warehouses. New faces every morning. Read what it says about them: some are robbing you. Do not pay them for ten hours and they walk.
+  - **Shopfronts:** pick the colour, the name and an awning. The window shows what is really in stock.
+  - **Dodgy gear:** 70% more takings, until the police notice. You cannot sell it and be in the police.
 - **Street furniture:** lamp posts, signs, signals, bus stops, walls and fences break if hit at over 30 mph, and are put back once you are well away. Buildings, trees and phone boxes don't.
 - **Cars:** fifteen of them, ordered from the red phone boxes (blue dots on the map): press E at one, pick with left and right, paint with up and down, Enter to choose. The first, a little white 80s-style hot hatch, is free, thirteen are bought, and one is the prize for winning every race. Your car is brought round to the kerb. Blow it up and it has to be paid for before you can have it again. Cars, paint and damage bills are saved. You can still jump into any parked or slow-moving car you see, but you don't get to keep it.
 - **Upgrades:** at a phone box, press Tab on a car you own. Engine, tyres, armour and boost, three stages each, dearer on dearer cars. They show on the car, survive a wreck and are saved. Everyone drives standard cars when playing together.
@@ -50,6 +58,7 @@ Doors are not shared between players: each player opens their own.
 - `src/Game/Garage.cs`, `src/Game/GarageView.cs` - phone boxes and the cars you own; `src/Game/ComicCars.cs`, `src/Game/FineCars.cs` - how cars look
 - `src/Game/Folk.cs` - the people, sculpted in code: bodies, clothes, hair, faces; `src/Game/Figure.cs` - how they move and what they wear
 - `src/Game/Empire.cs` - property and trade; `src/Game/Beat.cs` - police work; `src/Game/PlaceView.cs` - their boards and pages; `src/Game/EmpireTest.cs` plays them
+- `src/Game/Turf.cs` - the Grubbs; `src/Game/Staff.cs` - staff, dodgy gear and the books; `src/Game/Fronts.cs` - shopfronts that change; `src/Game/TurfTest.cs` plays them
 - `src/Game/Fixtures.cs` - street furniture that breaks
 - `src/Game/ActionTest.cs` - plays all of it without a screen
 
@@ -93,7 +102,7 @@ A script is a module in a plain `.cs` file in `content/scripts`. Save it and the
 2. Edit it in any text editor. For suggestions as you type, open the `content/scripts` folder in VS Code or Visual Studio with the .NET 10 SDK installed.
 3. Save.
 
-`StuntJumps.cs` is a working example, and `_BigBall.cs` starts working once its underscore is removed. Scripts can listen for crashes, drifts, races, jobs and arrests; add cars and people; draw shapes, labels and imported models; read keys; put text on screen; and keep numbers between games. `src/Game/Scripting.cs` lists everything. To replace a built-in part, switch it off with `Host.Switch(Host.Find("Police")!, false)` and do its work in the script.
+`StuntJumps.cs` is a working example, and `_BigBall.cs` starts working once its underscore is removed. Scripts can listen for crashes, drifts, races, jobs, arrests and places changing hands (`TurfChanged`); add cars and people; draw shapes, labels and imported models; read keys; put text on screen; and keep numbers between games. `src/Game/Scripting.cs` lists everything. To replace a built-in part, switch it off with `Host.Switch(Host.Find("Police")!, false)` and do its work in the script.
 
 A script is a full program with the same access to your computer as the game, so only use ones you trust. Scripts are off while playing together, unless they say `Online => true`.
 
@@ -110,7 +119,7 @@ OpenTK supplies only the OpenGL/GLFW bindings, StbImageSharp reads pictures insi
     dotnet run -c Release -- --selftest
     dotnet run -c Release -- --selftest --inside     # or --walk, --reach, --engine, --town, --action, --empire, --race, --jobs, --scripts for one part
     dotnet run -c Release -- --shot out.png --car --hour 21 --weather 2 --sim 5 --throttle 0.6
-    dotnet run -c Release -- --shot out.png --scene drift --sim 1.1   # or race, chase, shoot, boom, police, nicked, phone, booth, lineup, faces, leap, tumble, talk, giver, job, gnome, smash, place, cop, mine
+    dotnet run -c Release -- --shot out.png --scene drift --sim 1.1   # or race, chase, shoot, boom, police, nicked, phone, booth, lineup, faces, leap, tumble, talk, giver, job, gnome, smash, place, cop, mine, front, grubb, page, ending
 
 ## What is real and what is not
 Roads, street names, building footprints, most building heights, terrain (4 m grid from the 2 m LIDAR survey), tree positions and heights, woods, streams, the railway, bus stops, post boxes, crossings and shop names/positions come from open data. Facades, roofs, colours, gardens, fences, parked cars, lamp posts and everything indoors are generated. The Little Chop House and the terrace joined to it, the Round of Beef and the boarded-up row at the Colley Lane corner are modelled from photographs (`src/Game/Landmarks.cs`); the parts no photograph shows are guessed. A shopfront's real colours and layout go in `tools/shops.json`. To add or fix a shop sign, edit `SIGNS`/`SHORT` in `tools/bake_map.py` and bake again.
