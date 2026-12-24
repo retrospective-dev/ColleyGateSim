@@ -51,9 +51,11 @@ public sealed partial class App
         JunkFx(dt);
         // race starts, gates and things to pick up
         if (s.Playing && s.Race == null) foreach (var q in s.Starts) if (Vector2.DistanceSquared(q.at, s.Focus) < 220 * 220) { padM.Add(Matrix4x4.CreateScale(5.5f + .25f * MathF.Sin(time * 3), 3, 5.5f + .25f * MathF.Sin(time * 3)) * Matrix4x4.CreateRotationY(time * .5f) * Matrix4x4.CreateTranslation(s.Map.On(q.at, .12f)), new(1.1f, .55f, .03f, 0)); Arch(q.at, q.dir, new(1, .80f, .12f)); }
+        if (s.Playing) JobMarks();
         if (s.Race is { } r) for (int i = r.Next; i < Math.Min(r.Next + 2, r.Gates.Count); i++) { var p = r.P.Pos(r.Gates[i], out var d); bool last = i == r.Gates.Count - 1; Arch(p, d, last ? new(1, .25f, .2f) : i == r.Next ? new(1, .82f, .15f) : new(.55f, .75f, .85f)); }
         if (s.Playing) foreach (var q in s.Pickups) if (q.Gone <= 0 && Vector2.DistanceSquared(q.At, s.Focus) < 120 * 120) crateM.Add(Matrix4x4.CreateRotationY(time * 1.6f) * Matrix4x4.CreateTranslation(s.On(q.At, .62f + .09f * MathF.Sin(time * 2.4f + q.At.X))), q.Kind switch { 0 => new(.95f, .20f, .20f, 0), 1 => new(.95f, .62f, .12f, 0), 2 => new(.20f, .55f, .95f, 0), _ => new(.28f, .80f, .32f, 0) });
-        void Arch(Vector2 p, Vector2 d, Vector3 c) => archM.Add(Matrix4x4.CreateScale(5.2f, 1.15f, 1.15f) * Matrix4x4.CreateRotationY(-M.Yaw(d)) * Matrix4x4.CreateTranslation(s.Map.On(p)), new(c, 0));
+        void Arch(Vector2 p, Vector2 d, Vector3 c) => ArchAt(p, d, c); }
+    void ArchAt(Vector2 p, Vector2 d, Vector3 c) { var s = sim; archM.Add(Matrix4x4.CreateScale(5.2f, 1.15f, 1.15f) * Matrix4x4.CreateRotationY(-M.Yaw(d)) * Matrix4x4.CreateTranslation(s.Map.On(p)), new(c, 0));
     }
     /// Blue lights, and the glow they throw.
     void Blues(Vehicle v, bool on)
@@ -74,13 +76,14 @@ public sealed partial class App
     {
         var s = sim; if (!s.Playing) return; var fw = M.Fwd(s.LookYaw); var rt = M.Right(s.LookYaw); var o = s.Focus; void Blip(Vector2 p, float size, uint col, bool edge) { var d = p - o; var q = new Vector2(Vector2.Dot(d, rt), -Vector2.Dot(d, fw)) / zoom * R; float l = q.Length(); if (l > R - 7) { if (!edge) return; q *= (R - 7) / l; } ui.Rect(cx + q.X - size / 2 - 1.5f, cy + q.Y - size / 2 - 1.5f, size + 3, size + 3, M.Hex(0x15101a), (size + 3) / 2); ui.Rect(cx + q.X - size / 2, cy + q.Y - size / 2, size, size, col, size / 2); }
         if (s.Race is { } r) { for (float k = r.D + 8; k < MathF.Min(r.End, r.D + 420); k += 9) Blip(r.P.Pos(k, out _), 3.5f, M.Hex(0xffd21f), false); foreach (var q in r.Rivals) if (!q.Out) Blip(q.V.Pos, 7, M.Rgba(q.V.Colour.X, q.V.Colour.Y, q.V.Colour.Z), false); if (r.Next < r.Gates.Count) Blip(r.P.Pos(r.Gates[r.Next], out _), 9, M.Hex(0xffffff), true); }
-        else { foreach (var q in s.Booths) Blip(q.At, 7, M.Hex(0x22c7e8), false); foreach (var q in s.Starts) Blip(q.at, 11, M.Hex(0xffb81f), true); } foreach (var q in s.Pickups) if (q.Gone <= 0) Blip(q.At, 5, q.Kind switch { 0 => M.Hex(0xf03c3c), 1 => M.Hex(0xf09a20), 2 => M.Hex(0x3c90f0), _ => M.Hex(0x4cd050) }, false);
+        else if (s.Job is { } jb) { if (jb.Way is { } jw) for (float k = 8; k < MathF.Min(jw.Len, 420); k += 9) Blip(jw.Pos(k, out _), 3.5f, M.Hex(0xff9fcc), false); foreach (var q in jb.Things) Blip(q, 7, M.Hex(0xff4fa0), false); if (s.Aim() is { } am) Blip(am, 11, M.Hex(0xff4fa0), true); }
+        else { Blip(s.Giver.At, 12, M.Hex(0xff4fa0), true); foreach (var q in s.Booths) Blip(q.At, 7, M.Hex(0x22c7e8), false); foreach (var q in s.Starts) Blip(q.at, 11, M.Hex(0xffb81f), true); } foreach (var q in s.Pickups) if (q.Gone <= 0) Blip(q.At, 5, q.Kind switch { 0 => M.Hex(0xf03c3c), 1 => M.Hex(0xf09a20), 2 => M.Hex(0x3c90f0), _ => M.Hex(0x4cd050) }, false);
         bool fl = time * 4 % 1 < .5f; foreach (var c in s.Police.Cars) if (s.Wanted) Blip(c.V.Pos, 9, fl ? M.Hex(0x2a66ff) : M.Hex(0xff3030), true); foreach (var q in s.Police.Officers) Blip(q.P.Pos, 6, M.Hex(0x2a66ff), false);
         if (s.Heat > .01f) { ui.Enso(cx, cy, R + 9, 1, M.Hex(0x15101a)); ui.Enso(cx, cy, R + 9, M.Clamp(s.Heat, .02f, 1), s.Wanted ? fl ? M.Hex(0xff2a2a) : M.Hex(0x2a66ff) : s.Heat > .7f ? M.Hex(0xff7a1c) : M.Hex(0xffc21f)); }
     }
     void ActionHud(float W, float H)
     {
-        var s = sim; Words(W, H); if (s.Hurt > 4.4f) ui.Rect(0, 0, W, H, M.Hex(0xd01818, (s.Hurt - 4.4f) * .5f)); if (!s.Playing) return; float y = 22; Outline($"£{s.Cash}", W - 26, y, 40, M.Hex(0x8cf07a), 1); y += 50;
+        var s = sim; Words(W, H); if (s.Playing) JobHud(W, H); if (s.Hurt > 4.4f) ui.Rect(0, 0, W, H, M.Hex(0xd01818, (s.Hurt - 4.4f) * .5f)); if (!s.Playing) return; float y = 22; Outline($"£{s.Cash}", W - 26, y, 40, M.Hex(0x8cf07a), 1); y += 50;
         if (s.Wanted) { for (int i = 0; i < 3; i++) { bool on = i < s.Level; ui.Enso(W - 40 - i * 36, y + 16, 13, 1, on ? time * 4 % 1 < .5f ? M.Hex(0xff2a2a) : M.Hex(0x2a66ff) : M.Hex(0x4a4048), true); } Outline(s.Police.Unseen > 1.5f && s.Police.Spotted ? "HIDE!" : "WANTED", W - 150, y - 2, 34, M.Hex(0xffffff), 1); y += 44; }
         if (s.Car == null || s.Hp < 99) { Bar(24 + 92 * 2 + 28, H - 118, 170, 13, s.Hp / 100, s.Hp < 30 ? M.Hex(0xff3a2a) : M.Hex(0x4cd66a)); }
         if (s.Car is { } c)

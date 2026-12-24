@@ -47,7 +47,7 @@ public sealed partial class Sim
     IEnumerable<People.Ped> Everyone() => People.All.Concat(Police.Officers.Select(o => o.P));
     /// Every car that could be hit, except the player's own.
     IEnumerable<Vehicle> Cars(Vector2 at, float r) { foreach (var t in Traffic.Cars) if (Vector2.DistanceSquared(t.V.Pos, at) < (r + 6) * (r + 6)) yield return t.V; foreach (var v in Hunters()) if (Vector2.DistanceSquared(v.Pos, at) < (r + 6) * (r + 6)) yield return v; foreach (var v in ParkedNear(at, r)) yield return v; }
-    IEnumerable<Vehicle> Hunters() { foreach (var c in Police.Cars) yield return c.V; if (Race != null) foreach (var q in Race.Rivals) yield return q.V; }
+    IEnumerable<Vehicle> Hunters() { foreach (var c in Police.Cars) yield return c.V; if (Race != null) foreach (var q in Race.Rivals) yield return q.V; if (Quarry is { } j) yield return j; }
     static float HitCar(Vehicle v, Vector3 o, Vector3 d, float best)
     { float top = v.S.Tall; for (int i = 0; i < v.Circles; i++) { var c = v.Circle(i); var rel = new Vector2(c.X - o.X, c.Y - o.Z); var dd = new Vector2(d.X, d.Z); float l2 = dd.LengthSquared(); if (l2 < 1e-6f) continue; float t = Vector2.Dot(rel, dd) / l2, off = (rel - dd * t).LengthSquared(), R = v.Rad + .05f; if (off > R * R) continue; t -= MathF.Sqrt((R * R - off) / l2); if (t > 0 && t < best) { float y = o.Y + d.Y * t; if (y > v.Y - .1f && y < v.Y + top) best = t; } } return best; }
     static float HitPed(People.Ped p, float ground, Vector3 o, Vector3 d, float best)

@@ -30,6 +30,8 @@ Doors are not shared between players: each player opens their own.
 ## Driving, racing and trouble
 
 - **Drifting:** at speed, steer and tap Space. Steer into the slide to tighten it, ease off to widen it, hold the other way to flick into the next bend, and let go to straighten up. Slides fill the boost bar (Shift).
+- **Jobs:** ten of them, told as a story. Whoever has the next one stands in a pink ring (pink dot on the map): press E to talk. Fetching, collecting, following, chasing, racing and shaking off the police. If one goes wrong, E tries again. Two need a particular car. After the last, they come round again for half the money. The people are made up.
+- **Golden gnomes:** thirty hidden round town, with a prize for finding them all. The full map (M) keeps count.
 - **Cars:** fourteen of them, ordered from the red phone boxes (blue dots on the map): press E at one, pick with left and right, paint with up and down, Enter to choose. The first is free, twelve are bought, and one is the prize for winning every race. Your car is brought round to the kerb. Blow it up and it has to be paid for before you can have it again. Cars, paint and damage bills are saved. You can still jump into any parked or slow-moving car you see, but you don't get to keep it.
 - **Cash:** race prizes, crates, bins and cones to smash, wrecked cars, and money lying about.
 - **Racing:** stop a car on an orange ring and press E. Four races on real roads against five others. Prizes go to the first three; best times are kept.
@@ -39,6 +41,7 @@ Doors are not shared between players: each player opens their own.
 
 - `src/Game/Vehicle.cs` - driving and drifting; `src/Game/Roads.cs` - route finding and computer drivers
 - `src/Game/Race.cs`, `src/Game/Police.cs`, `src/Game/Weapons.cs` - the rules; `src/Game/Action.cs` - effects and HUD
+- `src/Game/Missions.cs`, `src/Game/MissionView.cs` - jobs and conversations; `src/Game/MissionTest.cs` plays them all
 - `src/Game/Garage.cs`, `src/Game/GarageView.cs` - phone boxes and the cars you own; `src/Game/ComicCars.cs`, `src/Game/ComicPeople.cs` - how cars and people look
 - `src/Game/ActionTest.cs` - plays all of it without a screen
 
@@ -75,9 +78,9 @@ OpenTK supplies only the OpenGL/GLFW bindings, and StbImageSharp reads pictures 
 
 ## Test
     dotnet run -c Release -- --selftest
-    dotnet run -c Release -- --selftest --inside     # or --walk, --reach, --engine, --town, --action, --race for one part
+    dotnet run -c Release -- --selftest --inside     # or --walk, --reach, --engine, --town, --action, --race, --jobs for one part
     dotnet run -c Release -- --shot out.png --car --hour 21 --weather 2 --sim 5 --throttle 0.6
-    dotnet run -c Release -- --shot out.png --scene drift --sim 1.1   # or race, chase, shoot, boom, police, nicked, phone, booth, lineup, faces, leap, tumble
+    dotnet run -c Release -- --shot out.png --scene drift --sim 1.1   # or race, chase, shoot, boom, police, nicked, phone, booth, lineup, faces, leap, tumble, talk, giver, job, gnome
 
 ## What is real and what is not
 Roads, street names, building footprints, most building heights, terrain (4 m grid from the 2 m LIDAR survey), tree positions and heights, woods, streams, the railway, bus stops, post boxes, crossings and shop names/positions come from open data. Facades, roofs, colours, gardens, fences, parked cars, lamp posts and everything indoors are generated. The Little Chop House and the terrace joined to it, the Round of Beef and the boarded-up row at the Colley Lane corner are modelled from photographs (`src/Game/Landmarks.cs`); the parts no photograph shows are guessed. A shopfront's real colours and layout go in `tools/shops.json`. To add or fix a shop sign, edit `SIGNS`/`SHORT` in `tools/bake_map.py` and bake again.

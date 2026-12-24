@@ -9,6 +9,7 @@ public sealed partial class App
     /// 0 crate, 1 wheelie bin, 2 cone, 3 coin, 4 bumper, 5 panel, 6 phone box.
     static MeshBuilder JunkMesh(int k)
     {
+        if (k == 9) { var g = JunkMesh(7); for (int i = 0; i < g.V.Count; i++) { var v = g.V[i]; v.C = M.Hex(v.N.Y > .35f ? 0xffe680 : 0xffc21f); g.V[i] = v; } return g; }
         var b = new MeshBuilder(); uint w = ~0u, dark = M.Hex(0x1c1d22), red = M.Hex(0xd8201c), glass = M.Hex(0xcdeaf2); void Bx(float x, float y, float z, float hx, float hy, float hz, uint c, Mat m = Mat.Solid) => b.Box(new(x, y, z), Vector2.UnitX, hx, hy, hz, c, m, true);
         switch (k)
         {
@@ -18,6 +19,10 @@ public sealed partial class App
             case 3: b.Cylinder(new(0, 0, -.025f), new(0, 0, .025f), .15f, .15f, 14, M.Hex(0xffc81f), Mat.Solid); b.Cylinder(new(0, 0, -.035f), new(0, 0, .035f), .095f, .095f, 14, M.Hex(0xffe680), Mat.Solid); break;
             case 4: b.Blob(default, new(.72f, .11f, .13f), 2, M.Hex(0xcfd4da), Mat.Solid); break;
             case 5: b.Box(default, Vector2.UnitX, .42f, .035f, .34f, w, Mat.Paint, true); break;
+            case 7: // a garden gnome
+                b.Cylinder(new(0, 0, 0), new(0, .34f, 0), .20f, .15f, 12, M.Hex(0x2a62c8), Mat.Solid); b.Cylinder(new(0, .10f, 0), new(0, .14f, 0), .205f, .20f, 12, dark, Mat.Solid, false); b.Blob(new(0, .42f, 0), new(.12f, .11f, .12f), 2, M.Hex(0xf0b090), Mat.Solid); b.Blob(new(0, .33f, -.09f), new(.11f, .15f, .08f), 2, M.Hex(0xfaf6ec), Mat.Solid); b.Blob(new(0, .42f, -.12f), new(.035f, .03f, .035f), 1, M.Hex(0xe88a70), Mat.Solid); b.Cylinder(new(0, .47f, 0), new(0, .86f, .03f), .145f, .004f, 12, M.Hex(0xe0281c), Mat.Solid); foreach (int i in new[] { -1, 1 }) { b.Blob(new(i * .045f, .455f, -.108f), new(.016f, .02f, .01f), 1, dark, Mat.Solid); b.Blob(new(i * .09f, .02f, -.08f), new(.07f, .05f, .11f), 1, dark, Mat.Solid); b.Blob(new(i * .19f, .22f, -.04f), new(.05f, .09f, .05f), 1, M.Hex(0x2a62c8), Mat.Solid); } break;
+            case 8: // a doorstep of milk
+                Bx(0, .10f, 0, .26f, .10f, .20f, M.Hex(0x2f6fd0)); for (int i = 0; i < 6; i++) { var q = new Vector3((i % 3 - 1) * .16f, .18f, (i / 3 - .5f) * .18f); b.Cylinder(q, q + new Vector3(0, .24f, 0), .07f, .045f, 8, M.Hex(0xffffff), Mat.Solid, false); b.Cylinder(q + new Vector3(0, .24f, 0), q + new Vector3(0, .28f, 0), .052f, .052f, 8, M.Hex(0xe8462c), Mat.Solid); } break;
             default:
                 Bx(0, .06f, 0, .48f, .06f, .48f, dark); Bx(0, .22f, 0, .45f, .10f, .45f, red); foreach (int i in new[] { -1, 1 }) foreach (int j in new[] { -1, 1 }) Bx(i * .41f, 1.15f, j * .41f, .05f, .95f, .05f, red); Bx(0, 1.18f, 0, .39f, .88f, .39f, glass); Bx(0, 2.13f, 0, .47f, .13f, .47f, red); b.Blob(new(0, 2.26f, 0), new(.44f, .15f, .44f), 3, red, Mat.Solid);
                 for (int s = 0; s < 4; s++) { var u = s % 2 == 0 ? Vector2.UnitX : Vector2.UnitY; var o = s switch { 0 => new Vector3(0, 0, -1), 1 => new(1, 0, 0), 2 => new(0, 0, 1), _ => new(-1, 0, 0) }; for (int i = 1; i < 6; i++) b.Box(o * .40f + new Vector3(0, .38f + i * .28f, 0), u, .38f, .014f, .012f, red, Mat.Solid, true); foreach (float q in new[] { -.13f, .13f }) b.Box(o * .40f + new Vector3(u.X * q, 1.18f, u.Y * q), u, .013f, .86f, .012f, red, Mat.Solid, true); b.Box(o * .475f + new Vector3(0, 2.13f, 0), u, .34f, .065f, .006f, M.Hex(0xfffbe6), Mat.Solid, true); for (int i = 0; i < 9; i++) b.Box(o * .484f + new Vector3(u.X, 0, u.Y) * (-.27f + i * .0675f) + new Vector3(0, 2.13f, 0), u, .018f, .034f, .004f, dark, Mat.Solid, true); } break;
@@ -26,7 +31,7 @@ public sealed partial class App
     }
     void JunkFx(float dt)
     {
-        if (junkM.Length == 0) junkM = Enumerable.Range(0, 7).Select(k => new InstancedMesh(JunkMesh(k))).ToArray(); foreach (var m in junkM) m.Items.Clear(); var s = sim; var fe = new Vector2(eye.X, eye.Z); static Vector4 Bin(float yaw) => ((int)MathF.Abs(yaw * 100) % 3) switch { 0 => new(.10f, .42f, .20f, 0), 1 => new(.20f, .22f, .26f, 0), _ => new(.45f, .26f, .12f, 0) };
+        if (junkM.Length == 0) junkM = Enumerable.Range(0, 10).Select(k => new InstancedMesh(JunkMesh(k))).ToArray(); foreach (var m in junkM) m.Items.Clear(); var s = sim; var fe = new Vector2(eye.X, eye.Z); static Vector4 Bin(float yaw) => ((int)MathF.Abs(yaw * 100) % 3) switch { 0 => new(.10f, .42f, .20f, 0), 1 => new(.20f, .22f, .26f, 0), _ => new(.45f, .26f, .12f, 0) };
         if (s.Playing) { foreach (var j in s.Junks) if (j.Gone <= 0 && Near(j.At, 100)) junkM[j.Kind].Add(Matrix4x4.CreateRotationY(-j.Yaw) * Matrix4x4.CreateTranslation(s.On(j.At, 0)), Bin(j.Yaw)); foreach (var b in s.Booths) if (Near(b.At, 220)) junkM[6].Add(Matrix4x4.CreateRotationY(-M.Yaw(b.Out)) * Matrix4x4.CreateTranslation(s.On(b.At, 0)), new(1, 1, 1, 0)); }
         foreach (var q in s.Bits) if (tumbles.Count < 90) tumbles.Add(new() { At = q.At, Vel = q.Vel, Col = q.Col, Kind = q.Kind, Yaw = tumbles.Count * 1.7f }); s.Bits.Clear(); var me = new Vector3(s.Focus.X, s.Y + 1, s.Focus.Y);
         for (int i = tumbles.Count - 1; i >= 0; i--)

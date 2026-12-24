@@ -47,7 +47,7 @@ public sealed partial class Sim
             for (int i = 0; i < n; i++) { var c = path.Pos(MathF.Min(s + i * .95f, e.Len - 2), out var d); var p = c - M.RightOf(d) * (e.w / 2 + (kind == 2 ? .35f : e.v * .72f)); if (Map.Push(p, .42f) != Vector2.Zero || Map.SurfaceAt(p) == Surf.Road || World.NearDoor(p, Map.Ground(p), 1.8f) != null || Vector2.Distance(p, Start) < 4 || Booths.Any(b => Vector2.Distance(b.At, p) < 2.5f)) continue; Junks.Add(new() { At = p, Yaw = M.Yaw(d) + ((float)r.NextDouble() - .5f) * .5f, Kind = kind }); }
         }
     }
-    public Booth? BoothHere() { if (!Playing || Car != null || Inside || Race != null || Frozen) return null; foreach (var b in Booths) if (Vector2.DistanceSquared(b.At, Pos) < 1.75f * 1.75f) return b; return null; }
+    public Booth? BoothHere() { if (!Playing || Car != null || Inside || Race != null || Frozen || Talking != null) return null; foreach (var b in Booths) if (Vector2.DistanceSquared(b.At, Pos) < 1.75f * 1.75f) return b; return null; }
 
     public enum Ring { Ok, Short, Locked }
     /// What choosing this car would do: nothing to pay, a price, or a repair.
@@ -63,7 +63,7 @@ public sealed partial class Sim
     }
     void SendHome() { if (Mine is not { } v || v == Car) return; Unpark(v); loose.Remove(v); fuses.RemoveAll(x => x.v == v); Wrecks.RemoveAll(x => x.v == v); Mine = null; }
     /// Called when any car goes up.
-    void Lost(Vehicle v) { if (v == Mine) { Broken.Add(v.S.Kind); Mine = null; var d = DealFor(v.S.Kind); Say(d.Repair > 0 ? $"{d.Name} is a write-off. £{d.Repair} to fix" : $"{d.Name} is a write-off"); } else if (Playing && Vector2.Distance(v.Pos, Focus) < 45) Coins(v.Pos, 12 + rnd.Next(14)); }
+    void Lost(Vehicle v) { if (v == loaner) loaner = null; if (v == Mine) { Broken.Add(v.S.Kind); Mine = null; var d = DealFor(v.S.Kind); Say(d.Repair > 0 ? $"{d.Name} is a write-off. £{d.Repair} to fix" : $"{d.Name} is a write-off"); } else if (Playing && Vector2.Distance(v.Pos, Focus) < 45) Coins(v.Pos, 12 + rnd.Next(14)); }
     public void WonRace(string name) { if (!Won.Add(name) || Won.Count < Races.Length || !Owned.Add(CarKind.Rocket)) return; Say("Every race won! Ring for the Chainmaker"); Audio.Coin(); }
 
     /// Bits fly off as a car is knocked about.
