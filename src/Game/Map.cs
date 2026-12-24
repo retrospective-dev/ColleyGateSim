@@ -27,7 +27,8 @@ public sealed class MapJson
     public float[][] nodes { get; set; } = []; public Edge[] edges { get; set; } = []; public Building[] buildings { get; set; } = []; public float[][] trees { get; set; } = [];
     public Dictionary<string, float[][]> infra { get; set; } = new(); public float[][] walls { get; set; } = []; public float[][] parked { get; set; } = []; public float[][][] rail { get; set; } = [];
 }
-public readonly struct Seg(Vector2 a, Vector2 b, float top) { public readonly Vector2 A = a, B = b; public readonly float Top = top; }
+/// Owner is the building a wall belongs to, or -1.
+public readonly struct Seg(Vector2 a, Vector2 b, float top, int owner = -1) { public readonly Vector2 A = a, B = b; public readonly float Top = top; public readonly int Owner = owner; }
 
 /// Terrain, surfaces, road graph and static collision for the whole of Colley Gate.
 public sealed class Map
@@ -51,7 +52,7 @@ public sealed class Map
             e.Rank = Array.IndexOf(rank, e.c); e.Drivable = e.Rank >= 0; if (e.Rank < 0) e.Rank = 9; if (e.Rank == 5) e.Rank = 6; At[e.a].Add(i); At[e.b].Add(i);
         }
         foreach (var q in J.buildings) if (q.s != null) q.Signs = q.s.Select(x => (x[0].GetString()!, x[1].GetInt32())).ToArray();
-        foreach (var q in J.buildings) for (int i = 0; i < q.p.Length; i++) AddSeg(new(V(q.p[i]), V(q.p[(i + 1) % q.p.Length]), 99));
+        for (int k = 0; k < J.buildings.Length; k++) { var q = J.buildings[k]; for (int i = 0; i < q.p.Length; i++) AddSeg(new(V(q.p[i]), V(q.p[(i + 1) % q.p.Length]), 99, k)); }
         foreach (var w in J.walls) AddSeg(new(new(w[0], w[1]), new(w[2], w[3]), w[4] == 0 ? .8f : w[4] == 3 ? 1.75f : 1.2f));
         foreach (var t in J.trees) AddPost(new(t[0], t[1]), .22f * t[2]);
     }
@@ -63,8 +64,12 @@ public sealed class Map
     public void AddSeg(Seg s) => Add(segs, s);
     static void Add(Dictionary<int, List<Seg>> segs, Seg s)
     {
-        int n = (int)(Vector2.Distance(s.A, s.B) / (Cell * .4f)) + 1; int last = int.MinValue;
-        for (int i = 0; i <= n; i++) { var p = Vector2.Lerp(s.A, s.B, (float)i / n); int k = Key((int)MathF.Floor(p.X / Cell), (int)MathF.Floor(p.Y / Cell)); if (k == last) continue; last = k; if (!segs.TryGetValue(k, out var l)) segs[k] = l = new(); l.Add(s); }
+        // every cell the wall passes through, however briefly: clip the wall to each cell it might touch
+        Vector2 lo = Vector2.Min(s.A, s.B), hi = Vector2.Max(s.A, s.B), d = s.B - s.A; for (int x = (int)MathF.Floor((lo.X - .01f) / Cell); x <= (int)MathF.Floor((hi.X + .01f) / Cell); x++) for (int z = (int)MathF.Floor((lo.Y - .01f) / Cell); z <= (int)MathF.Floor((hi.Y + .01f) / Cell); z++)
+        {
+            float t0 = 0, t1 = 1; void Clip(float a, float v, float c) { float n = c - .01f - a, f = c + Cell + .01f - a; if (MathF.Abs(v) < 1e-6f) { if (n > 0 || f < 0) t1 = -1; return; } n /= v; f /= v; t0 = MathF.Max(t0, MathF.Min(n, f)); t1 = MathF.Min(t1, MathF.Max(n, f)); }
+            Clip(s.A.X, d.X, x * Cell); Clip(s.A.Y, d.Y, z * Cell); if (t0 > t1) continue; int k = Key(x, z); if (!segs.TryGetValue(k, out var l)) segs[k] = l = new(); l.Add(s);
+        }
     }
     public void AddPost(Vector2 p, float r) => Add(posts, p, r);
     static void Add(Dictionary<int, List<Vector3>> posts, Vector2 p, float r) { int k = Key((int)MathF.Floor(p.X / Cell), (int)MathF.Floor(p.Y / Cell)); if (!posts.TryGetValue(k, out var l)) posts[k] = l = new(); l.Add(new(p, r)); }
@@ -79,14 +84,14 @@ public sealed class Map
     public Vector3 On(Vector2 p, float up = 0) => new(p.X, Terrain(p.X, p.Y) + up, p.Y);
 
     /// Pushes a circle out of walls and posts. Returns the summed push; `clear` ignores obstacles lower than that height.
-    public Vector2 Push(Vector2 c, float r, float clear = 0)
+    public Vector2 Push(Vector2 c, float r, float clear = 0, int skip = -2)
     {
         var sum = Vector2.Zero; int x0 = (int)MathF.Floor((c.X - r) / Cell), x1 = (int)MathF.Floor((c.X + r) / Cell), z0 = (int)MathF.Floor((c.Y - r) / Cell), z1 = (int)MathF.Floor((c.Y + r) / Cell);
         for (int layer = 0; layer < (propSegs.Count + propPosts.Count > 0 ? 2 : 1); layer++) for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++)
         {
             var segs = layer == 0 ? this.segs : propSegs; var posts = layer == 0 ? this.posts : propPosts; if (segs.TryGetValue(Key(x, z), out var l)) foreach (var s in l)
             {
-                if (s.Top <= clear) continue; var ab = s.B - s.A; float t = M.Clamp(Vector2.Dot(c - s.A, ab) / MathF.Max(ab.LengthSquared(), 1e-6f), 0, 1); var d = c - (s.A + ab * t); float q = d.LengthSquared();
+                if (s.Top <= clear || s.Owner == skip) continue; var ab = s.B - s.A; float t = M.Clamp(Vector2.Dot(c - s.A, ab) / MathF.Max(ab.LengthSquared(), 1e-6f), 0, 1); var d = c - (s.A + ab * t); float q = d.LengthSquared();
                 if (q >= r * r || q < 1e-9f) continue; q = MathF.Sqrt(q); var m = d / q * (r - q); c += m; sum += m;
             }
             if (posts.TryGetValue(Key(x, z), out var ps)) foreach (var s in ps) { var d = c - new Vector2(s.X, s.Y); float q = d.Length(), rr = r + s.Z; if (q >= rr || q < 1e-5f) continue; var m = d / q * (rr - q); c += m; sum += m; }

@@ -90,6 +90,11 @@ public sealed partial class World
         q.Panel(false, 0, 2 * w - .05f, 2 * w + .87f, h, h + 2.1f, .04f, M.Hex(0xeeeeea, 1), Mat.Door); q.Box(2 * w - .2f, 2 * w + 1.0f, -.4f, 0, h + 2.2f, h + 2.32f, frame);
         q.Panel(false, 0, 3 * w + .25f, sp - .15f, low, h + .75f, .05f, M.Hex(0x9a5540), Mat.Brick, new(w, 1.2f)); q.Panel(false, 0, 3 * w + .25f, sp - .15f, h + .75f, h + 2.4f, .05f, frame & 0xffffff | 90u << 24, Mat.ShopGlass, new(MathF.Round(w / 1.5f) * 1.5f, 1.9f)); Hood(3 * w + .1f, sp - .05f);
 
+        // ---- openings, so the inside matches
+        shell.Floor = g; shell.Eave = back; shell.Storey = 2.95f; shell.Cuts.Add((0, sp)); Rec(0, L - 1.65f, L - .65f, g, g + 2.15f, Hole.Door, 0xff27262a, g); Rec(0, 2 * w - .05f, 2 * w + .87f, h, h + 2.1f, Hole.Door, 0xffeaeeee, h);
+        foreach (float s in new[] { sp + 2.2f, L - 3.2f }) Rec(0, s - .62f, s + .62f, band + .45f, band + 2.0f, Hole.Window, frame); Rec(0, sp + 1.0f, sp + 3.3f, g + .55f, band - .42f, Hole.Window, frame); Rec(0, sp + 4.5f, sp + 7.0f, g + .55f, band - .42f, Hole.Window, frame); Rec(1, 6.3f, 7.9f, band + .45f, band + 2.1f, Hole.Window, frame);
+        foreach (float f in new[] { .12f, .4f, .64f, .88f }) Rec(0, sp * f - .5f, sp * f + .5f, h + 3.45f, h + 4.6f, Hole.Window, frame); for (int i = 0; i < 3; i++) Rec(0, i * w + (i == 2 ? 1.05f : .25f), (i + 1) * w - .2f + (i == 2 ? .15f : 0), h + .6f, h + 2.4f, Hole.Window, frame); Rec(0, 3 * w + .25f, sp - .15f, h + .75f, h + 2.4f, Hole.Glass, frame);
+
         // ---- pavement railings along the kerb
         uint steel = M.Hex(0x7c8184); float off = 0; for (float t = .8f; t < 6 && off == 0; t += .1f) if (map.SurfaceAt(q.Pt(L / 2, -t)) == Surf.Road) off = t - .4f;
         if (off > 1.2f) for (float s = -1; s < L + 3; s += 2.2f)

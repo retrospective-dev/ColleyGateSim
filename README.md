@@ -12,6 +12,17 @@ From source (.NET 10 SDK):
 
 Controls are listed on the start screen (Esc brings it back). F3 shows debug information.
 
+## Going inside
+
+Walk up to any door and press E. Every building in the map can be entered, and every room in it reached. Interiors are generated from the real footprint the first time a door is opened: rooms, stairs and furniture to suit the type of building, with the windows you see from the street looking out on the same street. The same building always comes out the same. The view is first person indoors. Space climbs garden fences.
+
+- `src/Game/Shells.cs` - records each door and window as the outside is built, and adds a door where a building has none that can be used
+- `src/Game/Interior.cs` - rooms, stairs, collision, and the check that everything can be reached
+- `src/Game/Furnish.cs` - furniture and geometry; `src/Game/InsideView.cs` - drawing, and cutting the outside open
+- `src/Game/InteriorTest.cs` - generates every building and walks a player through doors
+
+Doors are not shared between players: each player opens their own.
+
 ## Phyrexian Engine
 
 The engine is its own library in `engine/` and knows nothing about Colley Gate. A game implements `IStage` (ground height and how to draw itself) and gets the rest.
@@ -45,10 +56,11 @@ OpenTK supplies only the OpenGL/GLFW bindings, and StbImageSharp reads pictures 
 
 ## Test
     dotnet run -c Release -- --selftest
+    dotnet run -c Release -- --selftest --inside     # or --walk, --reach, --engine, --town for one part
     dotnet run -c Release -- --shot out.png --car --hour 21 --weather 2 --sim 5 --throttle 0.6
 
 ## What is real and what is not
-Roads, street names, building footprints, most building heights, terrain (4 m grid from the 2 m LIDAR survey), tree positions and heights, woods, streams, the railway, bus stops, post boxes, crossings and shop names/positions come from open data. Facades, roofs, colours, gardens, fences, parked cars and lamp posts are generated. The Little Chop House and the terrace joined to it are modelled from photographs (`src/Game/Landmarks.cs`); the parts no photograph shows are guessed. A shopfront's real colours and layout go in `tools/shops.json`. To add or fix a shop sign, edit `SIGNS`/`SHORT` in `tools/bake_map.py` and bake again.
+Roads, street names, building footprints, most building heights, terrain (4 m grid from the 2 m LIDAR survey), tree positions and heights, woods, streams, the railway, bus stops, post boxes, crossings and shop names/positions come from open data. Facades, roofs, colours, gardens, fences, parked cars, lamp posts and everything indoors are generated. The Little Chop House and the terrace joined to it are modelled from photographs (`src/Game/Landmarks.cs`); the parts no photograph shows are guessed. A shopfront's real colours and layout go in `tools/shops.json`. To add or fix a shop sign, edit `SIGNS`/`SHORT` in `tools/bake_map.py` and bake again.
 
 ## Data credits
 - Map data © OpenStreetMap contributors, ODbL, via Overture Maps Foundation (also Microsoft building footprints, ODbL, and Overture places)

@@ -49,34 +49,54 @@ public sealed class Sim
         Map.SetProps(walls, round);
     }
     /// Moves the player to one of the editor's spawn points, or beside the usual start.
-    public void Spawn(int n) { var l = Project.Scene.Entities.Where(e => e.Kind == "spawn").ToList(); if (l.Count > 0) { var e = l[n % l.Count]; Pos = new(e.X, e.Z); LookYaw = Yaw = e.Yaw * M.Pi / 180; } else Pos = Start + M.Right(Yaw) * (n % 8) * .8f; Pos += Map.Push(Pos, .35f); Y = Map.Ground(Pos); Vel = default; }
+    public Interior? In; public bool Inside;
+    /// Out of any building, with its doors forgotten.
+    public void Leave() { In = null; Inside = false; }
+    /// The door within reach, if any. It has no Leaf until its building has been opened up.
+    public (DoorRef door, Interior.Leaf? leaf)? DoorAt() { if (Car != null) return null; if (In?.NearDoor(Pos, Y) is { } l && (Inside || Vector2.Dot(Pos - l.Ref.At, l.Ref.Out) > -.1f)) return (l.Ref, l); if (Inside) return null; return World.NearDoor(Pos, Y) is { } d ? (d, In?.Doors.Find(x => x.Ref.Door == d.Door)) : null; }
+    public void UseDoor()
+    {
+        if (DoorAt() is not { } d) return; var l = d.leaf; if (l == null) { In = Interior.For(World, d.door); l = In.Doors.Find(x => x.Ref.Door == d.door.Door); } if (l == null || l.Locked) { Say("It's locked"); return; }
+        l.Want = !l.Want; Audio.Thud(.12f);
+    }
+    public void OpenDoor(DoorRef d) { In = Interior.For(World, d); foreach (var l in In.Doors) if (l.Ref.Door == d.Door) { l.Want = true; l.Open = 1; } }
+    void StepDoors(float dt)
+    {
+        if (In == null) return; bool any = Inside; foreach (var l in In.Doors)
+        {
+            float far = Vector2.Distance(Focus, l.Ref.At); if (!Inside && far > 25) l.Want = false; float to = l.Want ? 1 : 0; var q = Pos - l.Ref.At; bool inWay = Car == null && MathF.Abs(Vector2.Dot(q, l.Ref.Out)) < .5f && MathF.Abs(M.Cross(q, l.Ref.Out)) < l.Ref.Door.Width / 2 + .1f;
+            if (to > l.Open || !inWay) l.Open = to > l.Open ? MathF.Min(to, l.Open + dt * 2.6f) : MathF.Max(to, l.Open - dt * 2.6f); any |= l.Open > 0 || far < 6;
+        }
+        if (!any) Leave();
+    }
+    public void Spawn(int n) { Leave(); var l = Project.Scene.Entities.Where(e => e.Kind == "spawn").ToList(); if (l.Count > 0) { var e = l[n % l.Count]; Pos = new(e.X, e.Z); LookYaw = Yaw = e.Yaw * M.Pi / 180; } else Pos = Start + M.Right(Yaw) * (n % 8) * .8f; Pos += Map.Push(Pos, .35f); Y = Map.Ground(Pos); Vel = default; }
     public void RemoveVehicle(int id) { var v = Parked.Find(x => x.Id == id); if (v != null) { Unpark(v); loose.Remove(v); } if (Car?.Id == id) Car = null; }
     public void PlaceVehicle(int id, CarKind k, Vector3 col, Vector2 p, float yaw) { if (Car?.Id == id) return; RemoveVehicle(id); var v = new Vehicle(Models.Specs[(int)k], p, yaw, col) { Id = id }; v.Snap(Map); Park(v); }
     public void Eject(int id) { if (Car?.Id != id) return; Pos = Car.Pos + Car.R * (Car.S.Wid / 2 + .6f); Car = null; Vel = default; Y = Map.Ground(Pos); Say("Someone else got in first"); }
-    public void MoveTo(Vector2 p) { if (Car != null) { Car.Pos = p; Car.Vel = default; Car.Snap(Map); } Pos = p; Vel = default; Y = Map.Ground(p); }
+    public void MoveTo(Vector2 p) { Leave(); if (Car != null) { Car.Pos = p; Car.Vel = default; Car.Snap(Map); } Pos = p; Vel = default; Y = Map.Ground(p); }
     void Park(Vehicle v) { Parked.Add(v); var k = G(v.Pos); if (!grid.TryGetValue(k, out var l)) grid[k] = l = new(); l.Add(v); }
     void Unpark(Vehicle v) { Parked.Remove(v); foreach (var l in grid.Values) if (l.Remove(v)) break; }
     public IEnumerable<Vehicle> ParkedNear(Vector2 p, float r = 30) { var (x, z) = G(p); int n = (int)MathF.Ceiling(r / 30); for (int i = -n; i <= n; i++) for (int k = -n; k <= n; k++) if (grid.TryGetValue((x + i, z + k), out var l)) foreach (var v in l) yield return v; }
     public Vector2 Focus => Car?.Pos ?? Pos; public void Say(string s) { Toast = s; ToastT = 3; }
     public Vehicle? Usable() { Vehicle? b = null; float bd = 3.4f; foreach (var v in ParkedNear(Pos)) { float d = MathF.Max(0, Vector2.Distance(v.Pos, Pos) - v.S.Len * .3f); if (d < bd) { bd = d; b = v; } } return b; }
-    public void Enter(Vehicle v) { Unpark(v); loose.Remove(v); Car = v; Online?.Took(v); LookYaw = v.Yaw; LookPitch = -.1f; SinceLook = 9; }
+    public void Enter(Vehicle v) { Leave(); Unpark(v); loose.Remove(v); Car = v; Online?.Took(v); LookYaw = v.Yaw; LookPitch = -.1f; SinceLook = 9; }
     public bool Exit()
     {
         var v = Car!; if (v.Speed > 4) { Say("Slow down first"); return false; } foreach (float s in new[] { 1f, -1f }) { var p = v.Pos + v.R * s * (v.S.Wid / 2 + .55f); if (Map.Push(p, .35f) != Vector2.Zero) continue; v.Vel = default; v.W = 0; v.Throttle = 0; v.Braking = false; Park(v); Online?.Parked(v); Car = null; Pos = p; Vel = default; Y = Map.Ground(p); Vy = 0; Yaw = v.Yaw; LookYaw = v.Yaw; LookPitch = -.08f; return true; }
         Say("No room to open the door"); return false;
     }
     public void ResetCar()
-    { if (Car == null) { if (Online != null) { Say("Not while playing online"); return; } Pos = Start; Y = Map.Ground(Pos); return; } Path? b = null; float bd = 1e9f, bs = 0; foreach (var e in Map.Edges) { if (!e.Drivable) continue; var p = new Path(e.Pts); for (float s = 0; s < p.Len; s += 3) { float d = Vector2.Distance(p.Pos(s, out _), Car.Pos); if (d < bd) { bd = d; b = p; bs = s; } } } var q = b!.Pos(bs, out var dir); if (Vector2.Dot(dir, Car.F) < 0) dir = -dir; Car.Pos = q - M.RightOf(dir) * 1.5f; Car.Yaw = M.Yaw(dir); Car.Vel = default; Car.W = 0; Car.Snap(Map); }
+    { if (Car == null) { if (Online != null) { Say("Not while playing online"); return; } Leave(); Pos = Start; Y = Map.Ground(Pos); return; } Path? b = null; float bd = 1e9f, bs = 0; foreach (var e in Map.Edges) { if (!e.Drivable) continue; var p = new Path(e.Pts); for (float s = 0; s < p.Len; s += 3) { float d = Vector2.Distance(p.Pos(s, out _), Car.Pos); if (d < bd) { bd = d; b = p; bs = s; } } } var q = b!.Pos(bs, out var dir); if (Vector2.Dot(dir, Car.F) < 0) dir = -dir; Car.Pos = q - M.RightOf(dir) * 1.5f; Car.Yaw = M.Yaw(dir); Car.Vel = default; Car.W = 0; Car.Snap(Map); }
     public void SetWeather(int w) { Weather = w; Say(w switch { 0 => "Clear", 1 => "Overcast", _ => "Rain" }); }
 
     public void Update(float dt, Controls c, bool cull = true)
     {
         dt = MathF.Min(dt, .1f); ToastT -= dt; Shake *= MathF.Exp(-5 * dt); Sky.Hour = (Sky.Hour + dt * TimeScale / 3600) % 24; float k = M.Damp(.5f, dt); Sky.Cloud += ((Weather == 0 ? .35f : 1) - Sky.Cloud) * k; Sky.Rain += ((Weather == 2 ? 1 : 0) - Sky.Rain) * k; Sky.Wet += ((Weather == 2 ? 1 : 0) - Sky.Wet) * M.Damp(Weather == 2 ? .25f : .04f, dt); Sky.Update();
-        if (c.Use) { if (Car != null) Exit(); else if (Usable() is { } v) Enter(v); } if (c.View) FirstPerson = !FirstPerson; if (c.Reset) ResetCar(); if (c.Lights) Headlights = !Headlights;
+        if (c.Use) { if (Car != null) Exit(); else { var v = Inside ? null : Usable(); var d = DoorAt(); if (v != null && d is { } q && Vector2.Distance(q.door.At, Pos) < MathF.Max(0, Vector2.Distance(v.Pos, Pos) - v.S.Wid / 2)) v = null; if (v != null) Enter(v); else if (d != null) UseDoor(); } } if (c.View) FirstPerson = !FirstPerson; if (c.Reset) ResetCar(); if (c.Lights) Headlights = !Headlights;
         if (c.Swap && Car != null) { if (Car.Speed > 3) Say("Stop to change vehicle"); else { var s = Models.Specs[((int)Car.S.Kind + 1) % Models.Specs.Length]; Car = new Vehicle(s, Car.Pos, Car.Yaw, s.Kind == CarKind.Bus ? new(.62f, .06f, .1f) : Car.Colour) { Id = Car.Id }; Car.Snap(Map); Car.Collide(Map); Say(s.Name); } }
         SinceLook = c.Look.LengthSquared() > 0 ? 0 : SinceLook + dt; LookYaw = M.Wrap(LookYaw + c.Look.X); LookPitch = M.Clamp(LookPitch + c.Look.Y, -1.25f, 1.2f);
         int n = Math.Max(1, (int)MathF.Ceiling(dt * 120)); float h = dt / n; // even substeps: no accumulator, so no judder
-        for (int i = 0; i < n; i++) { if (Car != null) StepCar(h, c); else StepFoot(h, c); for (int q = loose.Count - 1; q >= 0; q--) { var v = loose[q]; v.Slide(Map, h); if (v.Speed < .05f && MathF.Abs(v.W) < .05f) { loose.RemoveAt(q); Unpark(v); Park(v); } } }
+        for (int i = 0; i < n; i++) { if (Car != null) StepCar(h, c); else StepFoot(h, c); StepDoors(h); for (int q = loose.Count - 1; q >= 0; q--) { var v = loose[q]; v.Slide(Map, h); if (v.Speed < .05f && MathF.Abs(v.W) < .05f) { loose.RemoveAt(q); Unpark(v); Park(v); } } }
         var obs = new List<(Vector2 a, Vector2 b, float r, object o)>(); if (Car != null) obs.Add(Traffic.Obs(Car)); else obs.Add((Pos, Pos, .5f, this)); foreach (var v in ParkedNear(Focus, 60)) if (Map.SurfaceAt(v.Pos) == Surf.Road) obs.Add(Traffic.Obs(v)); foreach (var p in People.All) if (Map.SurfaceAt(p.Pos) == Surf.Road) obs.Add((p.Pos, p.Pos, .5f, p));
         Func<Vector2, bool>? hid = cull ? p => Vector2.Dot(M.Norm(p - Focus), M.Fwd(LookYaw)) < .2f || Map.Blocked(Focus, p) : null; Traffic.Update(dt, Focus, obs, hid); People.Update(dt, Focus, hid, Traffic.Cars.Select(x => x.V).Concat(Car != null ? [Car] : []));
         Sound(c);
@@ -89,17 +109,19 @@ public sealed class Sim
         List<Vehicle>? wake = null; foreach (var p in ParkedNear(v.Pos)) { float q = Vehicle.Collide(v, p); if (q > 0) { hit = MathF.Max(hit, q); if (!loose.Contains(p)) (wake ??= new()).Add(p); } } if (wake != null) loose.AddRange(wake);
         if (hit > 1.2f) { Audio.Thud(hit / 11); Shake = MathF.Max(Shake, MathF.Min(hit * .02f, .3f)); } Pos = v.Pos; Y = v.Y; if (SinceLook > 1.6f && v.Speed > 1.5f) { LookYaw = M.Wrap(LookYaw + M.Wrap(v.Yaw + (v.Forward < -1.5f ? M.Pi : 0) - LookYaw) * M.Damp(3.2f, dt)); LookPitch += (-.1f - LookPitch) * M.Damp(2, dt); }
     }
+    /// Ground under the player outdoors, counting the steps up to a door.
+    float Footing() { float g = Map.Ground(Pos); return World.NearDoor(Pos, Y, 9) is { } d && World.StepHeight(d, Pos, g) is { } s && s < Y + .6f ? s : g; }
     void StepFoot(float dt, Controls c)
     {
-        var f = M.Fwd(LookYaw); var r = M.Right(LookYaw); var want = f * c.Move.Y + r * c.Move.X; float l = want.Length(); if (l > 1) want /= l; want *= c.Run ? 5.6f : 1.9f; Vel += (want - Vel) * M.Damp(Grounded ? 11 : 2, dt); Pos += Vel * dt; float g = Map.Ground(Pos); Pos += Map.Push(Pos, .32f, MathF.Max(0, Y - g));
-        foreach (var v in ParkedNear(Pos).Concat(Traffic.Cars.Select(t => t.V)).Concat(RemoteCars)) { if (Vector2.DistanceSquared(v.Pos, Pos) > 64) continue; for (int i = 0; i < v.Circles; i++) { var d = Pos - v.Circle(i); float q = d.Length(), rr = v.Rad + .3f; if (q < rr && q > .001f) Pos += d / q * (rr - q); } }
-        g = Map.Ground(Pos); if (Grounded && c.Jump) { Vy = 4.6f; Grounded = false; } if (Grounded) Y += (g - Y) * M.Damp(18, dt); else { Vy -= 12.5f * dt; Y += Vy * dt; if (Y <= g) { Y = g; Vy = 0; Grounded = true; Audio.Step(); } }
+        var f = M.Fwd(LookYaw); var r = M.Right(LookYaw); var want = f * c.Move.Y + r * c.Move.X; float l = want.Length(); if (l > 1) want /= l; want *= c.Run ? 5.6f : 1.9f; Vel += (want - Vel) * M.Damp(Grounded ? 11 : 2, dt); Pos += Vel * dt; float g; if (Inside) { Pos += In!.Push(Pos, Y); if (!In.Contains(Pos)) Inside = false; } else { g = Footing(); bool gap = In != null && In.Doors.Any(l => l.Open >= .6f && Vector2.Distance(l.Ref.At, Pos) < l.Ref.Door.Width / 2 + 1); float rad = gap ? Interior.Radius : .32f; Pos += Map.Push(Pos, rad, MathF.Max(0, Y - g), In != null ? In.Shell.Id : -2); if (In != null) { Pos += In.PushOutside(Pos, rad); if (gap && In.Contains(Pos)) Inside = true; } }
+        if (!Inside) foreach (var v in ParkedNear(Pos).Concat(Traffic.Cars.Select(t => t.V)).Concat(RemoteCars)) { if (Vector2.DistanceSquared(v.Pos, Pos) > 64) continue; for (int i = 0; i < v.Circles; i++) { var d = Pos - v.Circle(i); float q = d.Length(), rr = v.Rad + .3f; if (q < rr && q > .001f) Pos += d / q * (rr - q); } }
+        g = Inside ? In!.FloorAt(Pos, Y) : Footing(); if (Grounded && c.Jump) { var ahead = Pos + M.Norm(want.LengthSquared() > .01f ? want : f) * .4f; bool fence = !Inside && Map.Push(ahead, .3f, .84f) != Vector2.Zero && Map.Push(ahead, .3f, 1.8f) == Vector2.Zero; Vy = fence ? 7.5f : 4.6f; Grounded = false; } if (Grounded) Y += (g - Y) * M.Damp(18, dt); else { Vy -= 12.5f * dt; Y += Vy * dt; if (Y <= g) { Y = g; Vy = 0; Grounded = true; Audio.Step(); } }
         float sp = Vel.Length(); if (sp > .3f) { Yaw = M.Wrap(Yaw + M.Wrap(M.Yaw(Vel) - Yaw) * M.Damp(12, dt)); Phase += sp * dt * (sp > 3 ? 2.5f : 4.1f); if (Grounded) { stepAcc += sp * dt; if (stepAcc > (sp > 3 ? 1.25f : .75f)) { stepAcc = 0; Audio.Step(); } } } Walk += (MathF.Min(sp / 1.6f, 1.5f) - Walk) * M.Damp(10, dt);
     }
-    void Sound(Controls c) { var a = Audio; a.EngineVol = Car != null ? .55f : 0; a.Rpm = Car?.Rpm ?? 700; a.Load = Car?.Throttle ?? 0; a.Skid = Car?.Slip ?? 0; a.Wind = .12f + (Car != null ? M.Clamp(Car.Speed / 40, 0, 1) * .8f : 0); a.Rain = Sky.Rain * (Car != null && FirstPerson ? .5f : .8f); a.Horn = c.Horn && Car != null ? 1 : 0; a.Night = Sky.Night; }
+    void Sound(Controls c) { var a = Audio; a.EngineVol = Car != null ? .55f : 0; a.Rpm = Car?.Rpm ?? 700; a.Load = Car?.Throttle ?? 0; a.Skid = Car?.Slip ?? 0; a.Wind = .12f + (Car != null ? M.Clamp(Car.Speed / 40, 0, 1) * .8f : 0); a.Rain = Sky.Rain * (Inside ? .25f : Car != null && FirstPerson ? .5f : .8f); if (Inside) a.Wind *= .3f; a.Horn = c.Horn && Car != null ? 1 : 0; a.Night = Sky.Night; }
 }
 
-public sealed class App
+public sealed partial class App
 {
     readonly NativeWindow win; readonly Renderer rend; readonly Ui ui; readonly Font font; readonly Sim sim; readonly Settings set; readonly InstancedMesh[] cars, carsFar, hairs; readonly InstancedMesh wheel, limb, torso, head, hand, shoe, coat, bulb; float time, fps = 60, camDist, menuT; bool titleCam; bool paused = true, bigMap, debug, title = true; int sel; Vector3 eye; string street = ""; float streetT; float fov = 1.05f; readonly bool offscreen; readonly SceneView scene; DateTime sceneStamp; float sceneCheck; int typing; string typed = ""; public static readonly Vector3[] TeamColours = [new(.13f, .17f, .5f), new(.72f, .12f, .08f), new(.10f, .48f, .18f), new(.85f, .55f, .05f), new(.42f, .14f, .55f), new(.05f, .50f, .55f), new(.80f, .30f, .50f), new(.30f, .20f, .12f)];
     public App(int w, int h, bool offscreen, string? content = null)
@@ -155,10 +177,10 @@ public sealed class App
     {
         var s = sim; float yaw = s.LookYaw, pitch = s.LookPitch, wantFov = 1.02f; Vector3 target; float dist; var m = s.Map; var car = s.Car;
         if (car != null) { target = new(car.Pos.X, car.Y + (car.S.Kind == CarKind.Bus ? 3.6f : 1.35f), car.Pos.Y); dist = car.S.Len * 1.05f + 2.0f + MathF.Min(car.Speed * .03f, 1.2f); wantFov += M.Clamp(car.Speed / 45, 0, 1) * .22f; if (s.FirstPerson) { dist = 0; float ez = car.S.Kind == CarKind.Bus ? car.S.Len / 2 - .2f : car.S.Len * .06f, ey = car.S.Kind switch { CarKind.Bus => 2.1f, CarKind.Van => 1.75f, _ => 1.32f }; target = Vector3.Transform(new(car.S.Kind == CarKind.Bus ? 0 : .36f, ey, -ez), car.Matrix); if (car.S.Kind != CarKind.Bus) target += new Vector3(car.F.X, 0, car.F.Y) * car.S.Len * .16f; } }
-        else { target = new(s.Pos.X, s.Y + (s.FirstPerson ? 1.66f : 1.55f), s.Pos.Y); dist = s.FirstPerson ? 0 : 3.1f; if (!s.FirstPerson) { var r = M.Right(yaw) * .38f; if (m.Push(s.Pos + r, .2f, 1.4f) == Vector2.Zero) target += new Vector3(r.X, 0, r.Y); } }
+        else { target = new(s.Pos.X, s.Y + (s.FirstPerson || s.Inside ? 1.6f : 1.55f), s.Pos.Y); dist = s.FirstPerson || s.Inside ? 0 : 3.1f; if (!s.FirstPerson && !s.Inside) { var r = M.Right(yaw) * .38f; if (m.Push(s.Pos + r, .2f, 1.4f) == Vector2.Zero) target += new Vector3(r.X, 0, r.Y); } }
         if (s.Shake > .002f) { target.Y += MathF.Sin(time * 71) * s.Shake * .4f; yaw += MathF.Sin(time * 53) * s.Shake * .05f; } var d2 = M.Fwd(yaw); var dir = new Vector3(d2.X * MathF.Cos(pitch), MathF.Sin(pitch), d2.Y * MathF.Cos(pitch));
         float ok = dist; for (float q = .4f; q <= dist; q += .3f) { var p = target - dir * q; var f = new Vector2(p.X, p.Z); if (m.Push(f, .22f, p.Y - m.Ground(f)) != Vector2.Zero && MathF.Abs(f.X) < m.HX - 7 && MathF.Abs(f.Y) < m.HZ - 7) { ok = MathF.Max(q - .5f, .3f); break; } } camDist = ok < camDist ? ok : M.Lerp(camDist, ok, dt <= 0 ? 1 : M.Damp(5, dt)); if (dist == 0) camDist = 0;
-        eye = target - dir * camDist; float gy = m.Ground(new(eye.X, eye.Z)) + .3f; if (eye.Y < gy) eye.Y = gy; fov = M.Lerp(fov, wantFov, dt <= 0 ? 1 : M.Damp(3, dt)); rend.SetCamera(eye, Matrix4x4.CreateLookAt(eye, eye + dir, Vector3.UnitY), fov);
+        eye = target - dir * camDist; float gy = m.Ground(new(eye.X, eye.Z)) + .3f; if (!s.Inside && eye.Y < gy) eye.Y = gy; fov = M.Lerp(fov, wantFov, dt <= 0 ? 1 : M.Damp(3, dt)); rend.SetCamera(eye, Matrix4x4.CreateLookAt(eye, eye + dir, Vector3.UnitY), fov);
     }
     public (Vector3 eye, float yaw, float pitch)? Free;
 
@@ -180,7 +202,7 @@ public sealed class App
             }
         }
         foreach (var p in s.People.All) if (Vector2.DistanceSquared(p.Pos, fe) < 170 * 170) Person(p.Pos, s.Map.Ground(p.Pos), M.Yaw(p.Dir), p.Phase, p.Pause > 0 ? .1f : p.Speed / 1.5f, p.Scale, p.Skin, p.Top, p.Legs, p.Hair, false, p.Style);
-        if (s.Car == null && !(s.FirstPerson && Free == null)) Person(s.Pos, s.Y, s.Yaw, s.Phase, s.Grounded ? s.Walk : .6f, 1, new(.88f, .69f, .57f), TeamColours[s.Online?.Me ?? 0], new(.16f, .18f, .24f), new(.16f, .1f, .06f), s.Vel.Length() > 3.4f);
+        if (s.Car == null && !((s.FirstPerson || s.Inside) && Free == null)) Person(s.Pos, s.Y, s.Yaw, s.Phase, s.Grounded ? s.Walk : .6f, 1, new(.88f, .69f, .57f), TeamColours[s.Online?.Me ?? 0], new(.16f, .18f, .24f), new(.16f, .1f, .06f), s.Vel.Length() > 3.4f);
         if (s.Online != null) foreach (var o in s.Online.Others.Values) { if (!o.Seen) continue; if (o.Car != null) Car(o.Car, o.Now.Lights, o.Now.Braking); else Person(o.Now.Pos, o.Now.Y, o.Now.Yaw, o.Now.Phase, o.Now.Walk, 1, new(.88f, .69f, .57f), TeamColours[o.Id % TeamColours.Length], new(.16f, .18f, .24f), new(.16f + .1f * (o.Id % 3), .1f, .06f), o.Now.Run, o.Id % 3); }
         foreach (var g in s.World.Signals) { if (Vector2.DistanceSquared(new(g.pos.X, g.pos.Z), fe) > 220 * 220) continue; var l = s.Traffic.SignalFor(g.node, -g.dir); var f = new Vector3(g.dir.X, 0, g.dir.Y) * .02f; void B(float y, Vector3 c, bool on) => bulb.Add(Matrix4x4.CreateTranslation(g.pos + f + new Vector3(0, y, 0)), new(c * (on ? 1.6f : .02f), 0)); B(.3f, new(1, .05f, .03f), l is Traffic.Lamp.Red or Traffic.Lamp.RedAmber); B(0, new(1, .5f, .02f), l is Traffic.Lamp.Amber or Traffic.Lamp.RedAmber); B(-.3f, new(.05f, 1, .35f), l == Traffic.Lamp.Green); }
         // lights
@@ -194,17 +216,17 @@ public sealed class App
     {
         rend.Resize(w, h); rend.Time = time; if (title && Free == null) { float a = -.95f + MathF.Sin(menuT += dt * .05f) * .35f; Free = (new(62, sim.Map.Terrain(62, 78) + 24, 78), a, -.2f); } else if (!title && titleCam) { Free = null; camDist = 0; } titleCam = title; if (Free is { } fr) { eye = fr.eye; var d2 = M.Fwd(fr.yaw); rend.SetCamera(eye, Matrix4x4.CreateLookAt(eye, eye + new Vector3(d2.X * MathF.Cos(fr.pitch), MathF.Sin(fr.pitch), d2.Y * MathF.Cos(fr.pitch)), Vector3.UnitY), 1.0f); } else Camera(dt); Actors();
         rend.Shadows(sim.Sky, (i, f, s, si) => { if (!set.Shadows) return; sim.World.DrawShadow(i, f, eye, s, si); if (i < 2) { si.Use(); foreach (var x in Movers()) x.Draw(); } scene.Draw(si); });
-        rend.Scene(sim.Sky, (f, s, si) => { sim.World.DrawScene(f, eye, s, si, 420); si.Use(); foreach (var x in Movers()) x.Draw(); scene.Draw(si); }); rend.Post(target, sim.Sky); ui.Begin(w, h); Hud(dt); ui.End();
+        Rooms(); rend.Dry = Within; rend.Scene(sim.Sky, (f, s, si) => { Cut(s); sim.World.DrawScene(f, eye, s, si, 420); s.Use(); s.Set("uCutN", 0); s.Set("uPolyN", 0); DrawRooms(s, si); si.Use(); foreach (var x in Movers()) x.Draw(); scene.Draw(si); }); rend.Post(target, sim.Sky); ui.Begin(w, h); Hud(dt); ui.End();
     }
 
     // ------------------------------------------------------------ HUD
     static readonly uint Ink = M.Hex(0x2b1a1c), Dim = M.Hex(0x6d5648), Panel = M.Hex(0xf4e8cc, .93f), Gold = M.Hex(0xb8321f);
-    static readonly (string, string)[] Keys1 = [("W A S D", "Walk / drive"), ("Mouse", "Look around"), ("E", "Get in or out of a car"), ("Space", "Jump / handbrake"), ("Shift", "Run"), ("C", "Change vehicle (stopped)"), ("V", "First / third person"), ("H   L", "Horn / headlights"), ("T   Y", "Time +1 h / weather"), ("M", "Full map"), ("R", "Back to the road"), ("F11  F12", "Full screen / screenshot")];
+    static readonly (string, string)[] Keys1 = [("W A S D", "Walk / drive"), ("Mouse", "Look around"), ("E", "Doors / get in a car"), ("Space", "Jump, climb / handbrake"), ("Shift", "Run"), ("C", "Change vehicle (stopped)"), ("V", "First / third person"), ("H   L", "Horn / headlights"), ("T   Y", "Time +1 h / weather"), ("M", "Full map"), ("R", "Back to the road"), ("F11  F12", "Full screen / screenshot")];
     void Hud(float dt)
     {
         float W = ui.Screen.X, H = ui.Screen.Y; if (Free != null && offscreen && !paused) return; if (paused) { DrawMenu(W, H); if (title) Free = null; return; } if (bigMap) { BigMap(W, H); return; } var s = sim; var p = s.Focus;
         Tags(W, H);
-        streetT -= dt; if (streetT <= 0) { streetT = .25f; var n = s.Map.StreetAt(p, out float d); street = d < 25 ? n : "Off road"; }
+        streetT -= dt; if (streetT <= 0) { streetT = .25f; var n = s.Map.StreetAt(p, out float d); street = s.Inside ? s.In!.Name != "" ? s.In.Name : "Indoors" : d < 25 ? n : "Off road"; }
         // minimap, heading up
         const float R = 92; float cx = 24 + R, cy = H - 24 - R, zoom = s.Car != null ? 150 + s.Car.Speed * 3 : 105; ui.Rect(cx - R - 3, cy - R - 3, 2 * R + 6, 2 * R + 6, Panel, R + 3); var f = M.Fwd(s.LookYaw) * zoom; var r = M.Right(s.LookYaw) * zoom; Vector2 U(Vector2 q) => new((q.X + s.Map.HX) / (2 * s.Map.HX), (q.Y + s.Map.HZ) / (2 * s.Map.HZ)); ui.Map(cx - R, cy - R, 2 * R, 2 * R, U(p + f - r), U(p + f + r), U(p - f + r), U(p - f - r), R);
         Arrow(new(cx, cy), (s.Car?.Yaw ?? s.Yaw) - s.LookYaw, 9); float na = -s.LookYaw; ui.Text("N", cx + MathF.Sin(na) * (R - 11), cy - MathF.Cos(na) * (R - 11) - 8, 15, Ink, .5f);
@@ -213,7 +235,8 @@ public sealed class App
         {
             var c = s.Car; float v = MathF.Abs(c.Forward) * (set.Kmh ? 3.6f : 2.237f); float x = W - 24 - 190, y = H - 24 - 104; ui.Rect(x, y, 190, 104, Panel, 10); float e = ui.Text(((int)(v + .5f)).ToString(), x + 116, y + 8, 62, Ink, 1); ui.Text(set.Kmh ? "km/h" : "mph", x + 126, y + 45, 18, Dim); ui.Text(c.Reverse ? "R" : c.Speed < .3f && c.Throttle < .05f ? "N" : c.Gear.ToString(), x + 126, y + 14, 24, Gold); float q = M.Clamp((c.Rpm - 600) / 5800, 0, 1); ui.Rect(x + 16, y + 86, 158, 6, M.Hex(0x2b1a1c, .22f), 3); ui.Rect(x + 16, y + 86, MathF.Max(6, 158 * q), 6, q > .85f ? M.Hex(0xe0563a) : Gold, 3);
         }
-        else if (s.Usable() is { } u) Hint(W, H, "E", "Drive the " + u.S.Name.ToLowerInvariant());
+        else if (s.DoorAt() is { } dr && !(!s.Inside && s.Usable() is { } uc && Vector2.Distance(dr.door.At, s.Pos) >= MathF.Max(0, Vector2.Distance(uc.Pos, s.Pos) - uc.S.Wid / 2))) Hint(W, H, "E", dr.leaf?.Want == true ? "Close the door" : "Open the door");
+        else if (!s.Inside && s.Usable() is { } u) Hint(W, H, "E", "Drive the " + u.S.Name.ToLowerInvariant());
         if (s.ToastT > 0) { float a = M.Clamp(s.ToastT * 2, 0, 1), w = ui.Width(s.Toast, 20) + 36; ui.Rect(W / 2 - w / 2, 40, w, 40, M.Hex(0xf4e8cc, .95f * a), 8); ui.Text(s.Toast, W / 2, 48, 20, M.Hex(0x2b1a1c, a), .5f); }
         if (debug) { ui.Rect(16, 16, 300, 92, Panel, 6); ui.Text($"{fps:0} fps   {s.World.DrawnChunks} chunks", 28, 24, 16, Ink); ui.Text($"x {p.X:0.0}  z {p.Y:0.0}  y {s.Y:0.0}  {s.Map.SurfaceAt(p)}", 28, 44, 16, Ink); ui.Text($"{s.Traffic.Cars.Count} cars  {s.People.All.Count} people  {s.Parked.Count} parked", 28, 64, 16, Ink); ui.Text("audio: " + s.Audio.Status, 28, 84, 14, Dim); }
     }
@@ -273,6 +296,7 @@ public sealed class App
         if (O("--at") is { } at) { var q = at.Split(','); var p = new Vector2(float.Parse(q[0]), float.Parse(q[1])); sim.Pos = p; sim.Y = sim.Map.Ground(p); sim.Traffic.Cars.Clear(); sim.People.All.Clear(); for (int i = 0; i < 300 && sim.Traffic.Cars.Count < 45; i++) sim.Traffic.Spawn(p, 14, 380); for (int i = 0; i < 300 && sim.People.All.Count < 50; i++) sim.People.Spawn(p, 5, 150, null); }
         if (a.Contains("--car") && sim.ParkedNear(sim.Pos, 90).OrderBy(v => Vector2.Distance(v.Pos, sim.Pos)).FirstOrDefault() is { } car) { sim.Enter(car); if (O("--at") != null) sim.ResetCar(); } if (O("--kind") is { } kd && sim.Car != null) while ((int)sim.Car.S.Kind != int.Parse(kd)) sim.Update(.01f, new() { Swap = true }, false);
         if (O("--yaw") != null) { sim.LookYaw = F("--yaw", 0) * M.Pi / 180; if (sim.Car == null) sim.Yaw = sim.LookYaw; } sim.LookPitch = F("--pitch", -5) * M.Pi / 180; sim.FirstPerson = a.Contains("--fp"); var c = new Controls { Move = new(F("--steer", 0), F("--throttle", 0)), Run = a.Contains("--run") }; for (float t = 0, e = F("--sim", 1); t < e; t += 1 / 60f) { sim.Update(1 / 60f, c, false); time += 1 / 60f; sim.SinceLook = sim.Car != null && O("--yaw") == null ? 9 : 0; } sim.ToastT = 0;
+        if (O("--enter") is { } en) { var q = en.Split(','); var d = sim.World.AllDoors.Where(z => z.Shell.Id == int.Parse(q[0])).OrderBy(z => z.Door.Kind).ElementAt(q.Length > 2 ? int.Parse(q[2]) : 0); sim.OpenDoor(d); float lf = q.Length > 1 ? float.Parse(q[1]) : 0; int lv = (int)MathF.Floor(lf); Console.WriteLine($"{sim.In!.Kind} '{sim.In.Name}' floors {sim.In.Floors.Count}, rooms {string.Join(" ", sim.In.Rooms.Select(z => z.Level + z.Use))}"); if (lv < 0) { sim.Pos = d.At + d.Out * -lf; sim.Y = sim.Map.Ground(sim.Pos); if (O("--yaw") == null) sim.LookYaw = M.Yaw(-d.Out); } else { sim.Inside = true; int ri = q.Length > 3 ? int.Parse(q[3]) : -1; var room = ri >= 0 ? sim.In.Rooms.Where(z => z.Level == lv).ElementAtOrDefault(ri) : null; sim.Pos = room != null ? sim.In.Corner(room) : d.At - d.Out * .5f; sim.Y = sim.In.Floors[lv]; if (O("--yaw") == null) sim.LookYaw = M.Yaw(room != null ? room.Mid - sim.Pos : -d.Out); } }
         if (O("--free") is { } fr) { var q = fr.Split(',').Select(float.Parse).ToArray(); Free = (new(q[0], sim.Map.Terrain(q[0], q[1]) + q[2], q[1]), q[3] * M.Pi / 180, q[4] * M.Pi / 180); }
         int tex = GL.GenTexture(), fbo = GL.GenFramebuffer(); GL.BindTexture(TextureTarget.Texture2D, tex); GL.TexImage2D(TextureTarget.Texture2D, 0, PixelInternalFormat.Rgb8, w, h, 0, PixelFormat.Rgb, PixelType.UnsignedByte, 0); GL.BindFramebuffer(FramebufferTarget.Framebuffer, fbo); GL.FramebufferTexture2D(FramebufferTarget.Framebuffer, FramebufferAttachment.ColorAttachment0, TextureTarget.Texture2D, tex, 0);
         var sw = Stopwatch.StartNew(); Frame(0, w, h, fbo); GL.Finish(); GL.BindFramebuffer(FramebufferTarget.Framebuffer, fbo); Save(O("--shot")!, w, h); var err = GL.GetError(); Console.WriteLine($"frame {sw.ElapsedMilliseconds} ms, chunks {sim.World.DrawnChunks}, {sim.World.DrawnTris / 1000}k static tris, gl {err}, pos {sim.Focus}, street {street}");

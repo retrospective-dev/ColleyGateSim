@@ -7,9 +7,13 @@ namespace ColleyGate.Game;
 public static class SelfTest
 {
     static int fails; static void Check(string n, bool ok, string d) { Console.WriteLine($"{(ok ? "ok  " : "FAIL")} {n}: {d}"); if (!ok) fails++; }
-    public static int Run(bool engineOnly = false)
+    public static int Run(string? part = null)
     {
-        EngineTest.Run(Check); if (engineOnly) { Console.WriteLine(fails == 0 ? "ALL PASSED" : $"{fails} FAILED"); return fails == 0 ? 0 : 1; }
+        if (part == "reach") { var rs = new Sim(new Font(false)); InteriorTest.Reach(Check, rs, 1.8f); Fence(Check, rs); Console.WriteLine(fails == 0 ? "ALL PASSED" : $"{fails} FAILED"); return fails == 0 ? 0 : 1; }
+        if (part == "walk") { WallTest(Check); InteriorTest.Walk(Check, new Sim(new Font(false)), Environment.GetEnvironmentVariable("WALK") is { } wk ? int.Parse(wk) : -1, 4); Console.WriteLine(fails == 0 ? "ALL PASSED" : $"{fails} FAILED"); return fails == 0 ? 0 : 1; }
+        if (part == "inside") { InteriorTest.Run(Check, new World(new Map(), new Font(false))); Console.WriteLine(fails == 0 ? "ALL PASSED" : $"{fails} FAILED"); return fails == 0 ? 0 : 1; }
+        if (part == null) { WallTest(Check); var all = new Sim(new Font(false)); InteriorTest.Run(Check, all.World); InteriorTest.Walk(Check, all); InteriorTest.Reach(Check, all, 1.8f); Fence(Check, all); }
+        if (part != "town") EngineTest.Run(Check); if (part == "engine") { Console.WriteLine(fails == 0 ? "ALL PASSED" : $"{fails} FAILED"); return fails == 0 ? 0 : 1; }
         var sw = Stopwatch.StartNew(); var s = new Sim(new Font(false)); Console.WriteLine($"loaded in {sw.ElapsedMilliseconds} ms"); var map = s.Map; const float dt = 1 / 60f;
         Check("surfaces", Enum.GetValues<Surf>().Length == App.MapColours.Length && map.Surface.Max() < App.MapColours.Length, $"{App.MapColours.Length} types");
         Check("start", map.StreetAt(s.Pos, out _) is "Windmill Hill" or "Colley Gate" && map.SurfaceAt(s.Pos) == Surf.Pave, $"{map.StreetAt(s.Pos, out _)}, {map.SurfaceAt(s.Pos)}"); Check("car waiting", s.Usable() != null || s.ParkedNear(s.Pos).Any(v => Vector2.Distance(v.Pos, s.Pos) < 12), "within 12 m");
@@ -32,4 +36,15 @@ public static class SelfTest
         Console.WriteLine(fails == 0 ? "ALL PASSED" : $"{fails} FAILED"); return fails == 0 ? 0 : 1;
     }
     static bool Inside(float[][] p, Vector2 q) { bool o = false; for (int i = 0, k = p.Length - 1; i < p.Length; k = i++) if (p[i][1] > q.Y != p[k][1] > q.Y && q.X < (p[k][0] - p[i][0]) * (q.Y - p[i][1]) / (p[k][1] - p[i][1]) + p[i][0]) o = !o; return o; }
+    /// Jumps the tallest garden fence.
+    static void Fence(Action<string, bool, string> check, Sim s)
+    {
+        int over = 0, tried = 0; foreach (var w in s.Map.J.walls.Where(w => w[4] == 3).Take(600)) { Vector2 a = new(w[0], w[1]), b = new(w[2], w[3]), d = M.Norm(b - a), o = new(-d.Y, d.X), c = (a + b) / 2; if (Vector2.Distance(a, b) < 3 || s.Map.Push(c + o * .7f, .4f) != Vector2.Zero || s.Map.Push(c - o * 1.2f, .7f) != Vector2.Zero || MathF.Abs(s.Map.Ground(c + o * .7f) - s.Map.Ground(c - o)) > .3f || s.World.ShellAt(c + o) != null || s.World.ShellAt(c - o) != null) continue; if (++tried > 40) break; s.MoveTo(c + o * .7f); s.LookYaw = M.Yaw(-o); for (int i = 0; i < 20; i++) s.Update(1 / 60f, new() { Move = new(0, 1) }, false); bool held = Vector2.Dot(s.Pos - c, o) > 0; for (int i = 0; i < 90; i++) s.Update(1 / 60f, new() { Move = new(0, 1), Jump = i == 0 }, false); if (held && Vector2.Dot(s.Pos - c, o) < -.2f) over++; }
+        check("climb garden fences", tried > 5 && over >= tried * .9f, $"{over} of {Math.Min(tried, 40)}");
+    }
+    /// Every wall in the map has to stop someone, all the way along.
+    static void WallTest(Action<string, bool, string> check)
+    {
+        var m = new Map(); int gaps = 0, n = 0; foreach (var b in m.J.buildings) for (int i = 0; i < b.p.Length; i++) { Vector2 a = Map.V(b.p[i]), c = Map.V(b.p[(i + 1) % b.p.Length]), d = M.Norm(c - a), o = new(-d.Y, d.X); float l = Vector2.Distance(a, c); for (float s = .2f; s < l; s += .4f) { var p = a + d * s + o * .05f; if (MathF.Abs(p.X) > m.HX - 8 || MathF.Abs(p.Y) > m.HZ - 8) continue; n++; if (m.Push(p, .3f) == Vector2.Zero) gaps++; } } check("no gaps in walls", gaps == 0, $"{gaps} in {n} places");
+    }
 }

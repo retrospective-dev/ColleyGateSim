@@ -66,7 +66,7 @@ public sealed class Online : IDisposable
             case Msg.State:
                 {
                     var s = PlayerState.Read(ref r); double t = Now; float max = s.InCar ? 75 : 9; q.Budget = Math.Min(q.Budget + (t - q.Checked) * max, 40 + max); q.Checked = t; float step = q.Has ? Vector2.Distance(s.Pos, q.Last.Pos) : 0;
-                    if (step > q.Budget || MathF.Abs(s.Pos.X) > sim.Map.HX || MathF.Abs(s.Pos.Y) > sim.Map.HZ || MathF.Abs(s.Y - sim.Map.Ground(s.Pos)) > 12) { Corrections++; l.Reliable(new Writer().U8((int)Msg.Correct).V2(q.Last.Pos).Span); break; }
+                    if (step > q.Budget || MathF.Abs(s.Pos.X) > sim.Map.HX || MathF.Abs(s.Pos.Y) > sim.Map.HZ || MathF.Abs(s.Y - sim.Map.Ground(s.Pos)) > 40) { Corrections++; l.Reliable(new Writer().U8((int)Msg.Correct).V2(q.Last.Pos).Span); break; }
                     q.Budget -= step; q.Last = s; q.Has = true; Add(q, s); break;
                 }
             case Msg.Take: { int id = r.U16(); if (drivers.TryGetValue(id, out int who) && who != q.Id || drivers.Any(x => x.Value == q.Id && x.Key != id)) { l.Reliable(new Writer().U8((int)Msg.Eject).U16(id).Span); break; } drivers[id] = q.Id; moved.Remove(id); sim.RemoveVehicle(id); Everyone(TakeMsg(id, q.Id), l); break; }
