@@ -8,6 +8,8 @@ public sealed partial class World
     bool Landmark(Building b)
     {
         if (b.Signs.Any(s => s.name == "The Little Chop House")) { ChopHouse(b); return true; }
+        if (b.Signs.Any(s => s.name == "Round Of Beef") && b.p.Length == 6) { RoundOfBeef(b); return true; }
+        if (b.Signs.Any(s => s.name == "Golden Cup") && b.p.Length == 4) { GoldenCup(b); return true; }
         return false;
     }
 
@@ -34,10 +36,10 @@ public sealed partial class World
         public void Text(bool side, float face, float x, float y, string s, float size, float maxW, uint c) => font.World(D, s, side ? At(face, x, y) : At(x, face, y), side ? V(-Out) : V(U), MathF.Min(size, size * maxW / font.Width(s, size)), c);
         public void Chimney(float s, float t, float y0, float y1, float hs, float ht, uint c, uint cap) { Box(s - hs, s + hs, t - ht, t + ht, y0, y1 - .45f, c, Mat.Render, false); Box(s - hs - .05f, s + hs + .05f, t - ht - .05f, t + ht + .05f, y1 - .45f, y1, cap, Mat.Brick, false); D.Cylinder(At(s, t, y1), At(s, t, y1 + .3f), .11f, .09f, 8, Phyrexian.M.Hex(0x3a3634), Mat.Plain); }
         /// Splayed bay window standing on the pavement.
-        public void Bay(float s0, float s1, float y0, float sill, float head, uint skirt, uint frame, float seed)
+        public void Bay(float s0, float s1, float y0, float sill, float head, uint skirt, uint frame, float seed, Mat mat = Mat.Render)
         {
             const float o = .5f, i = .32f; (float s, float t)[] p = [(s0, 0), (s0 + i, -o), (s1 - i, -o), (s1, 0)];
-            for (int k = 0; k < 3; k++) { var (a, u) = p[k]; var (b, v) = p[k + 1]; Wall(a, u, b, v, y0, sill, skirt); D.Quad(At(a, u, sill), At(b, v, sill), At(b, v, head), At(a, u, head), frame & 0xffffff | (uint)(seed * 255) << 24, Mat.Window, default, Vector2.One); }
+            for (int k = 0; k < 3; k++) { var (a, u) = p[k]; var (b, v) = p[k + 1]; Wall(a, u, b, v, y0, sill, skirt, mat); D.Quad(At(a, u, sill), At(b, v, sill), At(b, v, head), At(a, u, head), frame & 0xffffff | (uint)(seed * 255) << 24, Mat.Window, default, Vector2.One); }
             Box(s0 - .05f, s1 + .05f, -o - .06f, 0, sill - .08f, sill, frame);
         }
     }

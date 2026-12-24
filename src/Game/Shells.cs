@@ -9,6 +9,8 @@ public sealed class Opening { public int Edge; public float S0, S1, Y0, Y1, Floo
 public sealed class Shell
 {
     public int Id; public Building B = null!; public Vector2[] P = []; public float Floor, Storey, Eave; public readonly List<Opening> Holes = new(); public readonly List<(int edge, float s)> Cuts = new();
+    /// Set by hand-made buildings: who is in each unit, left to right along the cut wall, and whether the place stands empty.
+    public string[]? Names; public bool Derelict;
     public Vector2 Dir(int e) => M.Norm(P[(e + 1) % P.Length] - P[e]); public Vector2 Out(int e) { var d = Dir(e); return new(-d.Y, d.X); } public Vector2 At(int e, float s) => P[e] + Dir(e) * s; public float Len(int e) => Vector2.Distance(P[e], P[(e + 1) % P.Length]);
 }
 public readonly record struct DoorRef(Shell Shell, Opening Door, Vector2 At, Vector2 Out);

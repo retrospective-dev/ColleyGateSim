@@ -48,7 +48,7 @@ public sealed partial class Interior
     }
     void Many(int n, Func<bool> f) { for (int i = 0; i < n; i++) if (!f()) return; }
 
-    void Furnish() { foreach (var q in Rooms.OrderBy(q => q.Level)) Fill(q); }
+    void Furnish() { if (Shell.Derelict) return; foreach (var q in Rooms.OrderBy(q => q.Level)) Fill(q); }
     void Fill(Room q)
     {
         uint wood = H(Any(Wood)), white = H(0xf1ede2), dark = H(0x2c2b30), steel = H(0xa9b0b4), cloth = H(Any(Cloth)), cloth2 = H(Any(Cloth));
