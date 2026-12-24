@@ -11,7 +11,7 @@ public static class ActionTest
     static void Ride(Sim s, int kind = 0) { var v = new Vehicle(Models.Specs[kind], s.Pos, 0, new(1, 0, 0)); v.Snap(s.Map); s.Enter(v); s.ResetCar(); }
     public static void Drifting(Action<string, bool, string> check, Map map)
     {
-        var at = Flat(map); const float h = 1 / 120f; foreach (int kind in new[] { 0, 1, 3, 5, 6 })
+        var at = Flat(map); const float h = 1 / 120f; foreach (int kind in new[] { 0, 1, 3, 5, 6, 7, 8, 9, 10, 11, 13, 14 })
         {
             var spec = Models.Specs[kind]; var v = new Vehicle(spec, at, 0, default) { Vel = new(0, -18), Boost = 0 }; float start = -1, turned = 0, last = 0, peak = 0, held = 0, worst = 0, pw = 0; void Step(float th, float st, bool hand) { v.Pos = at; v.Y = 0; v.Drive(map, h, th, st, hand, 0); turned += M.Wrap(M.Yaw(v.Vel) - last); last = M.Yaw(v.Vel); worst = MathF.Max(worst, MathF.Abs(v.W - pw)); pw = v.W; }
             for (int i = 0; i < 36; i++) { Step(1, 1, true); if (start < 0 && v.Drift != 0) start = i * h; } for (int i = 0; i < 120 * 3; i++) { Step(1, .6f + .3f * MathF.Sin(i * .02f), false); if (v.Drift != 0) held += h; peak = MathF.Max(peak, v.SlideAngle); } float mid = v.Speed, boost = v.Boost; float settle = -1; for (int i = 0; i < 240 && settle < 0; i++) { Step(1, 0, false); if (v.Drift == 0 && MathF.Abs(M.Wrap(v.Yaw - M.Yaw(v.Vel))) < .06f) settle = i * h; }
@@ -22,8 +22,27 @@ public static class ActionTest
         // jumps on the real hills: how many roads throw a car off the ground at 60 mph
         int jumps = 0; float high = 0, air = 0; foreach (var e in map.Edges.Where(e => e.Drivable && e.Len > 60)) { var v = new Vehicle(Models.Specs[0], e.Pts[0], M.Yaw(e.Pts[1] - e.Pts[0]), default); var p = new Path(e.Pts); v.Snap(map); float t = 0, up = 0; for (float s = 2; s < e.Len - 2; s += 27 * h) { v.Pos = p.Pos(s, out var d); v.Yaw = M.Yaw(d); v.Vel = d * 27; v.Body(map, h); if (v.Air) { t += h; up = MathF.Max(up, v.Y - map.Ground(v.Pos)); } } if (t > .25f) jumps++; high = MathF.Max(high, up); air = MathF.Max(air, t); } check("jumps", jumps > 3 && high < 6, $"{jumps} roads have a jump in them, best {air:0.0} s in the air, {high:0.0} m up");
     }
+    /// Phone boxes, buying, wrecking, repairing and smashing things up.
+    static void Garage(Action<string, bool, string> check, Sim s)
+    {
+        var map = s.Map; int cash = s.Cash; void Run(float t, Controls c = default) { for (int i = 0; i < t * 60; i++) s.Update(dt, c, false); }
+        int badBox = s.Booths.Count(b => map.SurfaceAt(b.At) == Surf.Road || map.SurfaceAt(b.Drop) != Surf.Road || map.Push(b.Drop, 1) != Vector2.Zero); float near = s.Booths.Count > 0 ? s.Booths.Min(b => Vector2.Distance(b.At, s.Start)) : 999; check("phone boxes", s.Booths.Count >= 8 && badBox == 0 && near < 160, $"{s.Booths.Count} in town, nearest {near:0} m from the shop, {badBox} badly placed");
+        check("every car can be had", Sim.Deals.Select(d => d.Kind).Distinct().Count() == Models.Specs.Length - 1 && Sim.Deals.All(d => d.Kind != CarKind.Police), $"{Sim.Deals.Length} cars");
+        int reached = 0; foreach (var q in s.Booths) { s.MoveTo(q.At + q.Out * 1.2f); s.Calling = null; Run(.05f, new() { Use = true }); if (s.Calling == q) reached++; s.Calling = null; } check("every box answers", reached == s.Booths.Count, $"{reached} of {s.Booths.Count}");
+        var b = s.Booths[0]; var mini = Sim.DealFor(CarKind.Mini); s.MoveTo(b.At + b.Out * 1.2f); var first = s.Mine; s.Cash = mini.Price - 1; var no = s.Call(mini, b); bool poor = no == Sim.Ring.Short && !s.Owned.Contains(CarKind.Mini) && s.Cash == mini.Price - 1; s.Cash = mini.Price + 5; var ok = s.Call(mini, b); var car = s.Mine;
+        check("buy a car", poor && ok == Sim.Ring.Ok && s.Cash == 5 && car is { S.Kind: CarKind.Mini } && s.ParkedNear(car.Pos, 3).Contains(car) && Vector2.Distance(car.Pos, b.At) < 25 && (first == null || !s.ParkedNear(first.Pos, 3).Contains(first)), $"refused when short, £{s.Cash} left, {(car == null ? "nothing came" : $"parked {Vector2.Distance(car.Pos, b.At):0} m away")}, old one gone home");
+        s.Enter(car!); Run(1, new() { Move = new(0, 1) }); bool drives = car!.Speed > 2; s.Car!.Vel = default; s.Exit(); s.Explode(car); bool lost = s.Broken.Contains(CarKind.Mini) && s.Mine == null; Run(3); int bill = s.Quote(mini).cost; s.Cash = bill; s.Hp = 100; s.Call(mini, b); check("wreck and repair", drives && lost && bill > 0 && s.Cash == 0 && !s.Broken.Contains(CarKind.Mini) && s.Mine is { Hp: 100 }, $"£{bill} to fix");
+        s.Cash = 0; var back = s.Call(Sim.DealFor(CarKind.Hatch), b); check("first car is always there", back == Sim.Ring.Ok && s.Mine is { S.Kind: CarKind.Hatch }, "costs nothing");
+        var prize = Sim.DealFor(CarKind.Rocket); bool locked = s.Call(prize, b) == Sim.Ring.Locked; foreach (var r in Sim.Races) s.WonRace(r.Name); check("prize car", locked && s.Call(prize, b) == Sim.Ring.Ok, "locked until all four races are won");
+        var set = new Settings { Garage = [.. s.Owned], Broken = [CarKind.Mini], Won = [.. s.Won], Spray = new() { [CarKind.Mini] = 3 } }; var read = System.Text.Json.JsonSerializer.Deserialize<Settings>(System.Text.Json.JsonSerializer.Serialize(set))!; check("garage is saved", read.Garage.Count == s.Owned.Count && read.Broken.Contains(CarKind.Mini) && read.Won.Count == 4 && read.Spray[CarKind.Mini] == 3, $"{read.Garage.Count} cars");
+        var j = s.Junks.First(q => q.Kind == 0); s.MoveTo(j.At); Ride(s); s.Car!.Pos = j.At - new Vector2(0, -3); s.Car.Yaw = 0; s.Car.Vel = new(0, -8); s.Cash = 0; Run(.6f); check("smash a crate", j.Gone > 0 && s.Cash > 0, $"{s.Junks.Count} things to smash, £{s.Cash} out of that one");
+        // off road the buggy should leave the hatch behind; tough cars should outlast weak ones
+        var pick = new Vehicle(Models.Spec(CarKind.Pickup), default, 0, default); var rod = new Vehicle(Models.Spec(CarKind.HotRod), default, 0, default); s.Damage(pick, 30); s.Damage(rod, 30); check("some cars are tougher", pick.Hp > 88 && rod.Hp < 60, $"same bang leaves the pickup on {pick.Hp:0}% and the hot rod on {rod.Hp:0}%");
+        if (s.Car != null) { var v = s.Car; v.Vel = default; s.Exit(); s.Unpark(v); } s.MoveTo(s.Start); s.Cash = cash; s.Hp = 100; s.Heat = 0; s.Wanted = false; s.Police.Clear();
+    }
     public static void Action(Action<string, bool, string> check, Sim s)
     {
+        Garage(check, s);
         var map = s.Map; Drifting(check, map); void Run(float t, Controls c = default, Func<bool>? until = null) { for (int i = 0; i < t * 60; i++) { s.Update(dt, c, false); if (until?.Invoke() == true) return; } }
         s.Traffic.Target = 70; s.People.Target = 120; Run(20); int walkers = s.People.All.Count, talk = s.People.All.Count(p => p.Talk), inRoad = s.People.All.Count(p => map.SurfaceAt(p.Pos) == Surf.Road && !p.Talk); check("streets are busy", walkers > 95 && s.Traffic.Cars.Count > 55 && talk > 5 && inRoad < walkers / 5, $"{walkers} people, {talk} of them talking, {inRoad} crossing, {s.Traffic.Cars.Count} cars");
         // guns: put someone in front of the player and shoot

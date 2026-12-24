@@ -2,20 +2,26 @@ using System.Numerics;
 using Phyrexian;
 namespace ColleyGate.Game;
 
-public enum CarKind { Hatch, Saloon, Estate, Van, Bus, Sports, Police }
-public sealed record CarSpec(CarKind Kind, float Len, float Wid, float Base, float Mass, float Power, float MaxForce, float Top, float Grip, float WheelR, string Name);
+public enum CarKind { Hatch, Saloon, Estate, Van, Bus, Sports, Police, Mini, Muscle, Pickup, IceCream, HotRod, MilkFloat, Buggy, Rocket }
+/// Dirt is how little a car minds leaving the road, Tough divides the damage it takes, Tall is where its roof is, Open means the driver shows.
+public sealed record CarSpec(CarKind Kind, float Len, float Wid, float Base, float Mass, float Power, float MaxForce, float Top, float Grip, float WheelR, string Name, float Dirt = 0, float Tough = 1, float Tall = 1.4f, bool Open = false);
 
 /// Low-poly procedural models. Local space: -z forward, +x right, y up from the road.
 public static class Models
 {
     public static readonly CarSpec[] Specs = [
-        new(CarKind.Hatch, 3.95f, 1.70f, 2.50f, 1080, 44000, 3700, 45, 1.0f, .30f, "Hatchback"), new(CarKind.Saloon, 4.65f, 1.80f, 2.80f, 1480, 84000, 5200, 58, 1.05f, .32f, "Saloon"),
-        new(CarKind.Estate, 4.60f, 1.80f, 2.75f, 1520, 72000, 4900, 52, 1.0f, .32f, "Estate"), new(CarKind.Van, 5.20f, 1.98f, 3.20f, 1950, 70000, 5400, 42, .85f, .34f, "Van"), new(CarKind.Bus, 10.6f, 2.5f, 5.6f, 11800, 150000, 15000, 25, .75f, .48f, "Bus"),
-        new(CarKind.Sports, 4.20f, 1.84f, 2.56f, 1180, 128000, 7400, 66, 1.14f, .33f, "Sports car"), new(CarKind.Police, 4.65f, 1.80f, 2.80f, 1500, 104000, 6800, 62, 1.10f, .32f, "Police car")];
+        new(CarKind.Hatch, 3.95f, 1.70f, 2.50f, 1080, 44000, 3700, 45, 1.0f, .36f, "Hatchback"), new(CarKind.Saloon, 4.65f, 1.80f, 2.80f, 1480, 84000, 5200, 58, 1.05f, .37f, "Saloon"),
+        new(CarKind.Estate, 4.60f, 1.80f, 2.75f, 1520, 72000, 4900, 52, 1.0f, .37f, "Estate"), new(CarKind.Van, 5.20f, 1.98f, 3.20f, 1950, 70000, 5400, 42, .85f, .40f, "Van", 0, 1, 2), new(CarKind.Bus, 10.6f, 2.5f, 5.6f, 11800, 150000, 15000, 25, .75f, .48f, "Bus", 0, 1, 4.2f),
+        new(CarKind.Sports, 4.20f, 1.84f, 2.56f, 1180, 128000, 7400, 66, 1.14f, .38f, "Sports car"), new(CarKind.Police, 4.65f, 1.80f, 2.80f, 1500, 104000, 6800, 62, 1.10f, .37f, "Police car"),
+        new(CarKind.Mini, 3.05f, 1.56f, 1.98f, 720, 36000, 2900, 41, 1.14f, .34f, "Mini", 0, .8f), new(CarKind.Muscle, 4.85f, 1.96f, 2.95f, 1650, 150000, 8200, 64, .96f, .42f, "Muscle car", 0, 1.5f),
+        new(CarKind.Pickup, 5.10f, 1.98f, 3.20f, 2050, 110000, 7800, 48, .92f, .46f, "Pickup", .65f, 2, 1.8f), new(CarKind.IceCream, 5.20f, 2.0f, 3.10f, 2100, 80000, 6000, 41, .86f, .40f, "Ice cream van", 0, 1.5f, 2.9f),
+        new(CarKind.HotRod, 4.10f, 1.86f, 2.70f, 980, 150000, 7000, 70, 1.0f, .36f, "Hot rod", 0, .7f, 1.4f, true), new(CarKind.MilkFloat, 4.20f, 1.72f, 2.40f, 1500, 26000, 3300, 17, .95f, .32f, "Milk float", .1f, 1.2f, 2, true),
+        new(CarKind.Buggy, 3.50f, 1.86f, 2.30f, 780, 62000, 4300, 47, 1.04f, .44f, "Dune buggy", 1, .9f, 1.5f, true), new(CarKind.Rocket, 4.70f, 1.94f, 2.90f, 1250, 180000, 7900, 78, 1.15f, .40f, "Rocket car", 0, 1.2f)];
+    public static CarSpec Spec(CarKind k) => Specs[(int)k];
     static Vector3 X(float x, float y, float z) => new(x, y, z);
 
     /// Extrudes a (z,y) outline across the car with a chamfer so edges catch the light.
-    static void Shell(MeshBuilder m, Vector2[] o, float hw, float bevel, uint col, Mat mat, Func<Vector2, float>? half = null)
+    internal static void Shell(MeshBuilder m, Vector2[] o, float hw, float bevel, uint col, Mat mat, Func<Vector2, float>? half = null)
     {
         var c = Vector2.Zero; foreach (var p in o) c += p; c /= o.Length; int n = o.Length; Vector2 In(Vector2 p) => p + M.Norm(c - p) * bevel;
         float H(Vector2 p) => half?.Invoke(p) ?? hw;
@@ -68,11 +74,11 @@ public static class Models
         m.Box(X(0, .42f, -L - .045f), Vector2.UnitX, .26f, .055f, .01f, plateW, Mat.Solid); m.Box(X(0, s.Kind == CarKind.Bus ? .6f : .70f, L + .02f), Vector2.UnitX, .26f, .055f, .012f, plateY, Mat.Solid);
         return m;
     }
-    /// Unit wheel (radius 1, width 1) with alloy spokes, axle along x.
+    /// Unit wheel (radius 1, width 1), axle along x: a fat balloon tyre with five thick spokes.
     public static MeshBuilder Wheel()
     {
-        var m = new MeshBuilder(); m.Cylinder(X(-.5f, 0, 0), X(.5f, 0, 0), 1, 1, 20, M.Hex(0x111113), Mat.Solid);
-        foreach (int s in new[] { -1, 1 }) { m.Cylinder(X(s * .49f, 0, 0), X(s * .52f, 0, 0), .66f, .62f, 16, M.Hex(0x3a3c40), Mat.Solid); for (int i = 0; i < 5; i++) { float a = i * M.Tau / 5; var d = X(0, MathF.Cos(a), MathF.Sin(a)); var w = X(0, -MathF.Sin(a), MathF.Cos(a)) * .11f; var o = X(s * .56f, 0, 0); m.Quad(o + w, o - w, o - w + d * .62f, o + w + d * .62f, M.Hex(0xb9bcc2), Mat.Solid); } }
+        var m = new MeshBuilder(); uint tyre = M.Hex(0x18181c), rim = M.Hex(0x34363c), alloy = M.Hex(0xd6d9de); m.Cylinder(X(-.34f, 0, 0), X(.34f, 0, 0), 1, 1, 22, tyre, Mat.Solid, false);
+        foreach (int s in new[] { -1, 1 }) { m.Cylinder(X(s * .34f, 0, 0), X(s * .5f, 0, 0), 1, .84f, 22, tyre, Mat.Solid, false); m.Cylinder(X(s * .5f, 0, 0), X(s * .47f, 0, 0), .84f, .60f, 22, tyre, Mat.Solid, false); m.Cylinder(X(s * .36f, 0, 0), X(s * .40f, 0, 0), .62f, .62f, 16, rim, Mat.Solid); for (int i = 0; i < 5; i++) { float a = i * M.Tau / 5; var d = X(0, MathF.Cos(a), MathF.Sin(a)); var w = X(0, -MathF.Sin(a), MathF.Cos(a)) * .15f; var o = X(s * .47f, 0, 0); m.Quad(o + w, o - w, o - w * .7f + d * .60f, o + w * .7f + d * .60f, alloy, Mat.Solid); } m.Cylinder(X(s * .40f, 0, 0), X(s * .54f, 0, 0), .20f, .14f, 10, alloy, Mat.Solid); }
         return m;
     }
     /// Limb with its pivot at the origin, hanging down 1 unit.

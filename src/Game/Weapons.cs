@@ -40,6 +40,7 @@ public sealed partial class Sim
     void Swing(float reach)
     {
         var f = M.Fwd(Yaw); Audio.Step(); foreach (var p in Everyone().ToArray()) { var d = p.Pos - Pos; if (p.Down > 0 || d.Length() > reach || Vector2.Dot(M.Norm(d), f) < .4f) continue; var k = M.Norm(d) * 5; People.Knock(p, new(k.X, 3.2f, k.Y), 2.6f); Show(FxKind.Pow, On(p.Pos, 1.7f), default, 1, Words[rnd.Next(Words.Length)]); Audio.Thud(.35f); Offend(p.Officer ? .35f : .14f); People.Scare(Pos, 16); return; }
+        if (KickJunk(f, reach)) return;
         foreach (var v in Cars(Pos, 6)) if (Vector2.Distance(v.Pos + v.F * M.Clamp(Vector2.Dot(Pos - v.Pos, v.F), -v.S.Len / 2, v.S.Len / 2), Pos) < 1.9f && Vector2.Dot(M.Norm(v.Pos - Pos), f) > 0) { Audio.Thud(.3f); Show(FxKind.Spark, On(Pos + f * .9f, 1), new(-f.X, .5f, -f.Y)); return; }
     }
     static readonly string[] Words = ["POW!", "WHACK!", "BIFF!", "OOF!", "THWACK!", "BOSH!"]; public Vector3 On(Vector2 p, float up) => new(p.X, Map.Ground(p) + up, p.Y);
@@ -48,7 +49,7 @@ public sealed partial class Sim
     IEnumerable<Vehicle> Cars(Vector2 at, float r) { foreach (var t in Traffic.Cars) if (Vector2.DistanceSquared(t.V.Pos, at) < (r + 6) * (r + 6)) yield return t.V; foreach (var v in Hunters()) if (Vector2.DistanceSquared(v.Pos, at) < (r + 6) * (r + 6)) yield return v; foreach (var v in ParkedNear(at, r)) yield return v; }
     IEnumerable<Vehicle> Hunters() { foreach (var c in Police.Cars) yield return c.V; if (Race != null) foreach (var q in Race.Rivals) yield return q.V; }
     static float HitCar(Vehicle v, Vector3 o, Vector3 d, float best)
-    { float top = v.S.Kind == CarKind.Bus ? 4.2f : v.S.Kind == CarKind.Van ? 2 : 1.4f; for (int i = 0; i < v.Circles; i++) { var c = v.Circle(i); var rel = new Vector2(c.X - o.X, c.Y - o.Z); var dd = new Vector2(d.X, d.Z); float l2 = dd.LengthSquared(); if (l2 < 1e-6f) continue; float t = Vector2.Dot(rel, dd) / l2, off = (rel - dd * t).LengthSquared(), R = v.Rad + .05f; if (off > R * R) continue; t -= MathF.Sqrt((R * R - off) / l2); if (t > 0 && t < best) { float y = o.Y + d.Y * t; if (y > v.Y - .1f && y < v.Y + top) best = t; } } return best; }
+    { float top = v.S.Tall; for (int i = 0; i < v.Circles; i++) { var c = v.Circle(i); var rel = new Vector2(c.X - o.X, c.Y - o.Z); var dd = new Vector2(d.X, d.Z); float l2 = dd.LengthSquared(); if (l2 < 1e-6f) continue; float t = Vector2.Dot(rel, dd) / l2, off = (rel - dd * t).LengthSquared(), R = v.Rad + .05f; if (off > R * R) continue; t -= MathF.Sqrt((R * R - off) / l2); if (t > 0 && t < best) { float y = o.Y + d.Y * t; if (y > v.Y - .1f && y < v.Y + top) best = t; } } return best; }
     static float HitPed(People.Ped p, float ground, Vector3 o, Vector3 d, float best)
     { if (p.Down > 0) return best; var rel = new Vector2(p.Pos.X - o.X, p.Pos.Y - o.Z); var dd = new Vector2(d.X, d.Z); float l2 = MathF.Max(dd.LengthSquared(), 1e-6f), t = Vector2.Dot(rel, dd) / l2; if (t <= 0 || t >= best || (rel - dd * t).Length() > .36f) return best; float y = o.Y + d.Y * t; return y > ground && y < ground + 1.85f ? t : best; }
     /// One bullet: stops at the first thing in its way. Returns what it reached.
@@ -61,14 +62,14 @@ public sealed partial class Sim
         else if (what != null) Show(FxKind.Spark, at, -d, .6f); return what;
     }
     public void Coins(Vector2 at, int n) { Cash += n; Show(FxKind.Cash, On(at, 1.2f), default, 1, $"+£{n}"); Audio.Coin(); }
-    public void Damage(Vehicle v, float n) { if (v.Wreck || v.Hp <= 0) return; v.Hp -= n / (v.S.Mass / 1200); if (v.Hp <= 0) { v.Hp = 0; fuses.Add((v, v == Car ? 3.2f : 1.4f)); if (v == Car) Say("Get out, it's going to blow!"); } }
+    public void Damage(Vehicle v, float n) { if (v.Wreck || v.Hp <= 0) return; float was = v.Hp; v.Hp -= n / (v.S.Mass / 1200) / v.S.Tough; Shed(v, was); if (v.Hp <= 0) { v.Hp = 0; fuses.Add((v, v == Car ? 3.2f : 1.4f)); if (v == Car) Say("Get out, it's going to blow!"); } }
     public void Harm(float n) { if (Frozen || !Playing) return; Hp -= n; Hurt = 5; Shake = MathF.Max(Shake, .1f); if (Hp > 0) return; Hp = 0; OutT = 3; Police.Clear(); Heat = 0; Wanted = false; if (Race != null) EndRace(); int bill = Math.Min(Cash, Cash / 10 + 20); Cash -= bill; Fine = bill; }
     public int Fine;
     /// A car goes up, and takes the neighbourhood with it.
     public void Explode(Vehicle v)
     {
         if (v.Wreck) return; v.Wreck = true; v.Hp = 0; v.Colour = new(.05f, .045f, .045f); var at = v.Pos; Show(FxKind.Boom, new(at.X, v.Y + .7f, at.Y), default, v.S.Kind == CarKind.Bus ? 1.8f : 1); Show(FxKind.Pow, new(at.X, v.Y + 2.6f, at.Y), default, 2, "BOOM!"); Audio.Boom(M.Clamp(1.2f - Vector2.Distance(at, Focus) / 160, .1f, 1)); Shake = MathF.Max(Shake, M.Clamp(.6f - Vector2.Distance(at, Focus) / 70, 0, .5f));
-        bool aboard = v == Car; if (aboard) { Car = null; Pos = at + v.R * (v.S.Wid / 2 + .6f); Pos += Map.Push(Pos, .35f); Y = Map.Ground(Pos); Vy = 4; Grounded = false; Vel = v.R * 5; }
+        Lost(v); bool aboard = v == Car; if (aboard) { Car = null; Pos = at + v.R * (v.S.Wid / 2 + .6f); Pos += Map.Push(Pos, .35f); Y = Map.Ground(Pos); Vy = 4; Grounded = false; Vel = v.R * 5; }
         foreach (var t in Traffic.Cars.ToArray()) if (t.V == v) Traffic.Take(t); Police.Cars.RemoveAll(c => c.V == v); if (Race != null) foreach (var q in Race.Rivals) if (q.V == v) q.Out = true; if (!Parked.Contains(v)) Park(v); v.Vel += new Vector2((float)rnd.NextDouble() - .5f, (float)rnd.NextDouble() - .5f) * 3; v.W += (float)rnd.NextDouble() * 3 - 1.5f; if (!loose.Contains(v)) loose.Add(v); Wrecks.Add((v, 30));
         foreach (var o in Cars(at, 10).Append(Car!).ToArray()) { if (o == null || o == v) continue; var d = o.Pos - at; float l = d.Length(), k = 1 - l / 11; if (k <= 0) continue; foreach (var t in Traffic.Cars) if (t.V == o) t.Stun = MathF.Max(t.Stun, 2.5f); o.Vel += M.Norm(d) * k * 9 * MathF.Min(1, 1300 / o.S.Mass); o.W += (float)(rnd.NextDouble() - .5) * 4 * k; Damage(o, 55 * k); if (Parked.Contains(o) && !loose.Contains(o)) loose.Add(o); }
         foreach (var p in Everyone()) { var d = p.Pos - at; float k = 1 - d.Length() / 9; if (k <= 0) continue; var u = M.Norm(d) * (3 + 8 * k); People.Knock(p, new(u.X, 4 + 4 * k, u.Y), 4); } People.Scare(at, 60, 10); if (Car == null) { float k = 1 - Vector2.Distance(Pos, at) / 9; if (aboard) Harm(60); else if (k > 0) { Harm(75 * k); Vel += M.Norm(Pos - at) * 9 * k; Vy = 4 * k; Grounded = false; } } Offend(.25f);

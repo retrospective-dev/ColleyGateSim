@@ -50,7 +50,7 @@ public sealed partial class Sim
     }
     void Finish(Race r)
     {
-        r.Finished = 0; r.Place = 1 + r.Rivals.Count(q => !q.Out && q.Done >= 0); r.Won = r.Place switch { 1 => r.Def.Prize, 2 => r.Def.Prize / 2, 3 => r.Def.Prize / 4, _ => 0 }; if (!Best.TryGetValue(r.Def.Name, out float b) || r.Time < b) { Best[r.Def.Name] = r.Time; r.Record = true; } if (r.Won > 0) { Cash += r.Won; Audio.Coin(); } Say(r.Place == 1 ? "You won!" : $"Finished {Ordinal(r.Place)}");
+        r.Finished = 0; r.Place = 1 + r.Rivals.Count(q => !q.Out && q.Done >= 0); r.Won = r.Place switch { 1 => r.Def.Prize, 2 => r.Def.Prize / 2, 3 => r.Def.Prize / 4, _ => 0 }; if (!Best.TryGetValue(r.Def.Name, out float b) || r.Time < b) { Best[r.Def.Name] = r.Time; r.Record = true; } if (r.Won > 0) { Cash += r.Won; Audio.Coin(); } Say(r.Place == 1 ? "You won!" : $"Finished {Ordinal(r.Place)}"); if (r.Place == 1) WonRace(r.Def.Name);
     }
     public static string Ordinal(int n) => n + (n switch { 1 => "st", 2 => "nd", 3 => "rd", _ => "th" });
     (float throttle, float steer) Drive(Rival q, float dt, IEnumerable<Vehicle> others)

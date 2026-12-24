@@ -159,7 +159,7 @@ public sealed class InstancedMesh
         if (Items.Count == 0) return; GL.BindBuffer(BufferTarget.ArrayBuffer, buf);
         fixed (Instance* p = CollectionsMarshal.AsSpan(Items)) GL.BufferData(BufferTarget.ArrayBuffer, Items.Count * 80, (nint)p, BufferUsageHint.StreamDraw);
     }
-    public void Draw() { if (Items.Count == 0) return; GL.BindVertexArray(mesh.Vao); GL.DrawElementsInstanced(PrimitiveType.Triangles, mesh.Count, DrawElementsType.UnsignedInt, 0, Items.Count); }
+    public int Triangles => mesh.Count / 3 * Items.Count; public void Draw() { if (Items.Count == 0) return; GL.BindVertexArray(mesh.Vao); GL.DrawElementsInstanced(PrimitiveType.Triangles, mesh.Count, DrawElementsType.UnsignedInt, 0, Items.Count); }
 }
 
 public sealed class Shader

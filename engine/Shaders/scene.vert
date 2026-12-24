@@ -8,7 +8,8 @@ invariant gl_Position;
 void main(){
   vec4 p = vec4(aP,1); vec3 n = aN; vT = vec4(1,1,1,0); vL = aP;
 #ifdef INSTANCED
-  p = iM*p; mat3 L = mat3(iM); n = normalize(L*(n/max(vec3(dot(L[0],L[0]),dot(L[1],L[1]),dot(L[2],L[2])),1e-8))); vT = iT;
+  vT = iT; float hurt = floor(iT.a/4.+.01); if (hurt>0.) { p.xyz += hurt*.016*vec3(sin(aP.z*4.3+aP.y*6.1),sin(aP.x*5.2+aP.z*3.7)*.8,sin(aP.y*7.3+aP.x*4.1)); vT.a -= hurt*4.; }  // crumpled bodywork
+  p = iM*p; mat3 L = mat3(iM); n = normalize(L*(n/max(vec3(dot(L[0],L[0]),dot(L[1],L[1]),dot(L[2],L[2])),1e-8)));
 #endif
   vM = int(aM+.5);
   if (vM==8||vM==26) p.xz += sin(uTime*1.3+p.x*.35+p.z*.21+vec2(0,1.7))*.045*clamp(aP.y-1.,0.,4.);

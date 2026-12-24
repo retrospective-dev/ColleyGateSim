@@ -35,8 +35,8 @@ public sealed class Traffic
         for (int t = 0; t < 24; t++)
         {
             int i = r.Next(map.Edges.Length); if (!usable[i]) continue; var e = map.Edges[i]; if (e.Rank > 3 && r.NextDouble() < .55) continue; var l = Lane(i, e.o == 1 || r.Next(2) == 0); if (l.Len < 6) continue; float d = (float)r.NextDouble() * (l.Len - 4) + 1; var p = l.Pos(d, out var dir); float q = Vector2.Distance(p, near); if (q < min || q > max || MathF.Abs(p.X) > map.HX - 20 || MathF.Abs(p.Y) > map.HZ - 20) continue;
-            if (q < 170 && hidden != null && !hidden(p)) continue; if (Cars.Any(c => Vector2.DistanceSquared(c.V.Pos, p) < 260)) continue; double k = r.NextDouble(); var kind = e.Rank <= 3 && k < .07 ? CarKind.Bus : k < .5 ? CarKind.Hatch : k < .7 ? CarKind.Saloon : k < .87 ? CarKind.Estate : CarKind.Van;
-            var v = new Vehicle(Models.Specs[(int)kind], p, M.Yaw(dir), kind == CarKind.Bus ? new(.62f, .06f, .1f) : kind == CarKind.Van && r.Next(3) > 0 ? new(.9f, .9f, .9f) : Colours[r.Next(Colours.Length)]); var c = new Car(v) { D = d, Speed = l.Limit * .7f }; if (!Assign(c, l) && d > l.Len * .5f) continue; v.Snap(map); Cars.Add(c); return c;
+            if (q < 170 && hidden != null && !hidden(p)) continue; if (Cars.Any(c => Vector2.DistanceSquared(c.V.Pos, p) < 260)) continue; double k = r.NextDouble(); var kind = e.Rank <= 3 && k < .07 ? CarKind.Bus : k < .38 ? CarKind.Hatch : k < .50 ? CarKind.Mini : k < .68 ? CarKind.Saloon : k < .83 ? CarKind.Estate : k < .89 ? CarKind.Pickup : k < .905 ? CarKind.IceCream : CarKind.Van;
+            var v = new Vehicle(Models.Specs[(int)kind], p, M.Yaw(dir), kind == CarKind.Bus ? new(.62f, .06f, .1f) : kind == CarKind.IceCream ? new(.98f, .95f, .86f) : kind == CarKind.Van && r.Next(3) > 0 ? new(.9f, .9f, .9f) : Colours[r.Next(Colours.Length)]); var c = new Car(v) { D = d, Speed = l.Limit * .7f }; if (!Assign(c, l) && d > l.Len * .5f) continue; v.Snap(map); Cars.Add(c); return c;
         }
         return null;
     }
