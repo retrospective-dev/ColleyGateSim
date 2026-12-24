@@ -38,7 +38,7 @@ public static partial class Detailed
         [CarKind.Muscle] = new([-1, .80f, -.97f, .92f, -.30f, 1.03f, .1f, 1.0f, .7f, 1.06f, .97f, 1.09f, 1, .98f], [-1, .80f, -.97f, .92f, -.22f, 1.04f, .06f, 1.32f, .24f, 1.38f, .44f, 1.34f, .74f, 1.07f, .97f, 1.09f, 1, .98f], [.18f, .22f, .52f, .60f], [-.16f, .36f], .70f),
         [CarKind.Pickup] = new([-1, 1.02f, -.97f, 1.16f, -.45f, 1.26f, 0, 1.24f, .12f, 1.22f, 1, 1.24f], [-1, 1.02f, -.97f, 1.16f, -.45f, 1.27f, -.24f, 1.72f, -.12f, 1.80f, .10f, 1.79f, .17f, 1.23f, 1, 1.24f], [-.10f, -.05f, 2, 3], [-.38f, .10f], .13f),
         [CarKind.IceCream] = new([-1, .92f, -.96f, 1.08f, -.76f, 1.18f, 0, 1.16f, 1, 1.14f], [-1, .92f, -.96f, 1.08f, -.76f, 1.20f, -.50f, 1.86f, -.32f, 2.04f, .9f, 2.06f, 1, 2.0f], [-.16f, 1.1f, 2, 3], [-.56f, -.18f], .0f),
-        [CarKind.Rocket] = new([-1, .46f, -.94f, .60f, -.40f, .90f, 0, .92f, .7f, 1.04f, .97f, 1.06f, 1, .96f], [-1, .46f, -.94f, .60f, -.30f, .91f, .04f, 1.24f, .22f, 1.30f, .44f, 1.24f, .80f, 1.06f, .97f, 1.06f, 1, .96f], [.16f, .20f, .50f, .58f], [-.20f, .32f], .60f),
+        [CarKind.Rocket] = new([-1, .62f, -.94f, .79f, -.40f, .90f, 0, .92f, .7f, 1.04f, .97f, 1.06f, 1, .96f], [-1, .62f, -.94f, .79f, -.30f, .91f, .04f, 1.24f, .22f, 1.30f, .44f, 1.24f, .80f, 1.06f, .97f, 1.06f, 1, .96f], [.16f, .20f, .50f, .58f], [-.20f, .32f], .60f),
         [CarKind.Police] = new([-1, .74f, -.95f, .87f, -.42f, 1.0f, 0, 1.0f, .65f, 1.05f, .95f, 1.05f, 1, .94f], [-1, .74f, -.95f, .87f, -.42f, 1.01f, -.05f, 1.37f, .18f, 1.43f, .38f, 1.38f, .66f, 1.07f, .95f, 1.05f, 1, .94f], [.10f, .15f, .47f, .52f], [-.34f, .13f, .50f], .68f),
     };
     /// `far` is the same car with fewer slices and no trimmings.
@@ -66,9 +66,8 @@ public static partial class Detailed
             {
                 float t = (zs[i] + zs[i + 1]) / 2 / L, b = Soft(sh.Deck, t, .035f), r = Soft(sh.Roof, t, .045f), slope = (Soft(sh.Roof, t + .02f, .045f) - Soft(sh.Roof, t - .02f, .045f)) / (.04f * L);
                 if (j == 0) return (dark, Mat.Solid);
-                if (j is 3 or 4 && t > (van ? .97f : .90f)) return (paint, Mat.TailLamp);
                 if (j is 7 or 8 && r - b > .16f && t < sh.GlassEnd) { for (int k = 0; k + 1 < sh.Pillars.Length; k += 2) if (t > sh.Pillars[k] && t < sh.Pillars[k + 1]) return (van || truck ? paint : dark, van || truck ? Mat.Paint : Mat.Solid); return (dark, glass); }
-                if (j >= 10 && t > -.78f && MathF.Abs(slope) > .38f && r - b > .05f && (t < 0 || t < .97f && !van)) return (dark, glass); if (j == 6 && r - b > .12f && !van && !truck) return (dark, Mat.Solid); return (paint, Mat.Paint);
+                if (j >= 10 && t > -.78f && MathF.Abs(slope) > (s.Kind is CarKind.Sports or CarKind.Rocket ? .17f : .38f) && r - b > .05f && (t < 0 || t < .97f && !van)) return (dark, glass); if (j == 6 && r - b > .12f && !van && !truck) return (dark, Mat.Solid); return (paint, Mat.Paint);
             });
             // nose and tail
             foreach (int e in new[] { 0, nz - 1 }) for (int j = 0; j < NP - 1; j++) { var a = p[e, j]; var b = p[e, j + 1]; m.Quad(X(0, a.Y, a.Z), a, b, X(0, b.Y, b.Z), j < 2 ? dark : paint, j < 2 ? Mat.Solid : Mat.Paint); }
@@ -81,50 +80,17 @@ public static partial class Detailed
         if (plain) { m.Box(X(0, .5f, 0), Vector2.UnitX, W - .3f, .25f, L * .72f, dark, Mat.Solid, true); m.Box(X(0, .43f, 0), Vector2.UnitX, W - .27f, .2f, L - .16f, dark, Mat.Solid, true); } else { Cabin(m, s, sh, L, W); Fittings(m, s, sh, P, L, W, wb, R); } if (far) { if (van) m.Box(X(0, 1.1f, L + .004f), Vector2.UnitX, .3f, .24f, .006f, dark, Mat.CarGlass); return m; } Dress(m, s, P, L, W);
         float gy = P(-L, 3).Y; Grille(m, s.Kind, X(0, gy + .05f, -L - .002f), W * (s.Kind is CarKind.Mini ? .34f : .40f), truck || van ? .13f : .095f); m.Cylinder(X(0, gy + .05f, -L - .03f), X(0, gy + .05f, -L - .062f), .048f, .044f, 18, chrome, Mat.Solid); m.Cylinder(X(0, gy + .05f, -L - .062f), X(0, gy + .05f, -L - .066f), .032f, .032f, 14, M.Hex(0xe5401c), Mat.Solid); Grille(m, CarKind.Van, X(0, truck ? .42f : .29f, -L - .02f), W * .52f, .055f); foreach (int q in new[] { -1, 1 }) { m.Cylinder(X(q * W * .68f, truck ? .42f : .30f, -L + .02f), X(q * W * .68f, truck ? .42f : .30f, -L - .05f), .062f, .058f, 16, dark, Mat.Solid); m.Blob(X(q * W * .68f, truck ? .42f : .30f, -L - .05f), X(.046f, .046f, .018f), 2, Clear, Mat.HeadLamp); } 
         Plate(m, s.Kind, X(0, truck ? .60f : .44f, -L - .185f), true); float py = van ? .72f : .74f; Plate(m, s.Kind, X(0, py, L + .024f), false); if (van) { m.Box(X(0, 1.1f, L + .004f), Vector2.UnitX, .008f, .75f, .004f, dark, Mat.Solid); foreach (int sd in new[] { -1, 1 }) m.Box(X(sd * .42f, 1.5f, L + .006f), Vector2.UnitX, .3f, .24f, .006f, dark, Mat.CarGlass); }
-        if (s.Kind == CarKind.Estate) foreach (int sd in new[] { -1, 1 }) m.Cylinder(X(sd * W * .66f, 1.47f, 0), X(sd * W * .66f, 1.46f, L * .75f), .014f, .014f, 6, chrome, Mat.Solid); m.Cylinder(X(0, Soft(sh.Roof, .1f, .04f), L * .45f), X(0, Soft(sh.Roof, .1f, .04f) + .2f, L * .56f), .006f, .003f, 5, dark, Mat.Solid);
+        if (s.Kind == CarKind.Estate) foreach (int sd in new[] { -1, 1 }) m.Cylinder(X(sd * W * .66f, 1.47f, 0), X(sd * W * .66f, 1.46f, L * .75f), .014f, .014f, 6, chrome, Mat.Solid); float az = truck ? .0f : van ? .3f : s.Kind is CarKind.Sports or CarKind.Rocket ? .28f : .36f; m.Cylinder(X(0, Soft(sh.Roof, az, .04f), L * az), X(0, Soft(sh.Roof, az, .04f) + .2f, L * (az + .11f)), .006f, .003f, 5, dark, Mat.Solid);
         if (s.Kind == CarKind.Sports) { foreach (int sd in new[] { -1, 1 }) m.Box(X(sd * W * .55f, 1.18f, L - .16f), Vector2.UnitX, .03f, .13f, .07f, dark, Mat.Solid, true); m.Box(X(0, 1.33f, L - .10f), Vector2.UnitX, W * .92f, .032f, .19f, paint, Mat.Paint, true); m.Box(X(0, .23f, -L + .10f), Vector2.UnitX, W * .72f, .02f, .16f, dark, Mat.Solid, true); }
         if (s.Kind == CarKind.Police)
         { // blue and yellow squares down the sides, and a light bar
-            foreach (int sd in new[] { -1, 1 }) for (int k = 0; k < 9; k++) for (int row = 0; row < 2; row++) { float z0 = -L * .74f + k * .40f, z1 = z0 + .40f; int j = 3 + row; var a = P(z0, j, .008f); var b = P(z1, j, .008f); var c = P(z1, j + 1, .008f); var d = P(z0, j + 1, .008f); uint q = (k + row) % 2 == 0 ? M.Hex(0x1438b0) : M.Hex(0xf2e21a); Vector3 Y(Vector3 v) => X(v.X * sd, v.Y, v.Z); if (sd > 0) m.Quad(Y(b), Y(a), Y(d), Y(c), q, Mat.Solid); else m.Quad(Y(a), Y(b), Y(c), Y(d), q, Mat.Solid); }
+            foreach (int sd in new[] { -1, 1 }) for (int e = 0; e < 36; e++) for (int row = 0; row < 2; row++) { int k = e / 4; float z0 = -L * .74f + e * .10f, z1 = z0 + .10f; if (row == 0 && MathF.Max(Bottom(z0), Bottom(z1)) > .62f) continue; int j = 3 + row; var a = P(z0, j, .008f); var b = P(z1, j, .008f); var c = P(z1, j + 1, .008f); var d = P(z0, j + 1, .008f); uint q = (k + row) % 2 == 0 ? M.Hex(0x1438b0) : M.Hex(0xf2e21a); Vector3 Y(Vector3 v) => X(v.X * sd, v.Y, v.Z); if (sd > 0) m.Quad(Y(b), Y(a), Y(d), Y(c), q, Mat.Solid); else m.Quad(Y(a), Y(b), Y(c), Y(d), q, Mat.Solid); }
             m.Box(X(0, 1.47f, .16f), Vector2.UnitX, .56f, .03f, .13f, dark, Mat.Solid, true); foreach (int sd in new[] { -1, 1 }) m.Box(X(sd * .36f, 1.54f, .16f), Vector2.UnitX, .19f, .055f, .11f, M.Hex(0x1a50e0), Mat.Solid, true);
         }
         return m;
     }
 
-    // ------------------------------------------------------------ people
-    static void Rings(MeshBuilder m, (float y, float rx, float rz, float z)[] r, int seg, uint c, Mat mat = Mat.Plain)
-    { var p = new Vector3[r.Length, seg + 1]; for (int i = 0; i < r.Length; i++) for (int j = 0; j <= seg; j++) { float a = j * M.Tau / seg; p[i, j] = X(MathF.Cos(a) * r[i].rx, r[i].y, MathF.Sin(a) * r[i].rz + r[i].z); } Grid(m, p, (_, _) => (c, mat), true); }
     static readonly uint White = M.Rgba(1, 1, 1);
-    public static MeshBuilder Limb() { var m = new MeshBuilder(); Rings(m, [(.10f, .02f, .02f, 0), (.085f, .28f, .28f, 0), (.03f, .44f, .44f, 0), (-.08f, .49f, .50f, 0), (-.3f, .51f, .53f, 0), (-.6f, .48f, .49f, 0), (-.9f, .44f, .45f, 0), (-1.02f, .42f, .43f, 0), (-1.08f, .27f, .27f, 0), (-1.1f, .02f, .02f, 0)], 12, White); for (int i = 0; i < m.V.Count; i++) { var v = m.V[i]; if (v.P.Y > -1.03f) { var n = new Vector3(v.P.X, .1f * MathF.Sign(v.N.Y), v.P.Z); if (n.X * n.X + n.Z * n.Z > .01f) v.N = Vector3.Normalize(n); } m.V[i] = v; } return m; }
-    public static MeshBuilder Torso()
-    { var m = new MeshBuilder(); Rings(m, [(-.11f, .02f, .02f, 0), (-.10f, .168f, .118f, .004f), (0, .172f, .12f, .004f), (.14f, .155f, .108f, 0), (.30f, .176f, .118f, -.006f), (.42f, .198f, .122f, -.006f), (.50f, .205f, .108f, 0), (.555f, .165f, .088f, .006f), (.59f, .10f, .072f, .01f), (.625f, .068f, .066f, .006f), (.63f, .02f, .02f, 0)], 18, White); return m; }
-    public static MeshBuilder Coat() { var m = new MeshBuilder(); Rings(m, [(.14f, .165f, .118f, 0), (0, .183f, .135f, .004f), (-.18f, .195f, .148f, .004f), (-.34f, .205f, .155f, .006f)], 18, White); m.Box(X(0, .1f, -.128f), Vector2.UnitX, .006f, .22f, .004f, M.Hex(0x101114), Mat.Solid); return m; }
-    /// Storybook face: round head, big eyes, a dab of a nose.
-    public static MeshBuilder Head()
-    {
-        var m = new MeshBuilder(); uint black = M.Hex(0x1a1014), eye = M.Hex(0xfffdf4), mouth = M.Hex(0x7a2a2a); Rings(m, [(-.06f, .034f, .034f, .008f), (.04f, .034f, .034f, .004f)], 10, White);
-        Rings(m, [(.004f, .006f, .006f, -.02f), (.010f, .036f, .044f, -.018f), (.035f, .066f, .074f, -.008f), (.07f, .088f, .092f, 0), (.11f, .098f, .099f, 0), (.15f, .097f, .099f, .003f), (.19f, .083f, .088f, .005f), (.22f, .055f, .06f, .006f), (.236f, .004f, .004f, .006f)], 22, White);
-        m.Blob(X(0, .082f, -.098f), X(.014f, .011f, .016f), 2, White, Mat.Plain); m.Box(X(0, .044f, -.0845f), Vector2.UnitX, .019f, .0035f, .004f, mouth, Mat.Solid);
-        foreach (int s in new[] { -1, 1 })
-        {
-            m.Blob(X(s * .098f, .095f, .008f), X(.014f, .028f, .019f), 2, White, Mat.Plain); m.Blob(X(s * .039f, .112f, -.0815f), X(.0235f, .033f, .012f), 2, eye, Mat.Solid); m.Blob(X(s * .036f, .110f, -.0905f), X(.0125f, .023f, .0065f), 2, black, Mat.Solid); m.Blob(X(s * .036f - .004f, .120f, -.0965f), X(.0042f, .006f, .003f), 1, eye, Mat.Solid);
-            m.Quad(X(s * .039f - .027f, .156f - s * .004f, -.0885f), X(s * .039f + .027f, .156f + s * .004f, -.0885f), X(s * .039f + .025f, .167f + s * .003f, -.0865f), X(s * .039f - .025f, .167f - s * .003f, -.0865f), black, Mat.Solid);
-        }
-        return m;
-    }
-    /// 0 short crop, 1 long hair, 2 beanie, 3 a plain crop to build on.
-    public static MeshBuilder Hair(int kind)
-    {
-        var m = new MeshBuilder(); float front = kind == 2 ? .165f : .185f; int seg = 18; float[] ys = kind == 1 ? [-.05f, 0, .05f, .10f, .15f, .19f, .22f, .242f, .254f, .260f] : kind == 2 ? [.13f, .165f, .2f, .235f, .265f, .28f] : [.07f, .10f, .13f, .16f, .19f, .215f, .235f, .248f, .255f]; var p = new Vector3[ys.Length, seg + 1];
-        for (int i = 0; i < ys.Length; i++) for (int j = 0; j <= seg; j++) { float a = j * M.Tau / seg, f = MathF.Max(0, -MathF.Sin(a)); float y = MathF.Max(ys[i], M.Lerp(ys[i], front, M.Smooth(.1f, .75f, f))); float k = MathF.Sqrt(MathF.Max(0, 1 - MathF.Pow(M.Clamp((y - .14f) / (ys[^1] - .139f), 0, 1), 2))); if (kind is 0 or 3) y = MathF.Max(y, M.Lerp(y, .135f, MathF.Pow(MathF.Abs(MathF.Cos(a)), 3))); float g = kind == 2 ? .012f : .006f + .004f * MathF.Sin(a * 5 + i); p[i, j] = X(MathF.Cos(a) * ((.100f + g) * k + .001f), y, MathF.Sin(a) * ((.102f + g) * k + .001f) + .006f + (y < .06f ? .012f : 0)); }
-        Grid(m, p, (_, _) => (White, Mat.Plain), true);
-        if (kind == 0) foreach (var (x, y, z, dx, dy, dz, r) in new[] { (-.045f, .215f, -.06f, -.035f, .015f, -.055f, .034f), (.01f, .225f, -.065f, .03f, .01f, -.055f, .036f), (.055f, .21f, -.045f, .05f, .01f, -.035f, .03f), (0, .245f, .02f, .01f, .05f, .05f, .04f), (-.04f, .20f, .085f, -.02f, .01f, .06f, .036f), (.045f, .17f, .09f, .02f, -.01f, .055f, .036f) }) m.Cylinder(X(x, y, z), X(x + dx, y + dy, z + dz), r, .002f, 7, White, Mat.Plain, false);
-        if (kind == 1) m.Blob(X(0, .02f, .085f), X(.07f, .11f, .05f), 2, White, Mat.Plain); if (kind == 2) { m.Cylinder(X(0, .128f, .004f), X(0, .162f, .004f), .112f, .114f, 18, White, Mat.Plain); m.Blob(X(0, .295f, .01f), X(.026f, .026f, .026f), 1, White, Mat.Plain); }
-        return m;
-    }
-    public static MeshBuilder Hand() { var m = new MeshBuilder(); m.Blob(X(0, -.055f, 0), X(.02f, .06f, .036f), 2, White, Mat.Plain); m.Blob(X(0, -.035f, -.036f), X(.012f, .033f, .012f), 1, White, Mat.Plain); return m; }
-    public static MeshBuilder Shoe() { var m = new MeshBuilder(); m.Blob(X(0, -.005f, -.055f), X(.047f, .042f, .135f), 2, White, Mat.Plain); m.Box(X(0, -.038f, -.055f), Vector2.UnitX, .042f, .009f, .125f, M.Hex(0xc9c6be), Mat.Solid, true); return m; }
-
     // ------------------------------------------------------------ foliage
     /// Trees as an ink painter would block them in: a bent trunk and a few big rounded masses.
     public static MeshBuilder Tree(int kind, int lod = 0)

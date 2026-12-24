@@ -29,7 +29,7 @@ public sealed class Renderer
 {
     public const int Cascades = 3; static readonly float[] Range = [22, 80, 300];
     public int ShadowSize = 2048, Msaa = 4; public float BloomAmount = 1;
-    readonly Shader scene, sceneInst, depth, depthInst, pre, sky, post, blur; readonly int emptyVao, shadowTex, shadowFbo;
+    public readonly Shader SceneSkin, DepthSkin; public readonly Skeletons Skeletons = new(); readonly Shader scene, sceneInst, depth, depthInst, pre, sky, post, blur; readonly int emptyVao, shadowTex, shadowFbo;
     int w, h, msFbo, msColor, msNormal, msDepth, fbo, color, normal, depthTex; public float Ink = 1, Rush; public bool Dry; readonly int[] bFbo = new int[2], bTex = new int[2];
     public readonly Matrix4x4[] ShadowMat = new Matrix4x4[Cascades]; public Matrix4x4 View, Proj, ViewProj; public Vector3 Eye; public float Time, Scale = 1; /// Called as each part of a frame begins, when something is timing them.
     public Action<string>? Mark;
@@ -38,7 +38,7 @@ public sealed class Renderer
     public Renderer()
     {
         scene = new("scene.vert", "scene.frag"); sceneInst = new("scene.vert", "scene.frag", "#define INSTANCED"); depth = new("depth.vert", "depth.frag"); depthInst = new("depth.vert", "depth.frag", "#define INSTANCED");
-        pre = new("depth.vert", "depth.frag", "#define NEAR"); sky = new("full.vert", "sky.frag"); post = new("full.vert", "post.frag"); blur = new("full.vert", "blur.frag"); emptyVao = GL.GenVertexArray();
+        SceneSkin = new("scene.vert", "scene.frag", "#define SKINNED"); DepthSkin = new("depth.vert", "depth.frag", "#define SKINNED"); pre = new("depth.vert", "depth.frag", "#define NEAR"); sky = new("full.vert", "sky.frag"); post = new("full.vert", "post.frag"); smooth = new("full.vert", "smooth.frag"); blur = new("full.vert", "blur.frag"); emptyVao = GL.GenVertexArray();
         shadowTex = GL.GenTexture(); GL.BindTexture(TextureTarget.Texture2DArray, shadowTex);
         GL.TexImage3D(TextureTarget.Texture2DArray, 0, PixelInternalFormat.DepthComponent32f, ShadowSize, ShadowSize, Cascades, 0, PixelFormat.DepthComponent, PixelType.Float, 0);
         P(TextureTarget.Texture2DArray, All.Linear, All.ClampToBorder); GL.TexParameter(TextureTarget.Texture2DArray, TextureParameterName.TextureCompareMode, (int)All.CompareRefToTexture);
@@ -72,11 +72,11 @@ public sealed class Renderer
         if (!Auto) level = 0; Scale = Steps[level].scale; if (Msaa != Steps[level].msaa) { Msaa = Steps[level].msaa; if (w > 0) force = true; } Resize((int)MathF.Round(ow * Scale), (int)MathF.Round(oh * Scale)); GL.BeginQuery(QueryTarget.TimeElapsed, q);
     }
     public void Finish() { GL.EndQuery(QueryTarget.TimeElapsed); tick++; }
-    bool force;
+    bool force; int done, doneFbo; readonly Shader smooth;
     public void Resize(int nw, int nh)
     {
         nw = Math.Max(nw, 16); nh = Math.Max(nh, 16); if (nw == w && nh == h && !force) return; force = false;
-        if (w > 0) { GL.DeleteFramebuffer(msFbo); GL.DeleteFramebuffer(fbo); GL.DeleteRenderbuffer(msColor); GL.DeleteRenderbuffer(msDepth); GL.DeleteRenderbuffer(msNormal); GL.DeleteTexture(color); GL.DeleteTexture(normal); GL.DeleteTexture(depthTex); for (int i = 0; i < 2; i++) { GL.DeleteFramebuffer(bFbo[i]); GL.DeleteTexture(bTex[i]); } }
+        if (w > 0) { GL.DeleteFramebuffer(doneFbo); GL.DeleteTexture(done); GL.DeleteFramebuffer(msFbo); GL.DeleteFramebuffer(fbo); GL.DeleteRenderbuffer(msColor); GL.DeleteRenderbuffer(msDepth); GL.DeleteRenderbuffer(msNormal); GL.DeleteTexture(color); GL.DeleteTexture(normal); GL.DeleteTexture(depthTex); for (int i = 0; i < 2; i++) { GL.DeleteFramebuffer(bFbo[i]); GL.DeleteTexture(bTex[i]); } }
         w = nw; h = nh; int samples = Math.Min(Msaa, GL.GetInteger(GetPName.MaxSamples));
         msFbo = GL.GenFramebuffer(); GL.BindFramebuffer(FramebufferTarget.Framebuffer, msFbo); msColor = GL.GenRenderbuffer(); msDepth = GL.GenRenderbuffer(); msNormal = GL.GenRenderbuffer(); GL.BindRenderbuffer(RenderbufferTarget.Renderbuffer, msNormal); GL.RenderbufferStorageMultisample(RenderbufferTarget.Renderbuffer, samples, RenderbufferStorage.Rgba8, w, h); GL.FramebufferRenderbuffer(FramebufferTarget.Framebuffer, FramebufferAttachment.ColorAttachment1, RenderbufferTarget.Renderbuffer, msNormal);
         GL.BindRenderbuffer(RenderbufferTarget.Renderbuffer, msColor); GL.RenderbufferStorageMultisample(RenderbufferTarget.Renderbuffer, samples, RenderbufferStorage.R11fG11fB10f, w, h);
@@ -86,6 +86,7 @@ public sealed class Renderer
         GL.DrawBuffers(2, [DrawBuffersEnum.ColorAttachment0, DrawBuffersEnum.ColorAttachment1]);
         normal = GL.GenTexture(); GL.BindTexture(TextureTarget.Texture2D, normal); GL.TexImage2D(TextureTarget.Texture2D, 0, PixelInternalFormat.Rgba8, w, h, 0, PixelFormat.Rgba, PixelType.UnsignedByte, 0); P(TextureTarget.Texture2D, All.Linear, All.ClampToEdge);
         depthTex = GL.GenTexture(); GL.BindTexture(TextureTarget.Texture2D, depthTex); GL.TexImage2D(TextureTarget.Texture2D, 0, PixelInternalFormat.DepthComponent32f, w, h, 0, PixelFormat.DepthComponent, PixelType.Float, 0); P(TextureTarget.Texture2D, All.Nearest, All.ClampToEdge);
+        done = GL.GenTexture(); GL.BindTexture(TextureTarget.Texture2D, done); GL.TexImage2D(TextureTarget.Texture2D, 0, PixelInternalFormat.Rgba8, w, h, 0, PixelFormat.Rgba, PixelType.UnsignedByte, 0); P(TextureTarget.Texture2D, All.Linear, All.ClampToEdge); doneFbo = Fbo(done);
         color = Tex(w, h); fbo = Fbo(color); GL.FramebufferTexture2D(FramebufferTarget.Framebuffer, FramebufferAttachment.ColorAttachment1, TextureTarget.Texture2D, normal, 0); GL.FramebufferTexture2D(FramebufferTarget.Framebuffer, FramebufferAttachment.DepthAttachment, TextureTarget.Texture2D, depthTex, 0); for (int i = 0; i < 2; i++) { bTex[i] = Tex(Math.Max(w / 4, 1), Math.Max(h / 4, 1)); bFbo[i] = Fbo(bTex[i]); }
     }
 
@@ -108,7 +109,7 @@ public sealed class Renderer
             float px = 2 * r / ShadowSize; lc.X = MathF.Floor(lc.X / px) * px; lc.Y = MathF.Floor(lc.Y / px) * px;
             var lp = Matrix4x4.CreateOrthographicOffCenter(lc.X - r, lc.X + r, lc.Y - r, lc.Y + r, -lc.Z - 400, -lc.Z + 400);
             ShadowMat[i] = lv * lp; GL.FramebufferTextureLayer(FramebufferTarget.Framebuffer, FramebufferAttachment.DepthAttachment, shadowTex, 0, i); GL.Clear(ClearBufferMask.DepthBufferBit);
-            depthInst.Use().Set("uVP", ShadowMat[i]); depth.Use().Set("uVP", ShadowMat[i]); draw(i, new Frustum(ShadowMat[i]), depth, depthInst);
+            DepthSkin.Use().Set("uVP", ShadowMat[i]); depthInst.Use().Set("uVP", ShadowMat[i]); depth.Use().Set("uVP", ShadowMat[i]); draw(i, new Frustum(ShadowMat[i]), depth, depthInst);
         }
         shadowSun = s.SunDir; GL.Disable(EnableCap.DepthClamp);
     }
@@ -130,7 +131,7 @@ public sealed class Renderer
         for (int i = 0; i < n; i++) { var l = Lights[i]; lp[i] = new(l.Pos, l.Range); lc[i] = new(l.Color, fade < 1e8f ? 1 - M.Smooth(fade * .75f, fade, Vector3.Distance(l.Pos, Eye)) : 1); ld[i] = new(l.Dir, l.Cone); }
         GL.BindFramebuffer(FramebufferTarget.Framebuffer, msFbo); GL.Viewport(0, 0, w, h); GL.ClearDepth(0); GL.ClearColor(0, 0, 0, 1); GL.Clear(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit); GL.DepthFunc(DepthFunction.Gequal);
         GL.ActiveTexture(TextureUnit.Texture0); GL.BindTexture(TextureTarget.Texture2DArray, shadowTex); GL.ActiveTexture(TextureUnit.Texture1); GL.BindTexture(TextureTarget.Texture2D, Font.Texture); GL.ActiveTexture(TextureUnit.Texture0);
-        GL.Enable(EnableCap.SampleAlphaToCoverage); Common(scene, k); Common(sceneInst, k); draw(new Frustum(ViewProj), scene, sceneInst);
+        GL.Enable(EnableCap.SampleAlphaToCoverage); Common(scene, k); Common(sceneInst, k); Common(SceneSkin, k); draw(new Frustum(ViewProj), scene, sceneInst);
         GL.Disable(EnableCap.SampleAlphaToCoverage);
         // sky fills whatever is still at the far plane
         Mark?.Invoke("sky"); GL.DepthFunc(DepthFunction.Equal); GL.DepthMask(false); Common(sky, k); Matrix4x4.Invert(ViewProj, out var inv); sky.Set("uInv", inv); Full(); GL.DepthMask(true);
@@ -147,7 +148,8 @@ public sealed class Renderer
             GL.BindFramebuffer(FramebufferTarget.Framebuffer, bFbo[i % 2]); GL.BindTexture(TextureTarget.Texture2D, i == 0 ? color : bTex[1 - i % 2]); blur.Set("uFirst", i == 0 ? 1 : 0);
             float s = i > 2 ? 2.6f : 1; blur.Set("uStep", i == 0 ? new Vector2(1f / w, 1f / h) : i % 2 == 1 ? new Vector2(s * 4 / w, 0) : new Vector2(0, s * 4 / h)); Full();
         }
-        GL.BindFramebuffer(FramebufferTarget.Framebuffer, target); GL.Viewport(0, 0, ow, oh); post.Use(); post.Set("uTex", 0); post.Set("uBloom", 1); post.Set("uAmt", BloomAmount); post.Set("uExposure", 1f); post.Set("uTime", Time); post.Set("uRain", Dry ? 0 : k.Rain); post.Set("uAspect", (float)w / h); post.Set("uG", 2); post.Set("uDepth", 3); post.Set("uSize", new Vector2(w, h)); post.Set("uInk", Ink); post.Set("uRush", Rush); post.Set("uNight", k.Night); GL.ActiveTexture(TextureUnit.Texture2); GL.BindTexture(TextureTarget.Texture2D, normal); GL.ActiveTexture(TextureUnit.Texture3); GL.BindTexture(TextureTarget.Texture2D, depthTex);
+        GL.BindFramebuffer(FramebufferTarget.Framebuffer, doneFbo); GL.Viewport(0, 0, w, h); post.Use(); post.Set("uTex", 0); post.Set("uBloom", 1); post.Set("uAmt", BloomAmount); post.Set("uExposure", 1f); post.Set("uTime", Time); post.Set("uRain", Dry ? 0 : k.Rain); post.Set("uAspect", (float)w / h); post.Set("uG", 2); post.Set("uDepth", 3); post.Set("uSize", new Vector2(w, h)); post.Set("uInk", Ink); post.Set("uRush", Rush); post.Set("uNight", k.Night); GL.ActiveTexture(TextureUnit.Texture2); GL.BindTexture(TextureTarget.Texture2D, normal); GL.ActiveTexture(TextureUnit.Texture3); GL.BindTexture(TextureTarget.Texture2D, depthTex);
         GL.ActiveTexture(TextureUnit.Texture1); GL.BindTexture(TextureTarget.Texture2D, bTex[0]); GL.ActiveTexture(TextureUnit.Texture0); GL.BindTexture(TextureTarget.Texture2D, color); Full();
+        GL.BindFramebuffer(FramebufferTarget.Framebuffer, target); GL.Viewport(0, 0, ow, oh); smooth.Use(); smooth.Set("uTex", 0); smooth.Set("uSize", new Vector2(w, h)); GL.BindTexture(TextureTarget.Texture2D, done); Full();
     }
 }

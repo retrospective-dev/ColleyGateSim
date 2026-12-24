@@ -158,7 +158,7 @@ public sealed class People
             foreach (var v in near) { var rel = p.Pos - v.Pos; if (rel.LengthSquared() > 200) continue; float a = Vector2.Dot(rel, M.Norm(v.Vel)), l = M.Cross(M.Norm(v.Vel), rel); if (a > -2 && a < 2 + v.S.Len / 2 + v.Speed * .8f && MathF.Abs(l) < v.S.Wid / 2 + .75f && map.SurfaceAt(v.Pos + v.F * 2) != Surf.Road | MathF.Abs(l) < v.S.Wid / 2 + .3f) { if (p.Talk) { p.Talk = false; p.Push = p.Pos - p.P.Pos(p.D, out _); } p.Push += M.RightOf(M.Norm(v.Vel)) * (l >= 0 ? 1 : -1) * 16 * dt; p.Pause = 1.2f; } } // leap clear
             if (p.Talk) { p.Phase += dt * 2; continue; }
             p.Fear -= dt; bool run = p.Fear > 0; float sign = 1; if (run) { p.P.Pos(M.Clamp(p.D, 0, p.P.Len), out var pd); sign = Vector2.Dot(pd, p.Pos - p.Threat) < 0 ? -1 : 1; if (p.Pause > 0) p.Pause -= dt * 2; }
-            float far = p.Push.Length(); p.Push *= MathF.Exp((far > 3 ? -.6f : -1.2f) * dt); if (p.Pause > 0) { p.Pause -= dt; p.Phase *= .9f; } else { float sp = run ? MathF.Max(4.4f, p.Speed) * p.Scale : p.Speed; p.D += sp * sign * dt; p.Phase += sp * dt * (sp > 2.5f ? 2.6f : 4.1f); if (p.D < 0) { p.D = 0; p.Pause = .4f; } }
+            float far = p.Push.Length(); p.Push *= MathF.Exp((far > 3 ? -.6f : -1.2f) * dt); if (p.Pause > 0) { p.Pause -= dt; p.Phase *= .9f; } else { float sp = run ? MathF.Max(4.4f, p.Speed) * p.Scale : p.Speed; p.D += sp * sign * dt; p.Phase += sp * dt * (sp > 2.5f ? 2.6f : 5f); if (p.D < 0) { p.D = 0; p.Pause = .4f; } }
             if (p.D >= p.P.Len) Turn(p); var q = p.P.Pos(MathF.Min(p.D, p.P.Len), out var dir); var to = q + p.Push; var d = to - p.Pos; float mv = d.Length(); p.Pos += mv > 6 * dt ? d / mv * 6 * dt : d; p.Dir = M.Norm(Vector2.Lerp(p.Dir, dir * sign, M.Damp(6, dt)));
         }
     }

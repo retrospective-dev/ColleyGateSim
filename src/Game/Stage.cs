@@ -5,7 +5,7 @@ namespace ColleyGate.Game;
 /// Sets up the action for `--shot x.png --scene drift|race|chase|shoot|boom|nicked`, so that it can be looked at without playing.
 public sealed partial class App
 {
-    string? stage; Driver? stagehand; bool staged; int stageGoal, stageGoalCar; float stageHp = 100;
+    Vehicle[] Showroom = []; string? stage; Driver? stagehand; bool staged; int stageGoal, stageGoalCar; float stageHp = 100;
     void Stage(float t, float e, ref Controls c)
     {
         if (stage == null) return; var s = sim; s.FirstPerson = false; void Car(CarKind k) { if (s.Car != null) return; var v = new Vehicle(Models.Specs[(int)k], s.Pos, 0, new(.92f, .16f, .12f)); v.Snap(s.Map); s.Enter(v); s.ResetCar(); }
@@ -21,6 +21,9 @@ public sealed partial class App
             case "cop": if (!staged) { staged = true; s.MoveTo(s.Nick.At + s.Nick.Out); s.SignOn(); s.LookYaw = s.Yaw = M.Yaw(s.Nick.Kerb - s.Pos); s.LookPitch = -.16f; s.Call_(stageGoalCar); } if (stageHp < 100 && s.Ringing != null && t > .4f) s.Answer(); break;
             case "mine": if (!staged) { staged = true; var v = s.Mine!; var eye = v.Pos + v.F * (stageGoalCar == 1 ? -4.2f : 4.0f) + v.R * 2.6f; s.MoveTo(v.Pos - v.R * 1.5f); s.Yaw = M.Yaw(eye - s.Pos); Free = (new(eye.X, s.Map.Ground(eye) + 1.5f, eye.Y), M.Yaw(v.Pos - eye), -.16f); } break;
             case "booth": if (!staged) { staged = true; var b = s.Booths[0]; s.MoveTo(b.At + b.Out * 1.2f); s.LookYaw = M.Yaw(-b.Out) + .5f; } break;
+            case "cab": if (s.Car is { } cb) { var q = cb.Pos + cb.F * (stageGoalCar == 1 ? 1.9f : .15f) + cb.R * (stageGoalCar == 1 ? .9f : 2.3f); Free = (new(q.X, cb.Y + 1.45f, q.Y), M.Yaw(cb.Pos + cb.R * .35f - q), -.14f); } break;
+            case "cars": { var kinds = Sim.Deals.Select(q => q.Kind).Append(CarKind.Bus).Append(CarKind.Police).Append(CarKind.Van).Distinct().ToArray(); var spec = Models.Spec(kinds[Math.Min(stageGoalCar, kinds.Length - 1)]); Showroom = [.. new[] { 2.5f, -.65f }.Select((yaw, i) => { var v = new Vehicle(spec, new(i * 5.2f - 2.6f, 0), yaw, Sim.Deals.FirstOrDefault(d => d.Kind == spec.Kind)?.Paint ?? new Vector3(.9f)); v.Y = 400; v.Hp = stageHp; return v; })]; Free = (new(0, 401.9f, spec.Len > 6 ? 13 : stageHp == 99 ? 4.9f : 7.2f), 0, -.14f); } break;
+            case "studio": bool near = stageGoalCar is 6 or 7; Free = (new(0, 400 + (near ? 1.62f : 1.05f), near ? 1.45f : 4.1f), 0, -.02f); break;
             case "lineup": if (!staged) { staged = true; var f = M.Fwd(s.LookYaw); var r = M.Right(s.LookYaw); int n = 0; foreach (var q in Sim.Deals.Skip(stageGoalCar).Take(7)) { var v = new Vehicle(Models.Spec(q.Kind), s.Pos + f * 9 + r * (n * 3.1f - 9.3f), s.LookYaw + 2.6f, q.Paint); s.PlaceVehicle(91000 + n, q.Kind, q.Paint, v.Pos, v.Yaw); if (stageHp < 100) s.ParkedNear(v.Pos, 3).First(z => z.Id == 91000 + n).Hp = stageHp; n++; } } break;
             case "faces": if (!staged) { staged = true; var f = M.Fwd(s.LookYaw); var r = M.Right(s.LookYaw); for (int i = 0; i < 7; i++) { var p = s.People.Extra(s.Pos + f * 3.2f + r * (i * .95f - 2.85f), -f); p.Style = i; if (i == 2) p.Talk = true; if (i == 4) { p.Fear = 9; } s.People.All.Add(p); } } break;
             case "talk": if (!staged) { staged = true; s.Story = stageGoalCar; var g = s.Giver; s.MoveTo(g.At + g.Dir * 1.6f); s.Talk(); s.Line = 1; } break;

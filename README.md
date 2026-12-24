@@ -47,7 +47,8 @@ Doors are not shared between players: each player opens their own.
 - `src/Game/Vehicle.cs` - driving and drifting; `src/Game/Roads.cs` - route finding and computer drivers
 - `src/Game/Race.cs`, `src/Game/Police.cs`, `src/Game/Weapons.cs` - the rules; `src/Game/Action.cs` - effects and HUD
 - `src/Game/Missions.cs`, `src/Game/MissionView.cs` - jobs and conversations; `src/Game/MissionTest.cs` plays them all
-- `src/Game/Garage.cs`, `src/Game/GarageView.cs` - phone boxes and the cars you own; `src/Game/ComicCars.cs`, `src/Game/ComicPeople.cs` - how cars and people look
+- `src/Game/Garage.cs`, `src/Game/GarageView.cs` - phone boxes and the cars you own; `src/Game/ComicCars.cs`, `src/Game/FineCars.cs` - how cars look
+- `src/Game/Folk.cs` - the people, sculpted in code: bodies, clothes, hair, faces; `src/Game/Figure.cs` - how they move and what they wear
 - `src/Game/Empire.cs` - property and trade; `src/Game/Beat.cs` - police work; `src/Game/PlaceView.cs` - their boards and pages; `src/Game/EmpireTest.cs` plays them
 - `src/Game/Fixtures.cs` - street furniture that breaks
 - `src/Game/ActionTest.cs` - plays all of it without a screen
@@ -64,6 +65,7 @@ The engine is its own library in `engine/` and knows nothing about Colley Gate. 
 
 - `engine/Renderer.cs`, `engine/Shaders` - comic cel renderer: flat bright colour in two tones, pen lines and swelling brush-pen contours, ink hatching in the shade, 3 shadow cascades
 - `engine/Gltf.cs` - reads glTF 2.0 (`.glb`, or `.gltf` with its files beside it): meshes, transforms, normals, vertex and base colours, PNG/JPEG base textures. Not animation, bones, lines, strips or Draco/meshopt compression
+- `engine/Clay.cs` - sculpting with shapes that melt together, turned into smooth meshes; `engine/Skin.cs` - meshes that bend with a skeleton
 - `engine/Scene.cs` - the content folder (`content/world.json` and `content/models`), placed entities, collision outlines
 - `engine/Updater.cs` - fetches, checks and swaps in new versions
 - `engine/Net.cs` - UDP: connection handshake, ordered reliable messages, newest-wins updates

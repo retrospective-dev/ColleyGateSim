@@ -82,13 +82,6 @@ public static class Models
         foreach (int s in new[] { -1, 1 }) { m.Cylinder(X(s * .34f, 0, 0), X(s * .5f, 0, 0), 1, .84f, 22, tyre, Mat.Solid, false); m.Cylinder(X(s * .5f, 0, 0), X(s * .47f, 0, 0), .84f, .60f, 22, tyre, Mat.Solid, false); m.Cylinder(X(s * .36f, 0, 0), X(s * .40f, 0, 0), .62f, .62f, 16, rim, Mat.Solid); for (int i = 0; i < 5; i++) { float a = i * M.Tau / 5; var d = X(0, MathF.Cos(a), MathF.Sin(a)); var w = X(0, -MathF.Sin(a), MathF.Cos(a)) * .15f; var o = X(s * .47f, 0, 0); m.Quad(o + w, o - w, o - w * .7f + d * .60f, o + w * .7f + d * .60f, alloy, Mat.Solid); } m.Cylinder(X(s * .40f, 0, 0), X(s * .54f, 0, 0), .20f, .14f, 10, alloy, Mat.Solid); }
         return m;
     }
-    /// Limb with its pivot at the origin, hanging down 1 unit.
-    public static MeshBuilder Limb() { var m = new MeshBuilder(); m.Cylinder(X(0, 0, 0), X(0, -1, 0), .55f, .38f, 7, M.Rgba(1, 1, 1), Mat.Plain); return m; }
-    public static MeshBuilder Torso()
-    { var m = new MeshBuilder(); uint c = M.Rgba(1, 1, 1); Vector3[] R(float y, float w, float d) => Enumerable.Range(0, 8).Select(i => { float a = (i + .5f) * M.Tau / 8; return X(MathF.Cos(a) * w, y, MathF.Sin(a) * d); }).ToArray(); var rs = new[] { R(0, .17f, .11f), R(.12f, .17f, .115f), R(.42f, .215f, .125f), R(.54f, .19f, .10f), R(.60f, .07f, .07f) };
-        for (int k = 0; k < rs.Length - 1; k++) for (int i = 0; i < 8; i++) { int j = (i + 1) % 8; m.Quad(rs[k][j], rs[k][i], rs[k + 1][i], rs[k + 1][j], c, Mat.Plain); } return m; }
-    public static MeshBuilder Head() { var m = new MeshBuilder(); m.Blob(X(0, .12f, 0), X(.085f, .115f, .1f), 2, M.Rgba(1, 1, 1), Mat.Plain); m.Cylinder(X(0, -.06f, 0), X(0, .06f, 0), .05f, .05f, 7, M.Rgba(1, 1, 1), Mat.Plain); return m; }
-    public static MeshBuilder Hair() { var m = new MeshBuilder(); m.Blob(X(0, .16f, .02f), X(.096f, .095f, .108f), 2, M.Rgba(1, 1, 1), Mat.Plain); return m; }
     public static MeshBuilder Tree(int kind, bool near)
     {
         var m = new MeshBuilder(); var r = new Random(kind * 31 + 7); uint bark = M.Hex(0x4a3b2d), leaf = M.Hex(new[] { 0x5d7a34, 0x4c6b2c, 0x6d8038, 0x587331, 0x7d8a3f, 0x455f2e }[kind % 6]); float H = 5.5f + kind % 3 * .9f;

@@ -17,14 +17,14 @@ vec2 brush(vec2 uv,vec2 t){
   float c=D(uv), m=c, e=0., cn=0., P[8]; vec2 near=uv; vec2 a[4]=vec2[](vec2(1,0),vec2(0,1),vec2(.71,.71),vec2(.71,-.71)); for(int i=0;i<4;i++){ float p=D(uv+a[i]*t), q=D(uv-a[i]*t); P[i*2]=p; P[i*2+1]=q; if(p>m){ m=p; near=uv+a[i]*t; } if(q>m){ m=q; near=uv-a[i]*t; } e=max(e,abs(p+q-2.*c)); } for(int i=0;i<8;i++) cn+=step(.8*m,P[i]);
   if(m<=0.||cn<3.) return vec2(0,1e4); return vec2(smoothstep(.16,.30,e/m)*smoothstep(.5,.8,min(texture(uG,uv).a,texture(uG,near).a)+.25),.12/m); }
 void main(){
-  vec2 px=1./uSize; float sc=uSize.y/900.; vec2 q=vUV*uSize/sc; vec2 wob=(vec2(n(q*.03),n(q*.03+40.))-.5)*px*sc*1.8;
+  vec2 px=1./uSize; float sc=uSize.y/900.; vec2 q=vUV*uSize/sc; vec2 wob=(vec2(n(q*.03),n(q*.03+40.))-.5)*px*sc*.9;
   vec3 c=texture(uTex,vUV).rgb+min(texture(uBloom,vUV).rgb,vec3(.8))*.55*uAmt;
   if(uRain>0.) c=mix(c,c*.8+vec3(.18,.21,.25),uRain*.6*max(streak(vUV,70.,2.6),streak(vUV+.37,45.,2.1)));
   c*=uExposure; c=mix(c,1.-exp(-(c-.7)/.3)*.3,step(.7,c)); c=pow(clamp(c,0.,1.),vec3(1/2.2));
   c=clamp(mix(vec3(dot(c,vec3(.3,.56,.14))),c,1.14),0.,1.); c=mix(c,c*c*(3.-2.*c),.28); c*=1.-.022*(n(q*vec2(.5,.09))+n(q*vec2(.09,.5)+7.)-1.);   // punchy, with only a trace of paper
   if(uInk>0.){
-    float press=n(q*.010+21.), dry=n(q*vec2(.30,.06)+3.), k=line(vUV+wob,px*sc*mix(.8,1.5,press));
-    vec2 b=brush(vUV+wob,px*sc*mix(1.5,3.7,press)); float kb=b.x*(1.-smoothstep(16.,95.,b.y)); kb*=1.-.55*smoothstep(.72,.84,dry)*(1.-press);     // the contour swells and thins, and now and then lifts off
+    float press=n(q*.010+21.), dry=n(q*vec2(.30,.06)+3.), k=line(vUV+wob,px*sc*mix(.8,1.2,press));
+    vec2 b=brush(vUV+wob,px*sc*mix(1.4,2.5,press)); float kb=b.x*(1.-smoothstep(16.,95.,b.y)); kb*=1.-.25*smoothstep(.72,.84,dry)*(1.-press);     // the contour swells and thins, and now and then lifts off
     float z=min(b.y,1e3); vec3 ink=mix(mix(vec3(.045,.035,.060),vec3(.16,.22,.32),smoothstep(60.,500.,z)),vec3(.012,.012,.035),uNight); c=mix(c,ink,clamp(max(k*.94,kb),0.,1.)*uInk); }
   if(uRush>0.){ // speed lines at the edge of the frame
     vec2 d=(vUV-vec2(.5,.52))*vec2(uAspect,1.); float r=length(d), a=atan(d.y,d.x)*26., t=floor(uTime*14.), id=floor(a), g=h(vec2(id,t)), s=abs(fract(a)-.5), r0=mix(.78,.50,uRush)+.30*h(vec2(id+7.,t)); float w=.42*smoothstep(r0,r0+.35,r); c=mix(c,vec3(1.),step(.55,g)*(1.-smoothstep(w-.06,w,s))*step(.001,w)*min(uRush*2.,1.)*.85); }

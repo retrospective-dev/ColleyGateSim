@@ -21,7 +21,7 @@ public static partial class Detailed
         float y = P(-L * .97f, 5, 0).Y - (flat ? .02f : .06f), r = k switch { CarKind.Mini => .17f, CarKind.Pickup or CarKind.Van or CarKind.IceCream => .165f, CarKind.Sports or CarKind.Rocket => .11f, CarKind.Muscle => .125f, _ => .145f };
         if (k == CarKind.Nova) { SquareLamps(m, P, sd, L, W, far); if (sd > 0) NovaBumpers(m, L, W, far); return; }
         Lamp(m, X(sd * W * (flat ? .66f : .60f), y, -L * (flat ? .965f : .985f)), r, true, far); if (k == CarKind.Muscle) Lamp(m, X(sd * W * .34f, y, -L * .99f), .095f, true, far);
-        float ty = P(L * .97f, 5, 0).Y - .10f; if (van || truck) { m.Box(X(sd * W * .84f, ty - .12f, L + .01f), Vector2.UnitX, .085f, .20f, .035f, Clear, Mat.TailLamp, true); } else Lamp(m, X(sd * W * .62f, ty, L * .985f), k == CarKind.Muscle ? .085f : .10f, false, far); if (k is CarKind.Muscle or CarKind.Sports) Lamp(m, X(sd * W * .36f, ty, L * .99f), .08f, false, far);
+        float ty = P(L * .97f, 5, 0).Y - .10f; if (van || truck) { m.Box(X(sd * W * (truck ? .70f : .85f), ty - .12f, L + .012f), Vector2.UnitX, .080f, .19f, .012f, Dark, Mat.Solid, true); m.Box(X(sd * W * (truck ? .70f : .85f), ty - .12f, L + .022f), Vector2.UnitX, .068f, .178f, .014f, Clear, Mat.TailLamp, true); } else Lamp(m, X(sd * W * .62f, ty, L * .985f), k == CarKind.Muscle ? .085f : .10f, false, far); if (k is CarKind.Muscle or CarKind.Sports) Lamp(m, X(sd * W * .36f, ty, L * .99f), .08f, false, far);
         if (sd < 0) return; uint bump = k is CarKind.Muscle or CarKind.Mini or CarKind.Saloon or CarKind.IceCream ? Chrome : Dark; float by = truck ? .58f : .42f, bh = truck ? .13f : .105f;
         if (far || simple) { m.Blob(X(0, by, -L - .01f), X(W * .95f, bh, .12f), 1, bump, Mat.Solid); m.Blob(X(0, by + .04f, L + .01f), X(W * .95f, bh, .12f), 1, bump, Mat.Solid); } else { Bumper(m, W, L, by, bh * .88f, -1, bump); Bumper(m, W, L, by + .04f, bh * .88f, 1, bump); }
         if (!far) foreach (int q in new[] { -1, 1 }) Pipe(m, q * W * .5f, .28f, L, k is CarKind.Muscle or CarKind.Sports ? .068f : .046f);
@@ -37,7 +37,7 @@ public static partial class Detailed
     static void NovaBumpers(MeshBuilder m, float L, float W, bool far)
     {
         foreach (int e in new[] { -1, 1 }) { m.Box(X(0, .43f, e * (L + .035f)), Vector2.UnitX, W * .93f, .095f, .085f, Dark, Mat.Solid, true); foreach (int q in new[] { -1, 1 }) m.Box(X(q * W * .93f, .43f, e * (L - .13f)), Vector2.UnitX, .05f, .095f, .20f, Dark, Mat.Solid, true); m.Box(X(0, .475f, e * (L + .124f)), Vector2.UnitX, W * .90f, .012f, .004f, M.Hex(0xd8161c), Mat.Solid, true); }
-        m.Box(X(0, .235f, -L - .01f), Vector2.UnitX, W * .86f, .065f, .10f, Clear, Mat.Paint, true); if (far) return; foreach (int q in new[] { -1, 1 }) Lamp(m, X(q * .30f, .66f, -L - .07f), .085f, true); Pipe(m, W * .52f, .27f, L, .062f);
+        m.Box(X(0, .290f, -L + .005f), Vector2.UnitX, W * .90f, .060f, .085f, Clear, Mat.Paint, true); if (far) return; foreach (int q in new[] { -1, 1 }) Lamp(m, X(q * .30f, .66f, -L - .07f), .085f, true); Pipe(m, W * .52f, .27f, L, .062f);
     }
     /// Stripes, spoilers, cones and fins.
     static void Dress(MeshBuilder m, CarSpec s, Func<float, int, float, Vector3> P, float L, float W)
