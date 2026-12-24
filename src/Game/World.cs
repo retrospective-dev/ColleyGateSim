@@ -275,7 +275,7 @@ public sealed partial class World : IStage
             {
                 var t = map.J.trees[i]; var p = new Vector2(t[0], t[1]); float d = Vector2.Distance(p, new(eye.X, eye.Z)); if (d > farD || d > 380 && (i & 1) == 1 && cull) continue; float y = map.Terrain(p.X, p.Y), sc = t[2]; if (d < 120 && !f.Sphere(new(p.X, y + 4 * sc, p.Y), 5 * sc)) continue;
                 float a = i * 1.7f, hs = sc * (.88f + .24f * ((i * 37 & 63) / 63f)); if (d > 380 && cull) hs *= 1.25f; var m = Matrix4x4.CreateScale(hs, sc, hs) * Matrix4x4.CreateRotationY(a) * Matrix4x4.CreateTranslation(p.X, y, p.Y); float g = .82f + .36f * ((i * 53 & 31) / 31f);
-                (d < nearD ? near : low)[(int)t[3] % 6].Add(m, new(g, g * (.95f + .1f * ((i * 11 & 7) / 7f)), g * .9f, (int)t[3] % 6 != 5 && i * 29 % 7 == 0 ? 3 : 0));
+                (d < nearD ? near : low)[(int)t[3] % 6].Add(m, new(g, g * (.95f + .1f * ((i * 11 & 7) / 7f)), g * .9f, (int)t[3] % 6 != 5 && i * 29 % 17 == 0 ? 3 : 0));
             }
         }
         inst.Use(); foreach (var t in near) { t.Upload(); t.Draw(); } foreach (var t in low) { t.Upload(); t.Draw(); }

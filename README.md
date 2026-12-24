@@ -27,7 +27,7 @@ Doors are not shared between players: each player opens their own.
 
 The engine is its own library in `engine/` and knows nothing about Colley Gate. A game implements `IStage` (ground height and how to draw itself) and gets the rest.
 
-- `engine/Renderer.cs`, `engine/Shaders` - sumi-e renderer: mineral washes on handmade paper, two weights of brush outline, two-tone light, 3 shadow cascades
+- `engine/Renderer.cs`, `engine/Shaders` - comic cel renderer: flat bright colour in two tones, pen lines and swelling brush-pen contours, ink hatching in the shade, 3 shadow cascades
 - `engine/Gltf.cs` - reads glTF 2.0 (`.glb`, or `.gltf` with its files beside it): meshes, transforms, normals, vertex and base colours, PNG/JPEG base textures. Not animation, bones, lines, strips or Draco/meshopt compression
 - `engine/Scene.cs` - the content folder (`content/world.json` and `content/models`), placed entities, collision outlines
 - `engine/Net.cs` - UDP: connection handshake, ordered reliable messages, newest-wins updates
@@ -68,7 +68,7 @@ Roads, street names, building footprints, most building heights, terrain (4 m gr
 - Ground heights: Environment Agency LIDAR 2 m terrain model, © Environment Agency copyright and/or database right, Open Government Licence v3.0 (via Terrain Tiles)
 - Trees and woodland: High Resolution Canopy Height Maps by WRI and Meta, CC BY 4.0
 - Modelled by eye from photographs on Geograph (CC BY-SA 2.0): The Little Chop House and the Saporito shopfront from [6140144](https://www.geograph.org.uk/photo/6140144) and [1537822](https://www.geograph.org.uk/photo/1537822); the Round of Beef from [1537821](https://www.geograph.org.uk/photo/1537821) and [6140136](https://www.geograph.org.uk/photo/6140136); the row at the Colley Lane corner from [7415088](https://www.geograph.org.uk/photo/7415088). No photographs are included in the game.
-- Fonts: Inter, and Yuji Boku by The Yuji Project Authors for the brush lettering (`licences/Yuji-Boku-OFL.txt`), both SIL Open Font License
+- Fonts: Inter, and Bangers by The Bangers Project Authors for the comic lettering (`licences/Bangers-OFL.txt`), both SIL Open Font License
 
 ## Licence
 The code is under the [MIT licence](LICENSE). The baked data in `assets` is not: it keeps the licences of its sources, listed above.

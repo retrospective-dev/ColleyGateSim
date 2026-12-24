@@ -37,7 +37,7 @@ public sealed class Font
 public sealed class Ui
 {
     [StructLayout(LayoutKind.Sequential)] struct V { public Vector2 P, UV; public uint C; public float Mode; public Vector2 Size; public float R; }
-    readonly List<V> v = new(); readonly Shader sh = new("ui.vert", "ui.frag"); readonly int vao, vbo; readonly Font font, hand = new(true, "brush"); public int MapTexture; public Vector2 Screen; public float Scale = 1;
+    readonly List<V> v = new(); readonly Shader sh = new("ui.vert", "ui.frag"); readonly int vao, vbo; readonly Font font, hand = new(true, "comic"); public int MapTexture; public Vector2 Screen; public float Scale = 1;
     public Ui(Font f)
     {
         font = f; vao = GL.GenVertexArray(); vbo = GL.GenBuffer(); GL.BindVertexArray(vao); GL.BindBuffer(BufferTarget.ArrayBuffer, vbo); const int S = 36;
@@ -62,11 +62,11 @@ public sealed class Ui
         return x;
     }
     public float Width(string s, float size) => font.Width(s, size);
-    /// Panel painted with a few passes of a wide brush: ragged at the sides, uneven top and bottom.
+    /// Slanted comic panel with an ink edge and a hard drop shadow.
     public void Brush(float x, float y, float w, float h, uint col) => Q(new(x, y), new(x + w, y), new(x + w, y + h), new(x, y + h), new(0, 0), new(1, 0), new(1, 1), new(0, 1), col, 3, new(w, h), 1);
-    /// Ring drawn in one turn of the brush, `turn` of the way round; or the whole disc when filled.
+    /// Heavy ring, `turn` of the way round; or the whole disc when filled.
     public void Enso(float cx, float cy, float r, float turn, uint col, bool fill = false) { float e = r * 1.2f; Q(new(cx - e, cy - e), new(cx + e, cy - e), new(cx + e, cy + e), new(cx - e, cy + e), new(-1.2f, -1.2f), new(1.2f, -1.2f), new(1.2f, 1.2f), new(-1.2f, 1.2f), col, 5, new(turn, r), fill ? 1 : 0); }
-    /// Hand-lettered text.
+    /// Comic lettering.
     public float BrushText(string s, float x, float y, float size, uint col, float align = 0) => Write(hand, 4, s, x, y, size, col, align);
     public float BrushWidth(string s, float size) => hand.Width(s, size);
     public unsafe void End()
