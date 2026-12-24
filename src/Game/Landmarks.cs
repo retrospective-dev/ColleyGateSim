@@ -95,7 +95,7 @@ public sealed partial class World
         if (off > 1.2f) for (float s = -1; s < L + 3; s += 2.2f)
         {
             if (map.SurfaceAt(q.Pt(s + 1, -off)) == Surf.Road) continue; float y0 = Gnd(s, -off) + Map.Kerb, y1 = Gnd(s + 2, -off) + Map.Kerb; Vector3 p0 = q.At(s, -off, y0), p1 = q.At(s + 2, -off, y1), u = Vector3.UnitY; foreach (var p in new[] { p0, p1 }) q.D.Cylinder(p, p + u * 1.05f, .03f, .03f, 6, steel, Mat.Plain); foreach (float hh in new[] { .15f, 1.03f }) q.D.Cylinder(p0 + u * hh, p1 + u * hh, .022f, .022f, 5, steel, Mat.Plain);
-            for (int i = 1; i < 16; i++) { var p = Vector3.Lerp(p0, p1, i / 16f); q.D.Cylinder(p + u * .15f, p + u * 1.03f, .008f, .008f, 4, steel, Mat.Plain, false); } map.AddSeg(new(q.Pt(s, -off), q.Pt(s + 2, -off), 1.05f));
+            for (int i = 1; i < 16; i++) { var p = Vector3.Lerp(p0, p1, i / 16f); q.D.Cylinder(p + u * .15f, p + u * 1.03f, .008f, .008f, 4, steel & 0xffffff | 60u << 24, Mat.Plain, false); } map.AddSeg(new(q.Pt(s, -off), q.Pt(s + 2, -off), 1.05f));
         }
     }
     /// The gold hop emblem on the Ale House board.

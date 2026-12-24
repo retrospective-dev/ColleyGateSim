@@ -81,33 +81,40 @@ public static class Detailed
     public static MeshBuilder Torso()
     { var m = new MeshBuilder(); Rings(m, [(-.11f, .02f, .02f, 0), (-.10f, .168f, .118f, .004f), (0, .172f, .12f, .004f), (.14f, .155f, .108f, 0), (.30f, .176f, .118f, -.006f), (.42f, .198f, .122f, -.006f), (.50f, .205f, .108f, 0), (.555f, .165f, .088f, .006f), (.59f, .10f, .072f, .01f), (.625f, .068f, .066f, .006f), (.63f, .02f, .02f, 0)], 18, White); return m; }
     public static MeshBuilder Coat() { var m = new MeshBuilder(); Rings(m, [(.14f, .165f, .118f, 0), (0, .183f, .135f, .004f), (-.18f, .195f, .148f, .004f), (-.34f, .205f, .155f, .006f)], 18, White); m.Box(X(0, .1f, -.128f), Vector2.UnitX, .006f, .22f, .004f, M.Hex(0x101114), Mat.Solid); return m; }
+    /// Storybook face: round head, big eyes, a dab of a nose.
     public static MeshBuilder Head()
     {
-        var m = new MeshBuilder(); Rings(m, [(-.10f, .05f, .052f, .012f), (0, .048f, .05f, .008f)], 12, White); Rings(m, [(-.005f, .01f, .01f, -.035f), (.0f, .032f, .045f, -.032f), (.025f, .052f, .072f, -.018f), (.06f, .066f, .088f, -.006f), (.11f, .075f, .096f, 0), (.16f, .078f, .1f, .004f), (.205f, .066f, .088f, .006f), (.235f, .038f, .055f, .008f), (.245f, .004f, .004f, .008f)], 18, White);
-        m.Tri(X(-.014f, .075f, -.090f), X(.014f, .075f, -.090f), X(0, .085f, -.118f), White, Mat.Plain); m.Tri(X(.014f, .075f, -.090f), X(0, .125f, -.094f), X(0, .085f, -.118f), White, Mat.Plain); m.Tri(X(0, .125f, -.094f), X(-.014f, .075f, -.090f), X(0, .085f, -.118f), White, Mat.Plain);
-        foreach (int s in new[] { -1, 1 }) { m.Blob(X(s * .078f, .11f, .012f), X(.012f, .03f, .02f), 1, White, Mat.Plain); m.Blob(X(s * .029f, .122f, -.0885f), X(.0125f, .0075f, .006f), 1, M.Hex(0xeeeeea), Mat.Solid); m.Blob(X(s * .029f, .122f, -.093f), X(.006f, .0065f, .004f), 1, M.Hex(0x231a14), Mat.Solid); m.Box(X(s * .029f, .143f, -.093f), Vector2.UnitX, .016f, .0035f, .004f, M.Hex(0x3a2a20), Mat.Solid); }
-        m.Box(X(0, .046f, -.088f), Vector2.UnitX, .02f, .004f, .004f, M.Hex(0x9a5a50), Mat.Solid); return m;
+        var m = new MeshBuilder(); uint black = M.Hex(0x1a1014), eye = M.Hex(0xfffdf4), mouth = M.Hex(0x7a2a2a); Rings(m, [(-.06f, .034f, .034f, .008f), (.04f, .034f, .034f, .004f)], 10, White);
+        Rings(m, [(.004f, .006f, .006f, -.02f), (.010f, .036f, .044f, -.018f), (.035f, .066f, .074f, -.008f), (.07f, .088f, .092f, 0), (.11f, .098f, .099f, 0), (.15f, .097f, .099f, .003f), (.19f, .083f, .088f, .005f), (.22f, .055f, .06f, .006f), (.236f, .004f, .004f, .006f)], 22, White);
+        m.Blob(X(0, .082f, -.098f), X(.014f, .011f, .016f), 2, White, Mat.Plain); m.Box(X(0, .044f, -.0845f), Vector2.UnitX, .019f, .0035f, .004f, mouth, Mat.Solid);
+        foreach (int s in new[] { -1, 1 })
+        {
+            m.Blob(X(s * .098f, .095f, .008f), X(.014f, .028f, .019f), 2, White, Mat.Plain); m.Blob(X(s * .039f, .112f, -.0815f), X(.0235f, .033f, .012f), 2, eye, Mat.Solid); m.Blob(X(s * .036f, .110f, -.0905f), X(.0125f, .023f, .0065f), 2, black, Mat.Solid); m.Blob(X(s * .036f - .004f, .120f, -.0965f), X(.0042f, .006f, .003f), 1, eye, Mat.Solid);
+            m.Quad(X(s * .039f - .027f, .156f - s * .004f, -.0885f), X(s * .039f + .027f, .156f + s * .004f, -.0885f), X(s * .039f + .025f, .167f + s * .003f, -.0865f), X(s * .039f - .025f, .167f - s * .003f, -.0865f), black, Mat.Solid);
+        }
+        return m;
     }
     /// 0 short crop, 1 long hair, 2 beanie.
     public static MeshBuilder Hair(int kind)
     {
         var m = new MeshBuilder(); float front = kind == 2 ? .165f : .185f; int seg = 18; float[] ys = kind == 1 ? [-.05f, 0, .05f, .10f, .15f, .19f, .22f, .242f, .254f, .260f] : kind == 2 ? [.13f, .165f, .2f, .235f, .265f, .28f] : [.07f, .10f, .13f, .16f, .19f, .215f, .235f, .248f, .255f]; var p = new Vector3[ys.Length, seg + 1];
-        for (int i = 0; i < ys.Length; i++) for (int j = 0; j <= seg; j++) { float a = j * M.Tau / seg, f = MathF.Max(0, -MathF.Sin(a)); float y = MathF.Max(ys[i], M.Lerp(ys[i], front, M.Smooth(.1f, .75f, f))); float k = MathF.Sqrt(MathF.Max(0, 1 - MathF.Pow(M.Clamp((y - .14f) / (ys[^1] - .139f), 0, 1), 2))); if (kind == 0) y = MathF.Max(y, M.Lerp(y, .135f, MathF.Pow(MathF.Abs(MathF.Cos(a)), 3))); float g = kind == 2 ? .012f : .006f + .004f * MathF.Sin(a * 5 + i); p[i, j] = X(MathF.Cos(a) * ((.079f + g) * k + .001f), y, MathF.Sin(a) * ((.1f + g) * k + .001f) + .006f + (y < .06f ? .012f : 0)); }
-        Grid(m, p, (_, _) => (White, Mat.Plain), true); return m;
+        for (int i = 0; i < ys.Length; i++) for (int j = 0; j <= seg; j++) { float a = j * M.Tau / seg, f = MathF.Max(0, -MathF.Sin(a)); float y = MathF.Max(ys[i], M.Lerp(ys[i], front, M.Smooth(.1f, .75f, f))); float k = MathF.Sqrt(MathF.Max(0, 1 - MathF.Pow(M.Clamp((y - .14f) / (ys[^1] - .139f), 0, 1), 2))); if (kind == 0) y = MathF.Max(y, M.Lerp(y, .135f, MathF.Pow(MathF.Abs(MathF.Cos(a)), 3))); float g = kind == 2 ? .012f : .006f + .004f * MathF.Sin(a * 5 + i); p[i, j] = X(MathF.Cos(a) * ((.100f + g) * k + .001f), y, MathF.Sin(a) * ((.102f + g) * k + .001f) + .006f + (y < .06f ? .012f : 0)); }
+        Grid(m, p, (_, _) => (White, Mat.Plain), true);
+        if (kind == 0) foreach (var (x, y, z, dx, dy, dz, r) in new[] { (-.045f, .215f, -.06f, -.035f, .015f, -.055f, .034f), (.01f, .225f, -.065f, .03f, .01f, -.055f, .036f), (.055f, .21f, -.045f, .05f, .01f, -.035f, .03f), (0, .245f, .02f, .01f, .05f, .05f, .04f), (-.04f, .20f, .085f, -.02f, .01f, .06f, .036f), (.045f, .17f, .09f, .02f, -.01f, .055f, .036f) }) m.Cylinder(X(x, y, z), X(x + dx, y + dy, z + dz), r, .002f, 7, White, Mat.Plain, false);
+        if (kind == 1) m.Blob(X(0, .02f, .085f), X(.07f, .11f, .05f), 2, White, Mat.Plain); if (kind == 2) { m.Cylinder(X(0, .128f, .004f), X(0, .162f, .004f), .112f, .114f, 18, White, Mat.Plain); m.Blob(X(0, .295f, .01f), X(.026f, .026f, .026f), 1, White, Mat.Plain); }
+        return m;
     }
     public static MeshBuilder Hand() { var m = new MeshBuilder(); m.Blob(X(0, -.055f, 0), X(.02f, .06f, .036f), 2, White, Mat.Plain); m.Blob(X(0, -.035f, -.036f), X(.012f, .033f, .012f), 1, White, Mat.Plain); return m; }
     public static MeshBuilder Shoe() { var m = new MeshBuilder(); m.Blob(X(0, -.005f, -.055f), X(.047f, .042f, .135f), 2, White, Mat.Plain); m.Box(X(0, -.038f, -.055f), Vector2.UnitX, .042f, .009f, .125f, M.Hex(0xc9c6be), Mat.Solid, true); return m; }
 
     // ------------------------------------------------------------ foliage
+    /// Trees as an ink painter would block them in: a bent trunk and a few big rounded masses.
     public static MeshBuilder Tree(int kind)
     {
-        if (kind == 5) { var c = new MeshBuilder(); c.Cylinder(X(0, -.4f, 0), X(0, 6.5f, 0), .16f, .03f, 7, M.Hex(0x4a3b2d), Mat.Plain, false); var q = new Random(5); for (int i = 0; i < 330; i++) { float t = MathF.Sqrt((float)q.NextDouble()), a = i * 2.39996f, y = 7.4f - t * 6.4f, r = .1f + t * 1.9f * (.7f + .3f * (float)q.NextDouble()); Card(c, X(MathF.Cos(a) * r, y, MathF.Sin(a) * r), Vector3.Normalize(X(MathF.Cos(a), .5f, MathF.Sin(a))), .42f, M.Hex(0x35502c), q); } return c; }
-        var m = new MeshBuilder(); var rd = new Random(kind * 31 + 7); float H = 5.5f + kind % 3 * .9f; uint bark = M.Hex(0x51463a), leaf = M.Hex(new[] { 0x5d7a34, 0x4c6b2c, 0x6d8038, 0x587331, 0x7d8a3f }[kind % 5]); m.Cylinder(X(0, -.4f, 0), X(0, H * .5f, 0), .2f, .12f, 9, bark, Mat.Plain, false); var hub = new List<(Vector3 c, float r)>();
-        for (int i = 0; i < 9; i++) { float a = i * 2.39996f + kind, d = i == 0 ? 0 : 1.0f + (float)rd.NextDouble() * .55f; var c = X(MathF.Cos(a) * d, H * (i == 0 ? .98f : .62f + .32f * (float)rd.NextDouble()), MathF.Sin(a) * d); hub.Add((c, .95f + (float)rd.NextDouble() * .4f)); m.Cylinder(X(0, H * (.32f + .02f * i), 0), c, .075f, .02f, 5, bark, Mat.Plain, false); }
-        foreach (var (c, r) in hub) for (int i = 0; i < 46; i++) { float u = 1 - 2 * (i + .5f) / 46, a = i * 2.39996f, s = MathF.Sqrt(1 - u * u); var n = X(MathF.Cos(a) * s, u, MathF.Sin(a) * s); Card(m, c + n * r * (.72f + .3f * (float)rd.NextDouble()), Vector3.Normalize(n + (c - X(0, H * .72f, 0)) * .35f), .46f, leaf, rd); }
+        var m = new MeshBuilder(); var r = new Random(kind * 31 + 7); float R() => (float)r.NextDouble(); uint bark = M.Hex(0x6b4630), leaf = M.Hex(new[] { 0x5d7a34, 0x4c6b2c, 0x6d8038, 0x587331, 0x7d8a3f, 0x3f6238 }[kind % 6]); float H = 5.5f + kind % 3 * .9f;
+        if (kind == 5) { m.Cylinder(X(0, -.4f, 0), X(0, 2, 0), .2f, .15f, 9, bark, Mat.Plain, false); for (int i = 0; i < 5; i++) { float t = i / 4f, w = 1.95f * (1 - t * .72f); m.Blob(X(.08f * MathF.Sin(i * 2.1f), 1.7f + t * 5.0f, .08f * MathF.Cos(i * 1.7f)), X(w, .95f - .2f * t, w), 3, leaf, Mat.Leaf, .07f, i + 3); } return m; }
+        var a = X(0, -.4f, 0); float ra = .30f; for (int i = 1; i <= 5; i++) { float t = i / 5f; var b = X(.32f * MathF.Sin(t * 3.1f + kind), H * .66f * t, .26f * MathF.Sin(t * 2.6f + kind * 2)); float rb = .30f - .19f * MathF.Pow(t, .6f); m.Cylinder(a, b, ra, rb, 9, bark, Mat.Plain, false); a = b; ra = rb; }
+        for (int i = 0; i < 9; i++) { float an = i * 2.39996f + kind, q = i == 0 ? 0 : 1.25f + .35f * R(), s = i == 0 ? 1.7f : .85f + .45f * R(); var c = X(MathF.Cos(an) * q, H * .78f + (i == 0 ? .5f : R() * 2.1f - 1.0f), MathF.Sin(an) * q); m.Blob(c, X(s, s * .84f, s), 3, leaf, Mat.Leaf, .09f, i + kind * 3); if (i % 2 == 1) m.Cylinder(X(0, H * .42f, 0), c, .09f, .03f, 6, bark, Mat.Plain, false); }
         return m;
     }
-    /// A leaf cluster card. The normal follows the crown rather than the card, so the tree shades as one volume.
-    static void Card(MeshBuilder m, Vector3 c, Vector3 n, float s, uint col, Random r)
-    { var q = Vector3.Normalize(X((float)r.NextDouble() - .5f, (float)r.NextDouble() - .5f, (float)r.NextDouble() - .5f) + n * .5f); var u = Vector3.Normalize(Vector3.Cross(q, X(.31f, .9f, .27f))) * s; var v = Vector3.Normalize(Vector3.Cross(q, u)) * s; uint k = (uint)m.V.Count; uint cc = col & 0xffffff | (uint)r.Next(256) << 24; m.V.Add(new(c - u - v, n, new(-1, -1), cc, Mat.LeafCard)); m.V.Add(new(c + u - v, n, new(1, -1), cc, Mat.LeafCard)); m.V.Add(new(c + u + v, n, new(1, 1), cc, Mat.LeafCard)); m.V.Add(new(c - u + v, n, new(-1, 1), cc, Mat.LeafCard)); foreach (uint z in new uint[] { 0, 1, 2, 0, 2, 3 }) m.I.Add(k + z); }
 }

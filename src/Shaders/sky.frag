@@ -1,12 +1,22 @@
-in vec2 vUV; out vec4 o; uniform mat4 uInv; uniform vec3 uEye,uSunDir,uSunCol,uZenith,uHorizon; uniform float uNight,uCloud,uTime;
+in vec2 vUV; layout(location=0) out vec4 o; layout(location=1) out vec4 g; uniform mat4 uInv; uniform vec3 uEye,uSunDir,uSunCol,uZenith,uHorizon,uAmbient; uniform float uNight,uCloud,uTime;
 float h(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y); }
-float fbm(vec2 p){ float a=.5,s=0.; for(int i=0;i<5;i++){ s+=a*n(p); p=p*2.03+7.1; a*=.5; } return s; }
+// One bank of round cumulus. x: signed distance to the outline, yz: position inside the nearest puff, w: its radius.
+vec4 bank(vec2 p,float N,float seed,float dens){ vec4 b=vec4(9,0,0,1); float ci=floor(p.x);
+  for(int i=-2;i<=2;i++){ float c=mod(ci+float(i),N), r0=h(vec2(c,seed)); if(r0>dens) continue; vec2 o=vec2(ci+float(i)+.5+(h(vec2(c,seed+1.))-.5)*.5,h(vec2(c,seed+2.))*.35); float s=.45+.5*h(vec2(c,seed+3.));
+    for(int k=0;k<6;k++){ float a=float(k), t=(a-2.5)/2.5; float r=s*(.44-.26*t*t)*(.8+.4*h(vec2(c+a*7.,seed+4.))); vec2 q=p-o-vec2(t*s*1.02,r*.55+s*.10*h(vec2(c+a*3.,seed+5.))); float d=length(q)-r; if(d<b.x) b=vec4(d,q,r); }
+    vec2 q=p-o; float base=length(vec2(max(abs(q.x)-s*1.02,0.),q.y-.035))-.075; if(base<b.x) b=vec4(base,q,1.); } 
+  return b; }
 void main(){
-  vec4 q=uInv*vec4(vUV*2.-1.,.5,1); vec3 d=normalize(q.xyz/q.w-uEye); float y=max(d.y,0.);
-  vec3 c=mix(uHorizon,uZenith,pow(1.-exp(-y*3.2),.8)); float s=max(dot(d,uSunDir),0.);
-  c+=uSunCol*(pow(s,900.)*mix(6.,1.5,uNight)+pow(s,12.)*.045);
-  if(uNight>.2){ vec2 g=d.xz/(d.y+.35)*150.; float st=h(floor(g)); c+=step(.9965,st)*smoothstep(.5,.1,length(fract(g)-.5))*uNight*(1.-uCloud)*.8*smoothstep(0.,.2,d.y); }
-  if(d.y>.01){ vec2 p=d.xz/(d.y+.12)*1.5+uTime*.004; float f=fbm(p+fbm(p*1.7)*.5), t=mix(.72,.18,uCloud), a=smoothstep(t,t+.28,f); float lit=smoothstep(.0,.35,f-fbm(p+uSunDir.xz*.12+.02)+.12);
-    vec3 cc=mix(uHorizon*.62,uHorizon*.92+uSunCol*.17,lit); c=mix(c,cc,a*smoothstep(.01,.16,d.y)*.93); }
+  vec4 q=uInv*vec4(vUV*2.-1.,.5,1); vec3 d=normalize(q.xyz/q.w-uEye); float y=max(d.y,0.), ov=smoothstep(.5,.95,uCloud); g=vec4(.5,.5,.99,1.);
+  float t=pow(1.-exp(-y*3.2),.8); vec3 c=mix(uHorizon,uZenith,mix(t,floor(t*7.+n(d.xz*9.)*.7)/7.,.35));
+  float s=dot(d,uSunDir); vec3 sc=uNight>.5?vec3(.95,.95,.80):mix(vec3(1.35,.42,.18),vec3(1.5,1.4,1.0),smoothstep(.1,.45,uSunDir.y)); // flat disc and a painted halo
+  c=mix(c,sc,(1.-ov)*(.16*smoothstep(.962,.964,s)+.20*smoothstep(.984,.9855,s))); c=mix(c,sc,(1.-ov)*smoothstep(.9966,.9970,s));
+  if(uNight>.2){ vec2 p=d.xz/(d.y+.35)*34.; vec2 i=floor(p), f=fract(p)-.5; float r=h(i), z=.10+.16*h(i+9.); f=abs(f); c+=step(.93,r)*uNight*(1.-uCloud)*smoothstep(0.,.2,d.y)*smoothstep(z,z*.35,f.x+f.y+3.*min(f.x,f.y))*vec3(1.,.96,.8); }
+  float az=atan(d.x,-d.z)/6.2831853+.5, el=asin(clamp(d.y,-1.,1.)); vec3 lit=mix(vec3(1.02,1.0,.94)*(.25+.24*uSunCol+uAmbient*.12),vec3(.15,.18,.30),uNight), shade=mix(lit*vec3(.66,.78,.92),vec3(.09,.115,.21),uNight); lit=mix(lit,uHorizon*1.12,ov*.7); shade=mix(shade,uHorizon*.8,ov*.7);
+  for(int l=2;l>=0;l--){ float N=l==0?14.:l==1?20.:30., sz=N/6.2831853, seed=float(l)*13.+2.; vec2 p=vec2(az*N+uTime*(.004+.002*float(l)),(el-(l==0?.30:l==1?.15:.045))*sz); p+=(vec2(n(p*7.),n(p*7.+5.))-.5)*.035;
+    vec4 b=bank(p,N,seed,mix(.42,.95,uCloud)); float aa=max(fwidth(p.y)*1.2,.002); if(abs(b.x)<8.){ float in_=1.-smoothstep(-aa,aa,b.x); vec4 u=bank(p+vec2(.03,.11),N,seed,mix(.42,.95,uCloud)); float top=smoothstep(-.02-aa,-.02+aa,u.x); vec3 cc=mix(shade,lit,max(top,smoothstep(.30,.34,p.y+.10*n(p*5.))));
+      float r=length(b.yz), an=atan(b.z,b.y)/6.2831853, sp=abs(fract(r/b.w*2.1-an)-.5); float curl=(1.-smoothstep(.05,.05+aa*9.,sp*b.w*.48*2.))*step(r,b.w*.78)*step(b.w*.12,r)*step(.16,b.w)*step(b.w,.99); cc=mix(cc,shade*.86,curl*.75); cc=mix(cc,shade*.62,smoothstep(-.022-aa,-.014,b.x)*.8);
+      c=mix(c,mix(uHorizon,cc,l==2?.72:l==1?.88:1.),in_*smoothstep(-.01,.05,d.y)); } }
+  float wsp=n(vec2(az*60.+n(vec2(az*20.,el*9.))*2.,el*26.)); c=mix(c,lit,.5*smoothstep(.70,.73,wsp)*smoothstep(.55,.75,el)*(1.-smoothstep(1.2,1.4,el))*(1.-ov));
   o=vec4(c,1); }

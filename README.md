@@ -13,7 +13,7 @@ From source (.NET 10 SDK):
 Controls are listed on the start screen (Esc brings it back). F3 shows debug information.
 
 ## Layout
-- `src/Engine` – renderer (HDR, 3 shadow cascades, MSAA, bloom), meshes, SDF text, UI batch, synthesised audio (WinMM), PNG writer
+- `src/Engine` – painted cel renderer (two-tone light, ink outlines from depth, normal and material buffers, 3 shadow cascades, MSAA), meshes, SDF text, UI batch, synthesised audio (WinMM), PNG writer
 - `src/Shaders` – GLSL; every surface texture is procedural
 - `src/Game` – map and collision, world builder, vehicle physics, traffic, pedestrians, HUD and main loop
 - `assets` – baked map, embedded in the exe

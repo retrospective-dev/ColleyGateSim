@@ -17,20 +17,20 @@ public sealed class Sky
         var sun = Vector3.Lerp(new(1f, .93f, .82f), new(1f, .55f, .28f), low) * 3.4f * M.Smooth(-.02f, .15f, s) * (1 - cl * .93f);
         var moon = new Vector3(.32f, .42f, .7f) * .16f * (1 - cl * .8f);
         if (s < .0f) { SunDir = Vector3.Normalize(new(-SunDir.X * .5f, .7f, .35f)); SunColor = moon * M.Smooth(0, .15f, -s); } else SunColor = sun;
-        Zenith = Vector3.Lerp(Vector3.Lerp(new(.17f, .36f, .75f), new(.42f, .47f, .53f), cl), new(.006f, .009f, .022f), Night);
-        Horizon = Vector3.Lerp(Vector3.Lerp(Vector3.Lerp(new(.66f, .78f, .92f), new(.98f, .66f, .42f), low * .75f * day), new(.6f, .64f, .68f), cl), new(.035f, .035f, .05f), Night);
+        Zenith = Vector3.Lerp(Vector3.Lerp(new(.045f, .30f, .74f), new(.40f, .49f, .56f), cl), new(.010f, .020f, .075f), Night);
+        Horizon = Vector3.Lerp(Vector3.Lerp(Vector3.Lerp(new(.52f, .84f, .92f), new(1.0f, .58f, .30f), low * .85f * day), new(.66f, .70f, .70f), cl), new(.045f, .085f, .17f), Night);
         Ambient = Vector3.Lerp(Vector3.Lerp(new(.50f, .60f, .78f), new(.62f, .66f, .72f), cl), new(.035f, .043f, .075f), Night);
         FogDensity = M.Lerp(.00030f, .0009f, cl) + Rain * .0018f;
     }
 }
 
-/// Forward HDR renderer: 3 shadow cascades, MSAA, reversed-Z, bloom and filmic tonemap.
+/// Painted cel renderer: flat two-tone light, ink outlines from depth/normal/id buffers, 3 shadow cascades, MSAA, reversed-Z.
 public sealed class Renderer
 {
     public const int Cascades = 3; static readonly float[] Range = [22, 80, 300];
     public int ShadowSize = 2048, Msaa = 4; public float BloomAmount = 1;
     readonly Shader scene, sceneInst, depth, depthInst, sky, post, blur; readonly int emptyVao, shadowTex, shadowFbo;
-    int w, h, msFbo, msColor, msDepth, fbo, color; readonly int[] bFbo = new int[2], bTex = new int[2];
+    int w, h, msFbo, msColor, msNormal, msDepth, fbo, color, normal, depthTex; public float Ink = 1; readonly int[] bFbo = new int[2], bTex = new int[2];
     public readonly Matrix4x4[] ShadowMat = new Matrix4x4[Cascades]; public Matrix4x4 View, Proj, ViewProj; public Vector3 Eye; public float Time;
     public readonly List<Light> Lights = new(); public Font Font = null!;
 
@@ -56,14 +56,17 @@ public sealed class Renderer
     public void Resize(int nw, int nh)
     {
         nw = Math.Max(nw, 16); nh = Math.Max(nh, 16); if (nw == w && nh == h) return;
-        if (w > 0) { GL.DeleteFramebuffer(msFbo); GL.DeleteFramebuffer(fbo); GL.DeleteRenderbuffer(msColor); GL.DeleteRenderbuffer(msDepth); GL.DeleteTexture(color); for (int i = 0; i < 2; i++) { GL.DeleteFramebuffer(bFbo[i]); GL.DeleteTexture(bTex[i]); } }
+        if (w > 0) { GL.DeleteFramebuffer(msFbo); GL.DeleteFramebuffer(fbo); GL.DeleteRenderbuffer(msColor); GL.DeleteRenderbuffer(msDepth); GL.DeleteRenderbuffer(msNormal); GL.DeleteTexture(color); GL.DeleteTexture(normal); GL.DeleteTexture(depthTex); for (int i = 0; i < 2; i++) { GL.DeleteFramebuffer(bFbo[i]); GL.DeleteTexture(bTex[i]); } }
         w = nw; h = nh; int samples = Math.Min(Msaa, GL.GetInteger(GetPName.MaxSamples));
-        msFbo = GL.GenFramebuffer(); GL.BindFramebuffer(FramebufferTarget.Framebuffer, msFbo); msColor = GL.GenRenderbuffer(); msDepth = GL.GenRenderbuffer();
+        msFbo = GL.GenFramebuffer(); GL.BindFramebuffer(FramebufferTarget.Framebuffer, msFbo); msColor = GL.GenRenderbuffer(); msDepth = GL.GenRenderbuffer(); msNormal = GL.GenRenderbuffer(); GL.BindRenderbuffer(RenderbufferTarget.Renderbuffer, msNormal); GL.RenderbufferStorageMultisample(RenderbufferTarget.Renderbuffer, samples, RenderbufferStorage.Rgba8, w, h); GL.FramebufferRenderbuffer(FramebufferTarget.Framebuffer, FramebufferAttachment.ColorAttachment1, RenderbufferTarget.Renderbuffer, msNormal);
         GL.BindRenderbuffer(RenderbufferTarget.Renderbuffer, msColor); GL.RenderbufferStorageMultisample(RenderbufferTarget.Renderbuffer, samples, RenderbufferStorage.R11fG11fB10f, w, h);
         GL.BindRenderbuffer(RenderbufferTarget.Renderbuffer, msDepth); GL.RenderbufferStorageMultisample(RenderbufferTarget.Renderbuffer, samples, RenderbufferStorage.DepthComponent32f, w, h);
         GL.FramebufferRenderbuffer(FramebufferTarget.Framebuffer, FramebufferAttachment.ColorAttachment0, RenderbufferTarget.Renderbuffer, msColor); GL.FramebufferRenderbuffer(FramebufferTarget.Framebuffer, FramebufferAttachment.DepthAttachment, RenderbufferTarget.Renderbuffer, msDepth);
         var st = GL.CheckFramebufferStatus(FramebufferTarget.Framebuffer); if (st != FramebufferErrorCode.FramebufferComplete) throw new Exception("Framebuffer: " + st);
-        color = Tex(w, h); fbo = Fbo(color); for (int i = 0; i < 2; i++) { bTex[i] = Tex(Math.Max(w / 4, 1), Math.Max(h / 4, 1)); bFbo[i] = Fbo(bTex[i]); }
+        GL.DrawBuffers(2, [DrawBuffersEnum.ColorAttachment0, DrawBuffersEnum.ColorAttachment1]);
+        normal = GL.GenTexture(); GL.BindTexture(TextureTarget.Texture2D, normal); GL.TexImage2D(TextureTarget.Texture2D, 0, PixelInternalFormat.Rgba8, w, h, 0, PixelFormat.Rgba, PixelType.UnsignedByte, 0); P(TextureTarget.Texture2D, All.Linear, All.ClampToEdge);
+        depthTex = GL.GenTexture(); GL.BindTexture(TextureTarget.Texture2D, depthTex); GL.TexImage2D(TextureTarget.Texture2D, 0, PixelInternalFormat.DepthComponent32f, w, h, 0, PixelFormat.DepthComponent, PixelType.Float, 0); P(TextureTarget.Texture2D, All.Nearest, All.ClampToEdge);
+        color = Tex(w, h); fbo = Fbo(color); GL.FramebufferTexture2D(FramebufferTarget.Framebuffer, FramebufferAttachment.ColorAttachment1, TextureTarget.Texture2D, normal, 0); GL.FramebufferTexture2D(FramebufferTarget.Framebuffer, FramebufferAttachment.DepthAttachment, TextureTarget.Texture2D, depthTex, 0); for (int i = 0; i < 2; i++) { bTex[i] = Tex(Math.Max(w / 4, 1), Math.Max(h / 4, 1)); bFbo[i] = Fbo(bTex[i]); }
     }
 
     public void SetCamera(Vector3 eye, Matrix4x4 view, float fovY)
@@ -112,14 +115,15 @@ public sealed class Renderer
 
     public void Post(int target, Sky k)
     {
-        GL.BindFramebuffer(FramebufferTarget.ReadFramebuffer, msFbo); GL.BindFramebuffer(FramebufferTarget.DrawFramebuffer, fbo); GL.BlitFramebuffer(0, 0, w, h, 0, 0, w, h, ClearBufferMask.ColorBufferBit, BlitFramebufferFilter.Nearest);
+        GL.BindFramebuffer(FramebufferTarget.ReadFramebuffer, msFbo); GL.BindFramebuffer(FramebufferTarget.DrawFramebuffer, fbo); GL.ReadBuffer(ReadBufferMode.ColorAttachment0); GL.DrawBuffer(DrawBufferMode.ColorAttachment0); GL.BlitFramebuffer(0, 0, w, h, 0, 0, w, h, ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit, BlitFramebufferFilter.Nearest);
+        GL.ReadBuffer(ReadBufferMode.ColorAttachment1); GL.DrawBuffer(DrawBufferMode.ColorAttachment1); GL.BlitFramebuffer(0, 0, w, h, 0, 0, w, h, ClearBufferMask.ColorBufferBit, BlitFramebufferFilter.Nearest); GL.ReadBuffer(ReadBufferMode.ColorAttachment0);
         GL.Disable(EnableCap.DepthTest); blur.Use(); blur.Set("uTex", 0); GL.Viewport(0, 0, Math.Max(w / 4, 1), Math.Max(h / 4, 1));
         for (int i = 0; i < 5; i++)
         {
             GL.BindFramebuffer(FramebufferTarget.Framebuffer, bFbo[i % 2]); GL.BindTexture(TextureTarget.Texture2D, i == 0 ? color : bTex[1 - i % 2]); blur.Set("uFirst", i == 0 ? 1 : 0);
             float s = i > 2 ? 2.6f : 1; blur.Set("uStep", i == 0 ? new Vector2(1f / w, 1f / h) : i % 2 == 1 ? new Vector2(s * 4 / w, 0) : new Vector2(0, s * 4 / h)); Full();
         }
-        GL.BindFramebuffer(FramebufferTarget.Framebuffer, target); GL.Viewport(0, 0, w, h); post.Use(); post.Set("uTex", 0); post.Set("uBloom", 1); post.Set("uAmt", BloomAmount); post.Set("uExposure", M.Lerp(.82f, 1.7f, k.Night)); post.Set("uTime", Time); post.Set("uRain", k.Rain); post.Set("uAspect", (float)w / h);
+        GL.BindFramebuffer(FramebufferTarget.Framebuffer, target); GL.Viewport(0, 0, w, h); post.Use(); post.Set("uTex", 0); post.Set("uBloom", 1); post.Set("uAmt", BloomAmount); post.Set("uExposure", 1f); post.Set("uTime", Time); post.Set("uRain", k.Rain); post.Set("uAspect", (float)w / h); post.Set("uG", 2); post.Set("uDepth", 3); post.Set("uSize", new Vector2(w, h)); post.Set("uInk", Ink); post.Set("uNight", k.Night); GL.ActiveTexture(TextureUnit.Texture2); GL.BindTexture(TextureTarget.Texture2D, normal); GL.ActiveTexture(TextureUnit.Texture3); GL.BindTexture(TextureTarget.Texture2D, depthTex);
         GL.ActiveTexture(TextureUnit.Texture1); GL.BindTexture(TextureTarget.Texture2D, bTex[0]); GL.ActiveTexture(TextureUnit.Texture0); GL.BindTexture(TextureTarget.Texture2D, color); Full();
     }
 }
