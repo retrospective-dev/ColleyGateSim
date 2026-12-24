@@ -91,7 +91,9 @@ void main(){
   if(gloss>0.){ vec3 H=normalize(V+uSunDir); float s=cut(.965,dot(N,H),.004)*lit; c=mix(c,vec3(1.)*max(bright.r,.25),s*gloss*.9); vec3 R=reflect(-V,N); c=mix(c,mix(uHorizon,uZenith,.35),gloss*(vM==12?.10:.30)*cut(.32,R.y+(brush-.5)*.12,.02)*step(.15,fr)); }
   if(uIndoor>.5){ // rooms: a warm steady light in three flat tones, brighter by day
     vec3 day=mix(vec3(1.,.93,.82),vec3(.98,.80,.55),uNight)*mix(.98,.80,uNight); float t=N.y>.5?.94:N.y<-.5?.98:mix(.72,.90,cut(.0,dot(N.xz,vec2(.8,.6))+wob,.03)); c=a*day*t*mix(vec3(.93,.92,1.04),vec3(1.),cut(.6,t,.1)); }
-  if(uIndoor<.5) for(int i=0;i<uNL;i++){ vec3 L=uLP[i].xyz-vP; float d2=dot(L,L), r=uLP[i].w; if(d2>r*r) continue; float d=sqrt(d2); L/=d; float at=pow(1.-d2/(r*r),1.5);
-    if(uLD[i].w>0.) at*=smoothstep(uLD[i].w,mix(uLD[i].w,1.,.4),dot(-L,uLD[i].xyz)); at*=step(0.,dot(N,L)+.12); if(at<=0.) continue; at+=wob*.5*at; float st=cut(.10,at,.02)*.34+cut(.32,at,.025)*.33+cut(.62,at,.03)*.33; vec3 lc=uLC[i].rgb/max(max(uLC[i].r,max(uLC[i].g,uLC[i].b)),1e-3); c+=a*lc*st*.95*min(1.,uNight+.15); }
-  c+=em; vec3 d=-V; float f=1.-exp(-pow(dist*uFog*1.25,1.35)); f=mix(f,floor(f*9.+brush)/9.,.35); c=mix(c,mix(uHorizon,uZenith,pow(1.-exp(-max(d.y,0.)*3.2),.8)*.8),clamp(f,0.,1.)*.95);
+  vec3 ls=vec3(0.); if(uIndoor<.5) for(int i=0;i<uNL;i++){ vec3 L=uLP[i].xyz-vP; float d2=dot(L,L), r=uLP[i].w; if(d2>r*r) continue; float d=sqrt(d2); L/=d; float at=pow(1.-d2/(r*r),1.5);
+    if(uLD[i].w>0.) at*=smoothstep(uLD[i].w,mix(uLD[i].w,1.,.4),dot(-L,uLD[i].xyz)); at*=step(0.,dot(N,L)+.12); if(at<=0.) continue; at+=wob*.5*at; float st=cut(.10,at,.02)*.34+cut(.32,at,.025)*.33+cut(.62,at,.03)*.33; vec3 lc=uLC[i].rgb/max(max(uLC[i].r,max(uLC[i].g,uLC[i].b)),1e-3); ls+=lc*st*uLC[i].a; }
+  // however many lamps overlap, together they are never brighter than one good light
+  ls*=1./max(1.,max(ls.r,max(ls.g,ls.b))); c+=a*ls*.9*min(1.,uNight+.15); c=min(c,vec3(1.15)); c+=min(em,vec3(1.6)); vec3 d=-V; float f=1.-exp(-pow(dist*uFog*1.25,1.35)); f=mix(f,floor(f*9.+brush)/9.,.35); c=mix(c,mix(uHorizon,uZenith,pow(1.-exp(-max(d.y,0.)*3.2),.8)*.8),clamp(f,0.,1.)*.95);
+  if(any(isnan(c))||any(isinf(c))) c=uHorizon;
   o=vec4(c,al); vec3 G=normalize(vN); g=vec4(G.xy*.5+.5,id,ink*al); if(vM==13) g=vec4(G.xy*.5+.5,id,al); }

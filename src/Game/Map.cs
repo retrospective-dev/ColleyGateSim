@@ -31,7 +31,7 @@ public sealed class MapJson
 public readonly struct Seg(Vector2 a, Vector2 b, float top, int owner = -1) { public readonly Vector2 A = a, B = b; public readonly float Top = top; public readonly int Owner = owner; }
 
 /// Terrain, surfaces, road graph and static collision for the whole of Colley Gate.
-public sealed class Map
+public sealed partial class Map
 {
     public readonly MapJson J; public readonly Vector2[] Nodes; public readonly Edge[] Edges; public readonly List<int>[] At;
     public float HX, HZ; readonly float[] h; readonly int gw, gh; readonly float step; public readonly float[] Far; public readonly int FarN; public readonly float FarHalf, FarStep;
@@ -51,9 +51,12 @@ public sealed class Map
             var e = Edges[i]; e.Pts = e.p.Select(q => new Vector2(q[0], q[1])).ToArray(); for (int k = 1; k < e.Pts.Length; k++) e.Len += Vector2.Distance(e.Pts[k - 1], e.Pts[k]);
             e.Rank = Array.IndexOf(rank, e.c); e.Drivable = e.Rank >= 0; if (e.Rank < 0) e.Rank = 9; if (e.Rank == 5) e.Rank = 6; At[e.a].Add(i); At[e.b].Add(i);
         }
-        foreach (var q in J.buildings) if (q.s != null) q.Signs = q.s.Select(x => (x[0].GetString()!, x[1].GetInt32())).ToArray();
+        foreach (var q in J.buildings) if (q.s != null) q.Signs = q.s.Select(x => (x[0].GetString()!, x[1].GetInt32())).ToArray(); foreach (var (n, i) in Sim.Units) if (J.buildings[i] is { Signs.Length: 0, d: >= 0 } u) u.Signs = [(n, u.d)];
         for (int k = 0; k < J.buildings.Length; k++) { var q = J.buildings[k]; for (int i = 0; i < q.p.Length; i++) AddSeg(new(V(q.p[i]), V(q.p[(i + 1) % q.p.Length]), 99, k)); }
-        foreach (var w in J.walls) AddSeg(new(new(w[0], w[1]), new(w[2], w[3]), w[4] == 0 ? .8f : w[4] == 3 ? 1.75f : 1.2f));
+        foreach (var w in J.walls)
+        { // in panels, so that a car can go through one of them
+            Vector2 a = new(w[0], w[1]), c = new(w[2], w[3]); float top = w[4] == 0 ? .8f : w[4] == 3 ? 1.75f : 1.2f, L = Vector2.Distance(a, c); if (L < .6f) { AddSeg(new(a, c, top)); continue; } int n = Math.Max(1, (int)(L / 2.5f)); for (int i = 0; i < n; i++) { Vector2 p = Vector2.Lerp(a, c, (float)i / n), q = Vector2.Lerp(a, c, (i + 1f) / n); Fix(w[4] == 1 ? Fixed.Hedge : w[4] == 3 ? Fixed.Fence : Fixed.Wall, (p + q) / 2, 0, top, new Seg(p, q, top)); }
+        }
         foreach (var t in J.trees) AddPost(new(t[0], t[1]), .22f * t[2]);
     }
     // Editor-placed scenery can change while the game runs, so it is kept apart from the baked map.

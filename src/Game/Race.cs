@@ -28,7 +28,7 @@ public sealed partial class Sim
             if (pts.Count < 3) continue; float lap = new Path(pts).Len; var all = new List<Vector2>(pts); for (int i = 1; i < d.Laps; i++) all.AddRange(pts.Skip(1)); if (d.Loop) { var one = new Path(pts); for (float s = 0; s < Game.Race.Grid + 14; s += 5) all.Add(one.Pos(s, out _)); } var path = Roads.Smooth(all, 8); if (d.Loop) lap = (path.Len - Game.Race.Grid - 12) / d.Laps; var at = path.Pos(Game.Race.Grid, out var dir); Starts.Add((d, path, at, dir, lap));
         }
     }
-    public (RaceDef def, Path path, Vector2 at, Vector2 dir, float lap)? StartHere() { if (!Playing || Race != null || Wanted || Job != null) return null; foreach (var s in Starts) if (Vector2.DistanceSquared(s.at, Focus) < 64) return s; return null; }
+    public (RaceDef def, Path path, Vector2 at, Vector2 dir, float lap)? StartHere() { if (!Playing || Race != null || Wanted || Job != null || Duty) return null; foreach (var s in Starts) if (Vector2.DistanceSquared(s.at, Focus) < 64) return s; return null; }
     public void BeginRace((RaceDef def, Path path, Vector2 at, Vector2 dir, float lap) s)
     { if (Modules.Find("Races") is { Enabled: false }) { Say("Races are switched off"); return; }
         if (Car == null || Car.Wreck) { Say("You need a car for this"); return; } EndRace(); var q = new Race { Def = s.def, P = s.path, Lap = s.lap }; float step = 110; int n = Math.Max(3, (int)((q.End - Game.Race.Grid) / step)); for (int i = 1; i <= n; i++) q.Gates.Add(M.Lerp(Game.Race.Grid, q.End, (float)i / n));

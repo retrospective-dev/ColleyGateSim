@@ -136,6 +136,10 @@ public sealed class Mesh
     }
     public void Dispose() { GL.DeleteVertexArray(Vao); GL.DeleteBuffer(vbo); GL.DeleteBuffer(ibo); }
     public void Draw() { GL.BindVertexArray(Vao); GL.DrawElements(PrimitiveType.Triangles, Count, DrawElementsType.UnsignedInt, 0); }
+    /// Part of the mesh as it is on the graphics card, and a way to change it there.
+    public unsafe Vertex[] Vertices(int first, int n) { var v = new Vertex[n]; GL.BindBuffer(BufferTarget.ArrayBuffer, vbo); fixed (Vertex* p = v) GL.GetBufferSubData(BufferTarget.ArrayBuffer, first * Vertex.Size, n * Vertex.Size, (nint)p); return v; }
+    public unsafe uint[] Indices(int first, int n) { var v = new uint[n]; GL.BindVertexArray(0); GL.BindBuffer(BufferTarget.ArrayBuffer, ibo); fixed (uint* p = v) GL.GetBufferSubData(BufferTarget.ArrayBuffer, first * 4, n * 4, (nint)p); return v; }
+    public unsafe void Replace(int first, Vertex[] v) { GL.BindBuffer(BufferTarget.ArrayBuffer, vbo); fixed (Vertex* p = v) GL.BufferSubData(BufferTarget.ArrayBuffer, first * Vertex.Size, v.Length * Vertex.Size, (nint)p); }
     public void DrawRange(int first, int count) { if (count > 0) { GL.BindVertexArray(Vao); GL.DrawElements(PrimitiveType.Triangles, count, DrawElementsType.UnsignedInt, first * 4); } }
 }
 

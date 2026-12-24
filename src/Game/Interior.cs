@@ -19,7 +19,7 @@ public sealed partial class Interior
         public bool Has(Vector2 p) => MathF.Abs(Vector2.Dot(p - C, U)) <= Hu && MathF.Abs(Vector2.Dot(p - C, V)) <= Hv;
     }
     public readonly struct Wall(Vector2 a, Vector2 b, float lo, float hi) { public readonly Vector2 A = a, B = b; public readonly float Lo = lo, Hi = hi; }
-    public sealed class Item { public Rect R; public int Level; public float Lo, Hi; public Room Room = null!; public Action<MeshBuilder> Draw = _ => { }; }
+    public sealed class Item { public float Tall; public Rect R; public int Level; public float Lo, Hi; public Room Room = null!; public Action<MeshBuilder> Draw = _ => { }; }
     public sealed class Leaf { public DoorRef Ref; public float Open; public bool Want, Locked; }
 
     public readonly Shell Shell; public readonly Vector2[] P; public readonly List<Room> Rooms = new(); public readonly List<float> Floors = new(), Tops = new(); public readonly List<Leaf> Doors = new(); public readonly List<Item> Items = new(); public readonly List<Gap> Gaps = new(); readonly List<Side> outline;
@@ -29,7 +29,7 @@ public sealed partial class Interior
     {
         Shell = s; Attempt = attempt; open = attempt >= 10; this.outline = outline; P = outline.Select(e => e.A).ToArray(); var c = Vector2.Zero; foreach (var p in P) c += p; c /= P.Length; r = new((int)(c.X * 173 + c.Y * 811) ^ s.Id * 7919 ^ attempt * 104729);
         foreach (var d in doors) if (outline.Any(e => On(e, d.Door))) Doors.Add(new() { Ref = d }); Kind = Theme();
-        var main = Doors.OrderBy(d => d.Ref.Door.Kind).FirstOrDefault(); axis = main != null ? s.Dir(main.Ref.Door.Edge) : outline.MaxBy(e => e.Len).D; Plan(); Furnish(); Check();
+        var main = Doors.OrderBy(d => d.Ref.Door.Kind).FirstOrDefault(); axis = main != null ? s.Dir(main.Ref.Door.Edge) : outline.MaxBy(e => e.Len).D; Plan(); Furnish(); Check(); Dress();
     }
     static bool On(Side e, Opening h) => e.Src == h.Edge && h.Mid > e.S0 && h.Mid < e.S0 + e.Len;
 
@@ -73,7 +73,7 @@ public sealed partial class Interior
         var on = Doors.SelectMany(d => Shell.B.Signs.Where(g => g.edge == d.Ref.Door.Edge)).Select(g => g.name).ToList(); if (Shell.Cuts.Count > 0) foreach (var d in Doors) { var g = Shell.B.Signs.Where(x => x.edge == d.Ref.Door.Edge).ToList(); int units = Shell.Cuts.Count(c => c.edge == d.Ref.Door.Edge) + 1, u = (int)(d.Ref.Door.Mid / Shell.Len(d.Ref.Door.Edge) * units); if (g.Count > 0) { on = u < g.Count ? [g[u].name] : []; break; } }
         if (Shell.Names is { } names) { var d = Doors.FirstOrDefault(d => d.Ref.Door.Edge == Shell.Cuts[0].edge); on = [names[d == null ? ^1 : Math.Min(names.Length - 1, Shell.Cuts.Count(c => c.s < d.Ref.Door.Mid))]]; }
         Name = on.FirstOrDefault() ?? (Shell.Cuts.Count == 0 ? Shell.B.Signs.FirstOrDefault().name : null) ?? ""; if (Shell.B.Signs.Any(g => g.name == "The Little Chop House") && Doors.Any(d => d.Ref.Door.S0 > 6 && d.Ref.Door.Floor == Shell.Floor)) { Name = "The Little Chop House"; return "pub"; } string t = " " + Name.ToLowerInvariant() + " "; bool Has(params string[] w) => w.Any(t.Contains);
-        if (Has("church", "chapel", "gospel", "mosque", "temple")) return "church"; if (Has("school", "academy", "college", "nursery", "pre-school")) return "school"; if (Shell.B.k == "civic") return "hall"; if (Shell.B.k is "flats") return "flats"; if (Shell.B.k == "garage") return "garage";
+        if (Has("church", "chapel", "gospel", "mosque", "temple")) return "church"; if (Has("cradley nick")) return "office"; if (Has("batter", "cob father")) return "takeaway"; if (Has("legless")) return "pub"; if (Has("cut above")) return "salon"; if (Has("insert coin")) return "games"; if (Has("school", "academy", "college", "nursery", "pre-school")) return "school"; if (Shell.B.k == "civic") return "hall"; if (Shell.B.k is "flats") return "flats"; if (Shell.B.k == "garage") return "garage";
         if (Has(" inn ", " arms ", " pub ", "round of beef", "tavern", "ale ", " bar ", "witch", "social club", "working men")) return "pub"; if (Has("groom", "barber", "hair", "beauty", "nail", "salon", "tan")) return "salon"; if (Has("pizza", "grill", "balti", "chop", "fish", "kebab", "chicken", "saporito", "chinese", "cafe", "sandwich", "bak", "tandoori", "curry", "kitchen", "burger")) return "takeaway";
         if (Has("vintage gamer", "geek", "repair", "comput", "phone", "game", "tech")) return "games"; if (Has("supermarket", "tesco", "co-op", "lidl", "aldi", "spar", "asda", "convenience", "news", "store", "off licen", "market", "pharmacy", "chemist")) return "market"; if (Shell.B.k == "shop") return "shop"; if (Shell.B.k == "shed") return Name != "" && Has("gym", "fitness") ? "hall" : "works"; return "home";
     }
@@ -166,7 +166,7 @@ public sealed partial class Interior
         for (int k = 0; k < Floors.Count; k++)
         {
             var on = Rooms.Where(q => q.Level == k).OrderByDescending(q => q.Area).ToList(); bool home = Homely || Trade && k > 0; foreach (var q in on.Where(q => q.Corridor)) q.Use = "corridor"; on.RemoveAll(q => q.Corridor);
-            if (!home) { var main = on.FirstOrDefault(q => q.Front) ?? on.FirstOrDefault(); int n = 0; foreach (var q in on) q.Use = q == main && k == 0 ? Kind : Kind switch { "school" => q.Area > 22 ? "class" : "office", "hall" => q.Area > 45 ? "hall" : "office", "works" => q.Area > 60 ? "works" : "office", "takeaway" or "pub" => n++ == 0 ? "kitchen" : "store", _ => "store" }; if (Kind == "school" && main != null && main.Area > 22) main.Use = "class"; continue; }
+            if (!home) { var main = on.FirstOrDefault(q => q.Front) ?? on.FirstOrDefault(); int n = 0; foreach (var q in on) q.Use = q == main && k == 0 ? Kind : Kind switch { "school" => q.Area > 22 ? "class" : "office", "hall" => q.Area > 45 ? "hall" : "office", "office" => "cell", "works" => q.Area > 60 ? "works" : "office", "takeaway" or "pub" => n++ == 0 ? "kitchen" : "store", _ => "store" }; if (Kind == "school" && main != null && main.Area > 22) main.Use = "class"; continue; }
             if (Kind == "flats") { string[] cycle = ["living", "kitchen", "bed", "bath", "bed"]; int i = 0; foreach (var q in on) q.Use = q.Area < 7 ? "bath" : cycle[i++ % 5]; continue; }
             bool alone = Floors.Count == 1 || Trade; var left = new List<Room>(on); void Give(string use, Room? q) { if (q == null) return; q.Use = use; left.Remove(q); }
             if (on.Count == 1) { on[0].Use = k == 0 ? alone ? "studio" : "openplan" : "bed"; continue; }

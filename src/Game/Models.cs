@@ -2,7 +2,7 @@ using System.Numerics;
 using Phyrexian;
 namespace ColleyGate.Game;
 
-public enum CarKind { Hatch, Saloon, Estate, Van, Bus, Sports, Police, Mini, Muscle, Pickup, IceCream, HotRod, MilkFloat, Buggy, Rocket }
+public enum CarKind { Hatch, Saloon, Estate, Van, Bus, Sports, Police, Mini, Muscle, Pickup, IceCream, HotRod, MilkFloat, Buggy, Rocket, Nova }
 /// Dirt is how little a car minds leaving the road, Tough divides the damage it takes, Tall is where its roof is, Open means the driver shows.
 public sealed record CarSpec(CarKind Kind, float Len, float Wid, float Base, float Mass, float Power, float MaxForce, float Top, float Grip, float WheelR, string Name, float Dirt = 0, float Tough = 1, float Tall = 1.4f, bool Open = false, float Tank = 1);
 
@@ -16,7 +16,8 @@ public static class Models
         new(CarKind.Mini, 3.05f, 1.56f, 1.98f, 720, 36000, 2900, 41, 1.14f, .34f, "Mini", 0, .8f), new(CarKind.Muscle, 4.85f, 1.96f, 2.95f, 1650, 150000, 8200, 64, .96f, .42f, "Muscle car", 0, 1.5f),
         new(CarKind.Pickup, 5.10f, 1.98f, 3.20f, 2050, 110000, 7800, 48, .92f, .46f, "Pickup", .65f, 2, 1.8f), new(CarKind.IceCream, 5.20f, 2.0f, 3.10f, 2100, 80000, 6000, 41, .86f, .40f, "Ice cream van", 0, 1.5f, 2.9f),
         new(CarKind.HotRod, 4.10f, 1.86f, 2.70f, 980, 150000, 7000, 70, 1.0f, .36f, "Hot rod", 0, .7f, 1.4f, true), new(CarKind.MilkFloat, 4.20f, 1.72f, 2.40f, 1500, 26000, 3300, 17, .95f, .32f, "Milk float", .1f, 1.2f, 2, true),
-        new(CarKind.Buggy, 3.50f, 1.86f, 2.30f, 780, 62000, 4300, 47, 1.04f, .44f, "Dune buggy", 1, .9f, 1.5f, true), new(CarKind.Rocket, 4.70f, 1.94f, 2.90f, 1250, 180000, 7900, 78, 1.15f, .40f, "Rocket car", 0, 1.2f)];
+        new(CarKind.Buggy, 3.50f, 1.86f, 2.30f, 780, 62000, 4300, 47, 1.04f, .44f, "Dune buggy", 1, .9f, 1.5f, true), new(CarKind.Rocket, 4.70f, 1.94f, 2.90f, 1250, 180000, 7900, 78, 1.15f, .40f, "Rocket car", 0, 1.2f),
+        new(CarKind.Nova, 3.66f, 1.60f, 2.34f, 800, 70000, 4300, 52, 1.24f, .34f, "Hot hatch", .1f, 1.1f, 1.36f)];
     public static CarSpec Spec(CarKind k) => Specs[(int)k];
     static Vector3 X(float x, float y, float z) => new(x, y, z);
 

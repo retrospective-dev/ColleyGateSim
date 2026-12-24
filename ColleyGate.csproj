@@ -4,7 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>ColleyGate</RootNamespace>
     <AssemblyName>ColleyGate</AssemblyName>
-    <Version>0.14.0</Version>
+    <Version>0.15.0</Version>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>

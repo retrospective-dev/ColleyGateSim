@@ -86,7 +86,7 @@ public sealed class Vehicle
     { // impulse against something immovable
         var r = at - Pos; var vp = Vel + new Vector2(-r.Y, r.X) * W; float vn = Vector2.Dot(vp, n); if (vn >= 0) return; float I = S.Len * S.Len * .115f, rn = M.Cross(r, n), j = -(1 + restitution) * vn / (1 + rn * rn / I); var t = new Vector2(-n.Y, n.X); float vt = Vector2.Dot(vp, t), jt = M.Clamp(-vt * .5f, -j * .16f, j * .16f); var J = n * j + t * jt; Vel += J; W += M.Cross(r, J) / I * .6f; if (Drift != 0 && vn < -3) Drift = 0; ImpactOut = MathF.Max(ImpactOut, -vn);
     }
-    public void Collide(Map map) { for (int i = 0; i < Circles; i++) { var c = Circle(i); var p = map.Push(c, Rad, .05f); if (p == Vector2.Zero) continue; Pos += p; float l = p.Length(); Hit(c - p / l * Rad, p / l, .15f); } }
+    public void Collide(Map map) { map.Crash(this); for (int i = 0; i < Circles; i++) { var c = Circle(i); var p = map.Push(c, Rad, .05f); if (p == Vector2.Zero) continue; Pos += p; float l = p.Length(); Hit(c - p / l * Rad, p / l, .15f); } }
     public static float Collide(Vehicle a, Vehicle b)
     {
         if (Vector2.DistanceSquared(a.Pos, b.Pos) > MathF.Pow((a.S.Len + b.S.Len) / 2 + .5f, 2)) return 0; float best = 0; Vector2 n = default, at = default; float rr = a.Rad + b.Rad;

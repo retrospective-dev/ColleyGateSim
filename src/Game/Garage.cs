@@ -5,7 +5,7 @@ namespace ColleyGate.Game;
 /// One of the player's cars: what it costs, or 0 for one that has to be won.
 public sealed record Deal(CarKind Kind, string Name, int Price, Vector3 Paint, string Blurb)
 {
-    public int Repair => Price == 0 ? Kind == CarKind.Hatch ? 0 : 150 : Math.Max(15, Price / 8);
+    public int Repair => Price == 0 ? Kind == CarKind.Nova ? 0 : 150 : Math.Max(15, Price / 8);
 }
 public sealed class Booth { public Vector2 At, Out, Drop; public float DropYaw; }
 /// Something left on the pavement to drive through. 0 crate, 1 wheelie bin, 2 traffic cone.
@@ -16,14 +16,14 @@ public struct Loose { public Vector3 At, Vel, Col; public int Kind; }
 public sealed partial class Sim
 {
     public static readonly Deal[] Deals = [
-        new(CarKind.Hatch, "Little Red", 0, new(.86f, .10f, .08f), "Yours from the start, and free to fix"), new(CarKind.MilkFloat, "Two Pints", 90, new(.92f, .96f, .98f), "Goes nowhere fast. Clinks a lot"),
-        new(CarKind.Mini, "Nipper", 150, new(.10f, .55f, .30f), "Tiny, light and turns on a sixpence"), new(CarKind.Estate, "Sunday Best", 200, new(.20f, .42f, .62f), "Room for the dog and the wallpaper"), new(CarKind.Saloon, "The Rep", 260, new(.42f, .45f, .52f), "Quick, comfy and wants to sell you a kitchen"),
+        new(CarKind.Nova, "The Supernova", 0, new(.96f, .96f, .95f), "Yours. Weighs nothing, turns on a sixpence, free to fix"), new(CarKind.Hatch, "Little Red", 120, new(.86f, .10f, .08f), "Small, honest and easy to park"), new(CarKind.MilkFloat, "Two Pints", 90, new(.92f, .96f, .98f), "Goes nowhere fast. Clinks a lot"),
+        new(CarKind.Mini, "Nipper", 150, new(.10f, .55f, .30f), "Tiny, light and full of beans"), new(CarKind.Estate, "Sunday Best", 200, new(.20f, .42f, .62f), "Room for the dog and the wallpaper"), new(CarKind.Saloon, "The Rep", 260, new(.42f, .45f, .52f), "Quick, comfy and wants to sell you a kitchen"),
         new(CarKind.Van, "White Lightning", 300, new(.95f, .95f, .94f), "Own the outside lane"), new(CarKind.IceCream, "Ninety-Nine", 420, new(.98f, .95f, .86f), "Heavy, tough and covered in sprinkles"), new(CarKind.Buggy, "Mudlark", 550, new(1.0f, .55f, .05f), "Happier on grass than on tarmac"),
         new(CarKind.Pickup, "The Gaffer", 650, new(.12f, .30f, .62f), "Hard as nails, climbs anything"), new(CarKind.Bus, "Last Bus", 800, new(.72f, .07f, .10f), "Eleven tons. Everyone gets out of the way"), new(CarKind.Muscle, "Bostin' Brute", 1000, new(.98f, .42f, .04f), "Loud, wide and always sideways"),
         new(CarKind.Sports, "Flash", 1300, new(.98f, .80f, .08f), "Sharp steering, big wing"), new(CarKind.HotRod, "Hot Pot", 1600, new(.10f, .10f, .14f), "All engine and no roof. Breaks easily"), new(CarKind.Rocket, "Chainmaker", 0, new(.12f, .72f, .92f), "Win all four races and it's yours")];
     public static readonly Vector3[] Sprays = [default, new(.90f, .10f, .08f), new(1.0f, .50f, .05f), new(1.0f, .84f, .10f), new(.24f, .72f, .20f), new(.08f, .62f, .70f), new(.10f, .30f, .85f), new(.52f, .16f, .70f), new(.98f, .42f, .66f), new(.96f, .96f, .94f), new(.10f, .10f, .12f)];
     public static Deal DealFor(CarKind k) => Deals.First(d => d.Kind == k);
-    public readonly HashSet<CarKind> Owned = [CarKind.Hatch], Broken = new(); public readonly HashSet<string> Won = new(); public readonly Dictionary<CarKind, int> Spray = new();
+    public readonly HashSet<CarKind> Owned = [CarKind.Nova], Broken = new(); public readonly HashSet<string> Won = new(); public readonly Dictionary<CarKind, int> Spray = new();
     public readonly List<Booth> Booths = new(); public readonly List<Junk> Junks = new(); public readonly List<Loose> Bits = new(); public Vehicle? Mine; public Booth? Calling;
     /// Lets the vehicle key change what you are driving, as it does online.
     public bool FreeSwap;

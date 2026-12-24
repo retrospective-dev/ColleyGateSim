@@ -19,11 +19,25 @@ public static partial class Detailed
         var k = s.Kind; bool van = k is CarKind.Van or CarKind.IceCream, truck = k == CarKind.Pickup, flat = k is CarKind.Sports or CarKind.Rocket; uint arch = k is CarKind.Pickup or CarKind.Van or CarKind.Mini ? Dark : Clear; var mat = arch == Dark ? Mat.Solid : Mat.Paint;
         if (!far) foreach (float wz in new[] { -wb, wb }) Arch(m, sd, W * 1.055f + .035f, s.WheelR, wz, R - .01f, .13f, .055f, arch, mat);
         float y = P(-L * .97f, 5, 0).Y - (flat ? .02f : .06f), r = k switch { CarKind.Mini => .17f, CarKind.Pickup or CarKind.Van or CarKind.IceCream => .165f, CarKind.Sports or CarKind.Rocket => .11f, CarKind.Muscle => .125f, _ => .145f };
+        if (k == CarKind.Nova) { SquareLamps(m, P, sd, L, W, far); if (sd > 0) NovaBumpers(m, L, W, far); return; }
         Lamp(m, X(sd * W * (flat ? .66f : .60f), y, -L * (flat ? .965f : .985f)), r, true, far); if (k == CarKind.Muscle) Lamp(m, X(sd * W * .34f, y, -L * .99f), .095f, true, far);
         float ty = P(L * .97f, 5, 0).Y - .10f; if (van || truck) { m.Box(X(sd * W * .84f, ty - .12f, L + .01f), Vector2.UnitX, .085f, .20f, .035f, Clear, Mat.TailLamp, true); } else Lamp(m, X(sd * W * .62f, ty, L * .985f), k == CarKind.Muscle ? .085f : .10f, false, far); if (k is CarKind.Muscle or CarKind.Sports) Lamp(m, X(sd * W * .36f, ty, L * .99f), .08f, false, far);
         if (sd < 0) return; uint bump = k is CarKind.Muscle or CarKind.Mini or CarKind.Saloon or CarKind.IceCream ? Chrome : Dark; float by = truck ? .58f : .42f, bh = truck ? .13f : .105f;
         if (far || simple) { m.Blob(X(0, by, -L - .01f), X(W * .95f, bh, .12f), 1, bump, Mat.Solid); m.Blob(X(0, by + .04f, L + .01f), X(W * .95f, bh, .12f), 1, bump, Mat.Solid); } else { Bumper(m, W, L, by, bh * .88f, -1, bump); Bumper(m, W, L, by + .04f, bh * .88f, 1, bump); }
         if (!far) foreach (int q in new[] { -1, 1 }) Pipe(m, q * W * .5f, .28f, L, k is CarKind.Muscle or CarKind.Sports ? .068f : .046f);
+    }
+    /// Oblong eighties lamps with the indicators on the corners.
+    static void SquareLamps(MeshBuilder m, Func<float, int, float, Vector3> P, int sd, float L, float W, bool far)
+    {
+        float y = P(-L * .985f, 5, 0).Y - .075f, z = -L * .985f; m.Box(X(sd * W * .60f, y, z), Vector2.UnitX, .175f, .098f, .05f, Dark, Mat.Solid, true); m.Box(X(sd * W * .60f, y, z - .045f), Vector2.UnitX, .155f, .080f, .02f, Clear, Mat.HeadLamp, true); m.Box(X(sd * W * .845f, y, z + .035f), Vector2.UnitX, .038f, .080f, .06f, Amber, Mat.Solid, true);
+        if (!far && !simple) for (int i = -2; i <= 2; i++) m.Box(X(sd * W * .60f + i * .052f, y, z - .066f), Vector2.UnitX, .004f, .076f, .003f, Steel, Mat.Solid, true);
+        float ty = P(L * .97f, 5, 0).Y - .13f; m.Box(X(sd * W * .70f, ty, L * .99f), Vector2.UnitX, .135f, .095f, .045f, Dark, Mat.Solid, true); m.Box(X(sd * W * .67f, ty, L * .99f + .04f), Vector2.UnitX, .085f, .082f, .015f, Clear, Mat.TailLamp, true); m.Box(X(sd * W * .67f + sd * .108f, ty, L * .99f + .04f), Vector2.UnitX, .020f, .082f, .015f, Amber, Mat.Solid, true);
+    }
+    /// Square plastic bumpers, spot lamps in front and one fat pipe.
+    static void NovaBumpers(MeshBuilder m, float L, float W, bool far)
+    {
+        foreach (int e in new[] { -1, 1 }) { m.Box(X(0, .43f, e * (L + .035f)), Vector2.UnitX, W * .93f, .095f, .085f, Dark, Mat.Solid, true); foreach (int q in new[] { -1, 1 }) m.Box(X(q * W * .93f, .43f, e * (L - .13f)), Vector2.UnitX, .05f, .095f, .20f, Dark, Mat.Solid, true); m.Box(X(0, .475f, e * (L + .124f)), Vector2.UnitX, W * .90f, .012f, .004f, M.Hex(0xd8161c), Mat.Solid, true); }
+        m.Box(X(0, .235f, -L - .01f), Vector2.UnitX, W * .86f, .065f, .10f, Clear, Mat.Paint, true); if (far) return; foreach (int q in new[] { -1, 1 }) Lamp(m, X(q * .30f, .66f, -L - .07f), .085f, true); Pipe(m, W * .52f, .27f, L, .062f);
     }
     /// Stripes, spoilers, cones and fins.
     static void Dress(MeshBuilder m, CarSpec s, Func<float, int, float, Vector3> P, float L, float W)
@@ -31,6 +45,9 @@ public static partial class Detailed
         uint white = M.Hex(0xfff8ea); void Stripe(float x0, float x1, uint c, float a = -.95f, float b = .97f) { const int n = 36; for (int i = 0; i < n; i++) { float z0 = M.Lerp(a, b, i / (float)n) * L, z1 = M.Lerp(a, b, (i + 1) / (float)n) * L, y0 = P(z0, 12, 0).Y + .012f, y1 = P(z1, 12, 0).Y + .012f; if (MathF.Abs(y1 - y0) / (z1 - z0) > .36f) continue; foreach (int q in new[] { -1, 1 }) m.Quad(X(q * x0, y0, z0), X(q * x1, y0, z0), X(q * x1, y1, z1), X(q * x0, y1, z1), c, Mat.Solid); } }
         switch (s.Kind)
         {
+            case CarKind.Nova: // red flash down each side, black lip on the tailgate
+                foreach (int q in new[] { -1, 1 }) for (int i = 0; i < 40; i++) { float z0 = M.Lerp(-.93f, .95f, i / 40f) * L, z1 = M.Lerp(-.93f, .95f, (i + 1) / 40f) * L; void Band(int j, float u, float v, uint c) { Vector3 A(float z, float t) { var w = Vector3.Lerp(P(z, j, .007f), P(z, j + 1, .007f), t); return X(w.X * q, w.Y, w.Z); } if (q > 0) m.Quad(A(z1, u), A(z0, u), A(z0, v), A(z1, v), c, Mat.Solid); else m.Quad(A(z0, u), A(z1, u), A(z1, v), A(z0, v), c, Mat.Solid); } Band(4, .10f, .55f, M.Hex(0xd8161c)); Band(4, .68f, .86f, Dark); }
+                { float z = L * .90f, y = P(L * .80f, 12, 0).Y + .03f; m.Box(X(0, y, L * .82f), Vector2.UnitX, W * .72f, .022f, .13f, Dark, Mat.Solid, true); foreach (int q in new[] { -1, 1 }) m.Box(X(q * W * .66f, y - .05f, z - .10f), Vector2.UnitX, .03f, .06f, .10f, Dark, Mat.Solid, true); } break;
             case CarKind.Mini: Stripe(.10f, .26f, white, -.92f, .5f); m.Box(X(0, 1.52f, .15f), Vector2.UnitX, .50f, .02f, .02f, Chrome, Mat.Solid, true); m.Box(X(0, 1.52f, .65f), Vector2.UnitX, .50f, .02f, .02f, Chrome, Mat.Solid, true); m.Box(X(.05f, 1.62f, .40f), Vector2.UnitX, .34f, .09f, .22f, M.Hex(0x9a5a2c), Mat.Solid, true); break;
             case CarKind.Muscle: Stripe(.09f, .30f, white); m.Box(X(0, 1.10f, -L * .52f), Vector2.UnitX, .26f, .09f, .34f, Clear, Mat.Paint, true); m.Box(X(0, 1.12f, -L * .52f - .345f), Vector2.UnitX, .22f, .05f, .01f, Dark, Mat.Solid, true); foreach (int q in new[] { -1, 1 }) m.Box(X(q * W * .60f, 1.16f, L - .20f), Vector2.UnitX, .03f, .10f, .10f, Dark, Mat.Solid, true); m.Box(X(0, 1.27f, L - .16f), Vector2.UnitX, W * .86f, .028f, .17f, Clear, Mat.Paint, true); break;
             case CarKind.Pickup: m.Box(X(0, 1.235f, L * .56f), Vector2.UnitX, W * .76f, .012f, L * .37f, Dark, Mat.Solid, true); foreach (int q in new[] { -1, 1 }) { m.Cylinder(X(q * W * .84f, 1.30f, L * .18f), X(q * W * .84f, 1.30f, L * .96f), .035f, .035f, 8, Chrome, Mat.Solid); m.Cylinder(X(q * .62f, 1.24f, L * .24f), X(q * .56f, 1.94f, L * .20f), .045f, .045f, 8, Dark, Mat.Solid); Lamp(m, X(q * .34f, 2.02f, L * .18f), .10f, true); } m.Cylinder(X(-.56f, 1.93f, L * .20f), X(.56f, 1.93f, L * .20f), .045f, .045f, 8, Dark, Mat.Solid); m.Box(X(.25f, 1.38f, L * .72f), Vector2.UnitX, .34f, .15f, .28f, M.Hex(0xa8703a), Mat.Solid, true); break;

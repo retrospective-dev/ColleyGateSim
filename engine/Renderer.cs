@@ -126,8 +126,8 @@ public sealed class Renderer
     int n;
     public void Scene(Sky k, Action<Frustum, Shader, Shader> draw)
     {
-        frame++; Lights.Sort((a, b) => Vector3.DistanceSquared(a.Pos, Eye).CompareTo(Vector3.DistanceSquared(b.Pos, Eye))); n = Math.Min(Lights.Count, MaxLights);
-        for (int i = 0; i < n; i++) { var l = Lights[i]; lp[i] = new(l.Pos, l.Range); lc[i] = new(l.Color, 0); ld[i] = new(l.Dir, l.Cone); }
+        frame++; Lights.Sort((a, b) => Vector3.DistanceSquared(a.Pos, Eye).CompareTo(Vector3.DistanceSquared(b.Pos, Eye))); n = Math.Min(Lights.Count, MaxLights); float fade = Lights.Count > MaxLights ? Vector3.Distance(Lights[MaxLights].Pos, Eye) : 1e9f; // the furthest fade out before they give way to nearer ones
+        for (int i = 0; i < n; i++) { var l = Lights[i]; lp[i] = new(l.Pos, l.Range); lc[i] = new(l.Color, fade < 1e8f ? 1 - M.Smooth(fade * .75f, fade, Vector3.Distance(l.Pos, Eye)) : 1); ld[i] = new(l.Dir, l.Cone); }
         GL.BindFramebuffer(FramebufferTarget.Framebuffer, msFbo); GL.Viewport(0, 0, w, h); GL.ClearDepth(0); GL.ClearColor(0, 0, 0, 1); GL.Clear(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit); GL.DepthFunc(DepthFunction.Gequal);
         GL.ActiveTexture(TextureUnit.Texture0); GL.BindTexture(TextureTarget.Texture2DArray, shadowTex); GL.ActiveTexture(TextureUnit.Texture1); GL.BindTexture(TextureTarget.Texture2D, Font.Texture); GL.ActiveTexture(TextureUnit.Texture0);
         GL.Enable(EnableCap.SampleAlphaToCoverage); Common(scene, k); Common(sceneInst, k); draw(new Frustum(ViewProj), scene, sceneInst);

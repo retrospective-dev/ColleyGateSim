@@ -27,7 +27,7 @@ public sealed class Police(Sim s)
         Spotted |= Seen; Unseen = Seen ? 0 : Unseen + dt; next -= dt; if (next <= 0 && Cars.Count < Wanted[s.Level]) next = Dispatch(hidden) ? 2.6f : .4f; Cars.RemoveAll(c => Vector2.Distance(c.V.Pos, at) > 260 || c.Crewed && c.Dr.Idle > 5 && !c.Sees && (hidden == null || hidden(c.V.Pos))); Officers.RemoveAll(o => !Cars.Contains(o.From) && Vector2.Distance(o.P.Pos, at) > 60);
         // caught: boxed in and stopped, or an officer has hold of you
         bool held = !s.Inside && (s.Car != null ? s.Car.Speed < 2.2f && Cars.Any(c => Vector2.Distance(c.V.Pos, at) < 7.5f && c.Sees) || s.Car.Speed < 2.2f && Officers.Any(o => o.P.Down <= 0 && Vector2.Distance(o.P.Pos, at) < 2.8f) : Officers.Any(o => o.P.Down <= 0 && Vector2.Distance(o.P.Pos, at) < 1.9f)); Bust = M.Clamp(Bust + (held ? dt / (s.Car != null ? 2.4f : 1.1f) : -dt * .7f), 0, 1); if (Bust >= 1 && !s.Frozen) s.Busted();
-        foreach (var o in Officers)
+        foreach (var o in Officers.ToArray()) // a copy: a shot can knock you out, which sends them all home
         {
             var p = o.P; if (People.Tumble(p, s.Map, dt)) { o.Vel = default; o.Aim = false; continue; } p.Fear = 0; var to = at - p.Pos; float d = to.Length(); bool chase = d < 40 || o.Sees; var goal = chase ? at : o.From.V.Pos; var dir = M.Norm(goal - p.Pos); bool shoot = s.Level >= 2 && o.Sees && d < 28 && (s.Car == null || s.Car.Speed < 20); o.Aim = shoot; float want = shoot && d > 6 && s.Level == 3 ? 1.4f : d < (s.Car != null ? 1.6f : .7f) ? 0 : 5.1f;
             o.Vel += (dir * want - o.Vel) * M.Damp(7, dt); p.Pos += o.Vel * dt; p.Pos += s.Map.Push(p.Pos, .32f, .9f); foreach (var v in s.ParkedNear(p.Pos, 8).Concat(Cars.Select(c => c.V)).Concat(s.Car != null ? [s.Car] : [])) for (int i = 0; i < v.Circles; i++) { var q = p.Pos - v.Circle(i); float l = q.Length(), r = v.Rad + .3f; if (l < r && l > .01f) p.Pos += q / l * (r - l) + M.RightOf(q / l) * 1.5f * dt; }
@@ -37,7 +37,7 @@ public sealed class Police(Sim s)
                 o.Cool = (s.Level == 3 ? .8f : 1.35f) + s.Rand() * .5f; var from = s.On(p.Pos, 1.4f); s.Show(FxKind.Flash, from + Vector3.Normalize(aim - from) * .7f); s.Audio.Shot(.35f); bool hit = s.Rand() < .62f - d * .012f - (s.Vel.Length() > 4 || s.Car != null ? .18f : 0); var end = aim + (hit ? default : new Vector3(s.Rand() - .5f, s.Rand() * .8f, s.Rand() - .5f) * 3); s.Show(FxKind.Tracer, from, end); if (hit) { if (s.Car != null) { s.Damage(s.Car, 5); s.Harm(2); s.Audio.Ping(); } else s.Harm(8); }
             }
         }
-        foreach (var c in Cars)
+        foreach (var c in Cars.ToArray())
         { // a car that has pulled up lets its crew out
             if (c.Crewed && Vector2.Distance(c.V.Pos, at) < 17 && c.V.Speed < 3 && (s.Car == null || s.Car.Speed < 3) && !s.Inside && c.Sees) { c.Crewed = false; var side = c.V.R * (c.V.S.Wid / 2 + .6f); foreach (float k in s.Level > 1 ? new[] { 1f, -1f } : [1f]) { var q = c.V.Pos + side * k; if (s.Map.Push(q, .3f) != Vector2.Zero) continue; var p = s.People.Extra(q, M.Norm(at - q)); p.Officer = true; p.Top = new(.80f, .92f, .12f); p.Legs = new(.07f, .08f, .13f); p.Style = 6 + s.Rand(3); p.Pause = 0; Officers.Add(new() { P = p, From = c }); } }
             else if (!c.Crewed && s.Car != null && s.Car.Speed > 6 && Vector2.Distance(c.V.Pos, at) > 14) { c.Crewed = true; Officers.RemoveAll(o => o.From == c && o.P.Down <= 0); } // back in and after you
@@ -56,7 +56,7 @@ public sealed partial class Sim
 {
     public Police Police = null!; public Roads Roads = null!; public float Heat, Trouble, Calm; public bool Wanted; public int Level = 1; public float Rand() => (float)rnd.NextDouble(); public int Rand(int n) => rnd.Next(n);
     /// Something that would have the neighbours on the phone.
-    public void Offend(float n) { if (!Playing || Frozen) return; Calm = 0; if (Wanted) { Trouble += n; Heat = MathF.Min(1, Heat + n); int l = Trouble > 2.4f ? 3 : Trouble > .9f ? 2 : 1; if (l > Level) { Level = l; Modules.Raise(new WantedChanged(l)); Say(l == 2 ? "More police on the way" : "Every police car in Cradley is on the way"); } return; } Heat += n; if (Heat < 1) return; Heat = 1; Wanted = true; Level = 1; Trouble = 0; Police.Unseen = 0; Police.Spotted = false; Say("The police are after you!"); Modules.Raise(new WantedChanged(1)); }
+    public void Offend(float n) { if (!Playing || Frozen) return; if (Duty) { Reprimand(n); return; } Calm = 0; if (Wanted) { Trouble += n; Heat = MathF.Min(1, Heat + n); int l = Trouble > 2.4f ? 3 : Trouble > .9f ? 2 : 1; if (l > Level) { Level = l; Modules.Raise(new WantedChanged(l)); Say(l == 2 ? "More police on the way" : "Every police car in Cradley is on the way"); } return; } Heat += n; if (Heat < 1) return; Heat = 1; Wanted = true; Level = 1; Trouble = 0; Police.Unseen = 0; Police.Spotted = false; Say("The police are after you!"); Modules.Raise(new WantedChanged(1)); }
     public void Busted() { Fine = Math.Min(Cash, 50 * Level); Cash -= Fine; BustedT = 3; Modules.Raise(new Nicked(Fine)); Heat = 0; Wanted = false; if (Race != null) EndRace(); if (Car != null) { Car.Vel = default; Car.Throttle = 0; } }
     void Law(float dt, Func<Vector2, bool>? hidden)
     {

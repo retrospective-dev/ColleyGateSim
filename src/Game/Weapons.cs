@@ -44,7 +44,7 @@ public sealed partial class Sim
         foreach (var v in Cars(Pos, 6)) if (Vector2.Distance(v.Pos + v.F * M.Clamp(Vector2.Dot(Pos - v.Pos, v.F), -v.S.Len / 2, v.S.Len / 2), Pos) < 1.9f && Vector2.Dot(M.Norm(v.Pos - Pos), f) > 0) { Audio.Thud(.3f); Show(FxKind.Spark, On(Pos + f * .9f, 1), new(-f.X, .5f, -f.Y)); return; }
     }
     static readonly string[] Words = ["POW!", "WHACK!", "BIFF!", "OOF!", "THWACK!", "BOSH!"]; public Vector3 On(Vector2 p, float up) => new(p.X, Map.Ground(p) + up, p.Y);
-    IEnumerable<People.Ped> Everyone() => People.All.Concat(Police.Officers.Select(o => o.P));
+    IEnumerable<People.Ped> Everyone() => People.All.Concat(Police.Officers.Select(o => o.P)).Concat(Job?.Run is { } rn ? [rn.P] : []);
     /// Every car that could be hit, except the player's own.
     IEnumerable<Vehicle> Cars(Vector2 at, float r) { foreach (var t in Traffic.Cars) if (Vector2.DistanceSquared(t.V.Pos, at) < (r + 6) * (r + 6)) yield return t.V; foreach (var v in Hunters()) if (Vector2.DistanceSquared(v.Pos, at) < (r + 6) * (r + 6)) yield return v; foreach (var v in ParkedNear(at, r)) yield return v; }
     IEnumerable<Vehicle> Hunters() { foreach (var c in Police.Cars) yield return c.V; if (Race != null) foreach (var q in Race.Rivals) yield return q.V; if (Quarry is { } j) yield return j; }
@@ -79,7 +79,7 @@ public sealed partial class Sim
         for (int i = fuses.Count - 1; i >= 0; i--) { var (v, t) = fuses[i]; t -= dt; if (v.Wreck) fuses.RemoveAt(i); else if (t <= 0) { fuses.RemoveAt(i); Explode(v); } else fuses[i] = (v, t); }
         for (int i = Wrecks.Count - 1; i >= 0; i--) { var (v, t) = Wrecks[i]; t -= dt; if (t <= 0 && Vector2.Distance(v.Pos, Focus) > 25 || t < -60) { Unpark(v); loose.Remove(v); Wrecks.RemoveAt(i); } else Wrecks[i] = (v, t); }
         foreach (var q in Pickups) { if (q.Gone > 0) { q.Gone -= dt; continue; } if (!Playing || Inside || Vector2.DistanceSquared(q.At, Focus) > (Car != null ? 7 : 1.7f)) continue; q.Gone = 90; Audio.Coin(); switch (q.Kind) { case 0: Hp = 100; if (Car != null) { Car.Hp = 100; Say("Car patched up"); } else Say("Patched up"); break; case 1: Ammo[2] = Math.Min(99, Ammo[2] + Guns[2].Pack); Say($"+{Guns[2].Pack} shotgun shells"); break; case 2: Ammo[3] = Math.Min(480, Ammo[3] + Guns[3].Pack); Say($"+{Guns[3].Pack} SMG rounds"); break; default: Coins(q.At, 40); break; } }
-        if (BustedT > 0) { BustedT -= dt; if (BustedT <= 0) { Police.Clear(); Hp = 100; } } if (OutT > 0) { OutT -= dt; if (OutT <= 0) { Leave(); if (Car != null) { var v = Car; v.Vel = default; Car = null; Park(v); } Pos = Start; Vel = default; Y = Map.Ground(Pos); Hp = 100; } }
+        if (BustedT > 0) { BustedT -= dt; if (BustedT <= 0) { Police.Clear(); Hp = 100; } } if (OutT > 0) { OutT -= dt; if (OutT <= 0) { Leave(); if (Car != null) { var v = Car; v.Vel = default; Car = null; Park(v); } Pos = WakeAt; Vel = default; Y = Map.Ground(Pos); Hp = 100; } }
     }
     /// Runs down anyone in front of a moving car. Returns how many.
     int RunOver(Vehicle v, bool mine)
