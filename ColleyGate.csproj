@@ -11,11 +11,15 @@
     <InvariantGlobalization>true</InvariantGlobalization>
     <TieredPGO>true</TieredPGO>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <EnableDefaultItems>false</EnableDefaultItems>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="src/**/*.cs" />
     <EmbeddedResource Include="assets/*.gz" LogicalName="%(Filename)%(Extension)" />
     <ProjectReference Include="engine/Phyrexian.csproj" />
+    <ProjectReference Include="editor/Phyrexian.Editor.csproj" />
+    <Content Include="content/**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <Content Include="Phyrexian Editor.cmd" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>
 </Project>

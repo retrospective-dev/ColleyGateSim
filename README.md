@@ -12,14 +12,36 @@ From source (.NET 10 SDK):
 
 Controls are listed on the start screen (Esc brings it back). F3 shows debug information.
 
-## Layout
-- `src/Engine` – painted cel renderer (two-tone light, ink outlines from depth, normal and material buffers, 3 shadow cascades, MSAA), meshes, SDF text, UI batch, synthesised audio (WinMM), PNG writer
-- `src/Shaders` – GLSL; every surface texture is procedural
-- `src/Game` – map and collision, world builder, vehicle physics, traffic, pedestrians, HUD and main loop
+## Phyrexian Engine
+
+The engine is its own library in `engine/` and knows nothing about Colley Gate. A game implements `IStage` (ground height and how to draw itself) and gets the rest.
+
+- `engine/Renderer.cs`, `engine/Shaders` - painted cel renderer: two-tone light, ink outlines, 3 shadow cascades
+- `engine/Gltf.cs` - reads glTF 2.0 (`.glb`, or `.gltf` with its files beside it): meshes, transforms, normals, vertex and base colours, PNG/JPEG base textures. Not animation, bones, lines, strips or Draco/meshopt compression
+- `engine/Scene.cs` - the content folder (`content/world.json` and `content/models`), placed entities, collision outlines
+- `engine/Net.cs` - UDP: connection handshake, ordered reliable messages, newest-wins updates
+- `editor/` - the Phyrexian Editor
+- `src/Game` - the game: map, vehicles, traffic, pedestrians, multiplayer session (`Online.cs`), HUD
+
+### Editor
+
+Run `Phyrexian Editor.cmd` in the Windows build, or `dotnet run -c Release --project ColleyGate.csproj -- --editor`.
+
+1. Drop a `.glb` on the window or press Import model. In Blender: File > Export > glTF 2.0.
+2. Click the ground to place it. Shift places several; Q and E turn it.
+3. Set scale, style, tint and collision on the left, and exact position on the right.
+4. Save. A running game updates itself. Exporting a model again over its file in `content/models` updates the editor too.
+
+Right mouse + WASD flies, wheel changes speed. Collision is a box or a circle around the whole model, so an arch or doorway is solid.
+
+### Playing together
+
+One player picks Host a game; the others pick Join a game and type the host's address. Everyone needs the same version and the same `content` folder. On one network, use the host's local address and allow the game through Windows Firewall. Over the internet, the host forwards UDP port 27750. Up to 16 players. Traffic and pedestrians are off while playing together. Traffic between players is not encrypted. The host limits how fast others can move, but this is not full cheat protection.
+
 - `assets` – baked map, embedded in the exe
 - `tools` – the bake: `fetch_map.py` (download), `bake_map.py`, `bake_font.py`
 
-OpenTK supplies only the OpenGL/GLFW bindings.
+OpenTK supplies only the OpenGL/GLFW bindings, and StbImageSharp reads pictures inside models.
 
 ## Test
     dotnet run -c Release -- --selftest

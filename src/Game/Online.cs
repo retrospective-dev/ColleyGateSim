@@ -35,11 +35,11 @@ public sealed class Online : IDisposable
     static string Clean(string s) { s = new string(s.Where(c => !char.IsControl(c)).Take(16).ToArray()).Trim(); return s == "" ? "Player" : s; }
     Online(Sim s, string name) { sim = s; this.name = Clean(name); s.Online = this; }
     public static Online Host(Sim s, string name, int port = Port) => new(s, name, new NetHost(port, Version));
-    public static Online Join(Sim s, string name, string address) { var (h, p) = Parse(address); return new(s, name, new NetClient(h, p, Version, new Writer().Str(Clean(name)).ToArray())); }
+    public static Online Join(Sim s, string name, string address) { var (h, p) = Parse(address); return new(s, name, new NetClient(h, p, Version, new Writer().Str(Clean(name)).Str(s.Project.Fingerprint()).ToArray())); }
     public static (string, int) Parse(string a) { a = a.Trim(); int c = a.LastIndexOf(':'); return c > 0 && int.TryParse(a[(c + 1)..], out int p) && p is > 0 and < 65536 ? (a[..c], p) : (a, Port); }
     Online(Sim s, string n, NetHost h) : this(s, n)
     {
-        host = h; Quiet(); h.Joined = (l, hi) =>
+        host = h; Quiet(); h.Admit = hi => { try { var r = new Reader(hi); r.Str(); return r.Str() == sim.Project.Fingerprint() ? null : "Your content folder is different from the host's. Copy theirs and try again."; } catch (InvalidDataException) { return "Bad greeting"; } }; h.Joined = (l, hi) =>
         {
             string nm; try { var r = new Reader(hi); nm = Clean(r.Str()); } catch (InvalidDataException) { nm = "Player"; } var q = new Remote { Id = l.Id, Name = nm, Checked = Now }; l.Reliable(Named(0, name)); foreach (var o in Others.Values) l.Reliable(Named(o.Id, o.Name)); foreach (var (v, d) in drivers) l.Reliable(new Writer().U8((int)Msg.Take).U16(v).U8(d).Span); foreach (var m in moved.Values) l.Reliable(m);
             Others[l.Id] = q; l.User = q; Everyone(Named(l.Id, nm), l); sim.Say(nm + " joined");

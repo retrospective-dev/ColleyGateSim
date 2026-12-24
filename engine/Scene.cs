@@ -46,6 +46,12 @@ public sealed class Project(string root)
     public void Load() => Scene = File.Exists(WorldFile) ? Scene.FromJson(File.ReadAllText(WorldFile)) : new();
     /// Written to a temporary file first, so a crash part-way cannot lose the old one.
     public void Save() { Directory.CreateDirectory(ModelDir); string t = WorldFile + ".tmp"; File.WriteAllText(t, Scene.ToJson()); File.Move(t, WorldFile, true); }
+    /// Differs whenever two copies of the world would look or collide differently.
+    public string Fingerprint()
+    {
+        using var h = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256); h.AppendData(System.Text.Encoding.UTF8.GetBytes(Scene.ToJson().ReplaceLineEndings("\n"))); foreach (var d in Scene.Models) try { h.AppendData(File.ReadAllBytes(PathOf(d))); } catch (Exception e) when (e is IOException or InvalidDataException) { h.AppendData([0]); }
+        return Convert.ToHexString(h.GetHashAndReset())[..16];
+    }
     public string PathOf(ModelDef d) => Gltf.Inside(ModelDir, d.File);
     /// Checks that a model can be read, copies it into the project and adds it to the scene.
     public ModelDef Import(string file, out ModelData data)

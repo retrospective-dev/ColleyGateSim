@@ -44,7 +44,7 @@ public sealed class Sim
         foreach (var e in Project.Scene.Entities)
         {
             if (e.Kind != "model" || Project.Scene.Def(e.Model) is not { } d || d.Collision == Collide.None) continue; if (!sizes.TryGetValue(e.Model, out var s)) { try { var a = new ModelAsset(Gltf.Load(Project.PathOf(d)), d, false); s = (a.Min, a.Max); } catch (Exception) { s = null; } sizes[e.Model] = s; }
-            if (s is not { } z || SceneView.Footprint(e, z.Item1, z.Item2, Map.Terrain(e.X, e.Z)) is not { } f) continue; var c = f.corners; if (d.Collision == Collide.Round) round.Add(new(e.X, e.Z, (Vector2.Distance(c[0], c[1]) + Vector2.Distance(c[1], c[2])) / 4)); else for (int i = 0; i < 4; i++) walls.Add(new(c[i], c[(i + 1) % 4], f.top));
+            if (s is not { } z || SceneView.Footprint(e, z.Item1, z.Item2, Map.Ground(new(e.X, e.Z))) is not { } f) continue; var c = f.corners; if (d.Collision == Collide.Round) round.Add(new(e.X, e.Z, (Vector2.Distance(c[0], c[1]) + Vector2.Distance(c[1], c[2])) / 4)); else for (int i = 0; i < 4; i++) walls.Add(new(c[i], c[(i + 1) % 4], f.top));
         }
         Map.SetProps(walls, round);
     }
@@ -107,7 +107,7 @@ public sealed class App
         this.offscreen = offscreen; set = offscreen ? new() : Settings.Load();
         win = new NativeWindow(new NativeWindowSettings { Title = "Colley Gate", ClientSize = new(w, h), API = ContextAPI.OpenGL, APIVersion = new(4, 5), Profile = ContextProfile.Core, Flags = ContextFlags.ForwardCompatible, StartVisible = false, Vsync = VSyncMode.Off, DepthBits = 0 });
         win.Context.MakeCurrent(); if (!offscreen) { GL.ClearColor(.07f, .08f, .09f, 1); GL.Clear(ClearBufferMask.ColorBufferBit); win.Context.SwapBuffers(); win.IsVisible = true; }
-        font = new Font(); rend = new Renderer { Font = font }; ui = new Ui(font); sim = new Sim(font, content); scene = new(sim.Project, sim.Map.Terrain); sceneStamp = Stamp(); sim.World.Upload(); cars = Models.Specs.Select(s => new InstancedMesh(Detailed.Car(s))).ToArray(); carsFar = Models.Specs.Select(s => new InstancedMesh(Models.Car(s))).ToArray(); hairs = Enumerable.Range(0, 3).Select(k => new InstancedMesh(Detailed.Hair(k))).ToArray(); hand = new(Detailed.Hand()); shoe = new(Detailed.Shoe()); coat = new(Detailed.Coat()); wheel = new(Models.Wheel()); limb = new(Detailed.Limb()); torso = new(Detailed.Torso()); head = new(Detailed.Head()); var b = new MeshBuilder(); b.Blob(default, new(.085f), 2, ~0u, Mat.Glow); bulb = new(b); MapTexture(); Apply();
+        font = new Font(); rend = new Renderer { Font = font }; ui = new Ui(font); sim = new Sim(font, content); scene = new(sim.Project, sim.World.Height); sceneStamp = Stamp(); sim.World.Upload(); cars = Models.Specs.Select(s => new InstancedMesh(Detailed.Car(s))).ToArray(); carsFar = Models.Specs.Select(s => new InstancedMesh(Models.Car(s))).ToArray(); hairs = Enumerable.Range(0, 3).Select(k => new InstancedMesh(Detailed.Hair(k))).ToArray(); hand = new(Detailed.Hand()); shoe = new(Detailed.Shoe()); coat = new(Detailed.Coat()); wheel = new(Models.Wheel()); limb = new(Detailed.Limb()); torso = new(Detailed.Torso()); head = new(Detailed.Head()); var b = new MeshBuilder(); b.Blob(default, new(.085f), 2, ~0u, Mat.Glow); bulb = new(b); MapTexture(); Apply();
     }
     DateTime Stamp() => File.Exists(sim.Project.WorldFile) ? File.GetLastWriteTimeUtc(sim.Project.WorldFile) : default;
     /// Picks up changes saved in the editor while the game is running.
@@ -148,6 +148,7 @@ public sealed class App
         LeaveGame(); set.Save(); sim.Audio.Dispose();
     }
     unsafe bool ShouldClose() => GLFW.WindowShouldClose(win.WindowPtr); string? shot; static string Shots => System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "ColleyGate");
+    public static void Save(string f, byte[] b, int w, int h) => Png.Save(f, w, h, b);
     public static void Save(string f, int w, int h) { var b = new byte[w * h * 3]; GL.PixelStore(PixelStoreParameter.PackAlignment, 1); GL.ReadPixels(0, 0, w, h, PixelFormat.Rgb, PixelType.UnsignedByte, b); Png.Save(f, w, h, b); }
 
     void Camera(float dt)
