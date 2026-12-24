@@ -1,5 +1,5 @@
 {
- "version": "0.14.0",
+ "version": "0.20.0",
  "exe": "ColleyGate.exe",
  "files": [
   {
@@ -8,9 +8,14 @@
    "sha256": "f7542826003e5095d897a15a5177f337b93d585afe0864b53891d11932da71d9"
   },
   {
+   "path": "Bostin Editor.cmd",
+   "size": 42,
+   "sha256": "5d9586d520fb5354a5a14d633878ae52ba067bf109acde618b849f3d0a37fbf8"
+  },
+  {
    "path": "ColleyGate.exe",
-   "size": 53327863,
-   "sha256": "fa230a76cd1e367292d9ef6a9983a63fa1cac981cbeff43ba19cc31488323b89"
+   "size": 53682518,
+   "sha256": "7116a67d466f33df5e1c342760cd561cf72e6c1c1956004fe9b64cc0216ab697"
   },
   {
    "path": "LICENSE",
@@ -18,19 +23,14 @@
    "sha256": "9110fca747a7235d4a3deb546d9958843089bdca4099f645ca8966989d7de005"
   },
   {
-   "path": "Phyrexian Editor.cmd",
-   "size": 42,
-   "sha256": "5d9586d520fb5354a5a14d633878ae52ba067bf109acde618b849f3d0a37fbf8"
-  },
-  {
    "path": "README.md",
-   "size": 11708,
-   "sha256": "aa64f34cfb6c76ccaf6ffab57085f4d0c3e42f9313ffc74c930335b7e26874de"
+   "size": 18017,
+   "sha256": "b6009bd42d305724f28b6616f881e286dc11efa04c2dd973836d5c68fb806302"
   },
   {
    "path": "content/scripts/Scripts.csproj",
-   "size": 813,
-   "sha256": "74c1b073f79594f0b42271ed9b2164b0c026a0ec7daf15391e2842739fc92035"
+   "size": 807,
+   "sha256": "dec5d2408a7b4e81ada74d8557f9ae3e2bbe44b78770b820924375854c832f27"
   },
   {
    "path": "content/scripts/StuntJumps.cs",
@@ -48,19 +48,19 @@
    "sha256": "1767026452152826dedcce37a9b10aa288ef330b6454450f07bfafa9924fc12d"
   },
   {
-   "path": "content/scripts/ref/ColleyGate.dll",
-   "size": 10674176,
-   "sha256": "a212998f1cc5396c5236a52916cc8c0e4a6822af55c3d817ec995f1b7ab2eece"
+   "path": "content/scripts/ref/Bostin.dll",
+   "size": 280576,
+   "sha256": "a88758b12b203c1b2be1311a728b628a85abb1ba94d166c9f932acf4ca498f5f"
   },
   {
-   "path": "content/scripts/ref/Phyrexian.dll",
-   "size": 251904,
-   "sha256": "2294c3ca5c78962ee54612f6186b97141de93ffa4ef7e5fda32357c9cdb5dec5"
+   "path": "content/scripts/ref/ColleyGate.dll",
+   "size": 11016704,
+   "sha256": "b70bb8e81155a84b775f6198ed66127b380ade016f2a1b84ef937f7a1fbc1123"
   },
   {
    "path": "content/world.json",
-   "size": 70,
-   "sha256": "234785a58af462b337e231701b52b68a9c47de143fe8cbca7aedb96be07efeb7"
+   "size": 67,
+   "sha256": "de7ae4320f5a3c3b88378a31023efe09361f937c3160076942ac551d2d6769b6"
   },
   {
    "path": "licences/Bangers-OFL.txt",

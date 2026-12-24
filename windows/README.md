@@ -22,20 +22,60 @@ Walk up to any door and press E. Every building in the map can be entered, and e
 
 - `src/Game/Shells.cs` - records each door and window as the outside is built, and adds a door where a building has none that can be used
 - `src/Game/Interior.cs` - rooms, stairs, collision, and the check that everything can be reached
-- `src/Game/Furnish.cs` - furniture and geometry; `src/Game/InsideView.cs` - drawing, and cutting the outside open
+- `src/Game/Furnish.cs` - furniture and geometry; `src/Game/Dressing.cs` - pictures, radiators, rugs, cupboards, beams and the fittings particular trades need; `src/Game/InsideView.cs` - drawing, and cutting the outside open
 - `src/Game/InteriorTest.cs` - generates every building and walks a player through doors
 
 Doors are not shared between players: each player opens their own.
 
+## Controller
+
+Any Xbox-style controller works through XInput on Windows, menus included. Plug it in whenever you like; the prompts change to match whatever you touched last, and the game pauses if the controller is unplugged. Stick speed, rumble and inverted look are in the menu. For a PlayStation or other controller, start the game through Steam, which makes it look like an Xbox one.
+
+| | On foot | In a car |
+|---|---|---|
+| Left stick | Walk, all the way to run | Steer |
+| Right stick | Look | Look |
+| RT / LT | Hit or fire / aim or block | Accelerate / brake and reverse |
+| A | Jump, or dodge while blocking | Drift |
+| B | | Boost |
+| X | Doors, cars, people, boards | Get out, start a race |
+| Y | Change view | Change view |
+| LB / RB | Previous / next weapon | Horn / drift |
+| D-pad | Up: answer. Left: lights. Right: taxi light. Hold down: give up a job | The same |
+| Right stick click | | Back to the road |
+| Back / Start | Full map / menu | The same |
+
+In menus: D-pad or left stick to move, A to choose, B to go back, X for upgrades at a phone box. When a name is asked for, up and down change the letter and right adds one.
+
 ## Driving, racing and trouble
 
 - **Drifting:** at speed, steer and tap Space. Steer into the slide to tighten it, ease off to widen it, hold the other way to flick into the next bend, and let go to straighten up. Slides fill the boost bar (Shift).
-- **Jobs:** ten of them, told as a story. Whoever has the next one stands in a pink ring (pink dot on the map): press E to talk. Fetching, collecting, following, chasing, racing and shaking off the police. If one goes wrong, E tries again. Two need a particular car. After the last, they come round again for half the money. The people are made up.
+- **Jobs:** twenty-two of them, told as two stories: the Gnome King, then Slick Homes, who want to flatten the high street. Whoever has the next one stands in a pink ring (pink dot on the map): press E to talk. Fetching, collecting, following, chasing, racing, fighting, holding out, carrying things that spill and shaking off the police. If one goes wrong, E tries again. Three need a particular car. After the last, they come round again for half the money. The people are made up.
 - **Golden gnomes:** thirty hidden round town, with a prize for finding them all. The full map (M) keeps count.
-- **Cars:** fourteen of them, ordered from the red phone boxes (blue dots on the map): press E at one, pick with left and right, paint with up and down, Enter to choose. The first is free, twelve are bought, and one is the prize for winning every race. Your car is brought round to the kerb. Blow it up and it has to be paid for before you can have it again. Cars, paint and damage bills are saved. You can still jump into any parked or slow-moving car you see, but you don't get to keep it.
+- **Making a living:** two ways, and you can switch between them. The full map (M) numbers every place and lists what it costs. All of it is off when playing together.
+  - **Business:** walk up to a For Sale board and press E. Nine shops, three warehouses and five homes, all in real buildings with made-up names. A shop takes money while it has stock: fetch it from the Cash and Carry, or pay double to have it delivered. Expand it, or hire people to run it. A warehouse keeps every shop you own stocked; a van carries four loads, a bus six. Press N when a shop rings to say it has been robbed, and stop the van to get the money back. Live in a home (sleep until morning, change clothes, wake there after a knock) or let it out for rent.
+  - **Police:** sign up at the Cradley Nick board. You get a uniform and a patrol car, and calls come over the radio: N takes one. Pull cars over by ramming them or boxing them in, and get out to grab people on foot. Points bring promotion through six ranks, with better pay and a faster car. Cause trouble and you are sent home.
+  - **The Grubbs:** a made-up family who already run seven of the places you want (purple boards, purple on the map).
+    - **Taking a place:** buy them out, wreck their van or start on the lads outside to loosen their grip, then turf them out and have it cheap. Trading well next door wears them down too.
+    - **What they do back:** bricks through windows, price wars, stolen vans, "insurance", and moving in when a shop's hold runs out.
+    - **As a police officer:** calls about them build evidence. Three gets a warrant for one place.
+    - **Big Nev:** once only Overend Depot is left, or you are a Chief Inspector with five evidence, go and finish it.
+  - **Staff:** shopkeepers bank the takings, security sees trouble off and drivers fill warehouses. New faces every morning. Read what it says about them: some are robbing you. Do not pay them for ten hours and they walk.
+  - **Shopfronts:** pick the colour, the name and an awning. The window shows what is really in stock.
+  - **Dodgy gear:** 70% more takings, until the police notice. You cannot sell it and be in the police.
+- **Street furniture:** lamp posts, signs, signals, bus stops, walls and fences break if hit at over 30 mph, and are put back once you are well away. Buildings, trees and phone boxes don't.
+- **Cars:** fifteen of them, ordered from the red phone boxes (blue dots on the map): press E at one, pick with left and right, paint with up and down, Enter to choose. The first, a little white 80s-style hot hatch, is free, thirteen are bought, and one is the prize for winning every race. Your car is brought round to the kerb. Blow it up and it has to be paid for before you can have it again. Cars, paint and damage bills are saved. You can still jump into any parked or slow-moving car you see, but you don't get to keep it.
 - **Upgrades:** at a phone box, press Tab on a car you own. Engine, tyres, armour and boost, three stages each, dearer on dearer cars. They show on the car, survive a wreck and are saved. Everyone drives standard cars when playing together.
 - **Cash:** race prizes, crates, bins and cones to smash, wrecked cars, and money lying about.
-- **Racing:** stop a car on an orange ring and press E. Four races on real roads against five others. Prizes go to the first three; best times are kept.
+- **Racing:** stop a car on an orange ring and press E. R puts you back on the route. Eight races on real roads against five others. Prizes go to the first three; best times are kept.
+- **Fighting:** everyone winds up before they hit, with a "!" over their head. Hold right click to block, block at the last moment to parry and leave them open, and press Space while blocking to dodge. Three punches in a row floor somebody. Lads are ordinary, lads with bats reach further, big ones shrug off light punches and hit through a block, and some hang back and throw bottles. *Fights* in the menu sets how hard they are.
+- **Side work:**
+  - **Taxi:** J in any car turns the light on. Quick fares tip, and tips grow with every fare in a row.
+  - **The Pit:** ten rounds of bare-knuckle fighting (orange dot on the map), paid by the round.
+  - **Speed cameras:** twelve. Cash for setting each off at 45 and again at 60, and your best is kept.
+  - **Slick Homes boards:** forty to knock down, with a prize for the lot.
+  - **Call-outs:** people ring with small jobs. N takes one.
+- **Achievements:** forty-one, listed in the menu.
 - **Weapons:** fists, a pistol that never runs out, and a shotgun and SMG that use ammunition found around town. They don't work indoors or near schools.
 - **Police:** trouble fills the ring round the minimap. When it is full they come after you. Stay out of sight to empty it; stop near them and you are nicked and fined.
 - Nobody dies. People who are hit get up again.
@@ -43,30 +83,41 @@ Doors are not shared between players: each player opens their own.
 - `src/Game/Vehicle.cs` - driving and drifting; `src/Game/Roads.cs` - route finding and computer drivers
 - `src/Game/Race.cs`, `src/Game/Police.cs`, `src/Game/Weapons.cs` - the rules; `src/Game/Action.cs` - effects and HUD
 - `src/Game/Missions.cs`, `src/Game/MissionView.cs` - jobs and conversations; `src/Game/MissionTest.cs` plays them all
-- `src/Game/Garage.cs`, `src/Game/GarageView.cs` - phone boxes and the cars you own; `src/Game/ComicCars.cs`, `src/Game/ComicPeople.cs` - how cars and people look
+- `src/Game/Garage.cs`, `src/Game/GarageView.cs` - phone boxes and the cars you own; `src/Game/ComicCars.cs`, `src/Game/FineCars.cs` - how cars look
+- `src/Game/Folk.cs` - the people, sculpted in code: bodies, clothes, hair, faces; `src/Game/Figure.cs` - how they move and what they wear
+- `src/Game/Empire.cs` - property and trade; `src/Game/Beat.cs` - police work; `src/Game/PlaceView.cs` - their boards and pages; `src/Game/EmpireTest.cs` plays them
+- `src/Game/Turf.cs` - the Grubbs; `src/Game/Staff.cs` - staff, dodgy gear and the books; `src/Game/Fronts.cs` - shopfronts that change; `src/Game/TurfTest.cs` plays them
+- `src/Game/Combat.cs` - fighting on foot; `src/Game/Extras.cs`, `src/Game/ExtrasView.cs` - side work and achievements; `src/Game/ExtrasTest.cs` plays them
+- `src/Game/Fixtures.cs` - street furniture that breaks
 - `src/Game/ActionTest.cs` - plays all of it without a screen
+
+## Starting out
+
+Press anything on the title, then *Start*, or *Continue* once you have a save. *New game* asks first, keeps your options and achievements, and leaves the old save beside the new one as `settings.before-new-game.json` in `%LOCALAPPDATA%\ColleyGate`. Esc or Start pauses; *Main menu* there saves and goes back to the title. `src/Game/FrontEnd.cs` has all of it, and `engine/Song.cs` plays the title tune from written notes.
 
 ## Updates
 
-The Windows game looks for a newer version when it starts, fetches only the files that changed, checks each against its SHA-256 and puts them in when you quit (or at once, with *Restart to update* in the menu). Anything in `content/` that you have edited, added or deleted is left alone. *Auto update* in the menu turns it off. `ColleyGate.exe --update` does it without opening the game.
+The Windows game looks for a newer version when it starts, fetches only the files that changed, checks each against its SHA-256 and puts them in when you quit (or at once, with *Restart and update* on the Updates page of the main menu, which also shows progress, checks again and says what went wrong if it couldn't). Anything in `content/` that you have edited, added or deleted is left alone. *Auto update* on that page turns it off. `ColleyGate.exe --update` does it without opening the game.
 
 Updates come from the `windows` folder on `main`. To send one out: raise `<Version>` in `ColleyGate.csproj`, publish, run `python tools/package.py <published folder> windows`, then commit and push. The checks prove a file arrived intact, not who wrote it, so anyone who can push to `main` can update everybody's game.
 
-## Phyrexian Engine
+## Bostin Engine
 
 The engine is its own library in `engine/` and knows nothing about Colley Gate. A game implements `IStage` (ground height and how to draw itself) and gets the rest.
 
 - `engine/Renderer.cs`, `engine/Shaders` - comic cel renderer: flat bright colour in two tones, pen lines and swelling brush-pen contours, ink hatching in the shade, 3 shadow cascades
 - `engine/Gltf.cs` - reads glTF 2.0 (`.glb`, or `.gltf` with its files beside it): meshes, transforms, normals, vertex and base colours, PNG/JPEG base textures. Not animation, bones, lines, strips or Draco/meshopt compression
+- `engine/Clay.cs` - sculpting with shapes that melt together, turned into smooth meshes; `engine/Skin.cs` - meshes that bend with a skeleton
 - `engine/Scene.cs` - the content folder (`content/world.json` and `content/models`), placed entities, collision outlines
 - `engine/Updater.cs` - fetches, checks and swaps in new versions
+- `engine/Pad.cs` - controllers through XInput: dead zones, held-button repeat, rumble
 - `engine/Net.cs` - UDP: connection handshake, ordered reliable messages, newest-wins updates
-- `editor/` - the Phyrexian Editor
+- `editor/` - the Bostin Editor
 - `src/Game` - the game: map, vehicles, traffic, pedestrians, multiplayer session (`Online.cs`), HUD
 
 ### Editor
 
-Run `Phyrexian Editor.cmd` in the Windows build, or `dotnet run -c Release --project ColleyGate.csproj -- --editor`.
+Run `Bostin Editor.cmd` in the Windows build, or `dotnet run -c Release --project ColleyGate.csproj -- --editor`.
 
 1. Drop a `.glb` on the window or press Import model. In Blender: File > Export > glTF 2.0.
 2. Click the ground to place it. Shift places several; Q and E turn it.
@@ -85,7 +136,7 @@ A script is a module in a plain `.cs` file in `content/scripts`. Save it and the
 2. Edit it in any text editor. For suggestions as you type, open the `content/scripts` folder in VS Code or Visual Studio with the .NET 10 SDK installed.
 3. Save.
 
-`StuntJumps.cs` is a working example, and `_BigBall.cs` starts working once its underscore is removed. Scripts can listen for crashes, drifts, races, jobs and arrests; add cars and people; draw shapes, labels and imported models; read keys; put text on screen; and keep numbers between games. `src/Game/Scripting.cs` lists everything. To replace a built-in part, switch it off with `Host.Switch(Host.Find("Police")!, false)` and do its work in the script.
+`StuntJumps.cs` is a working example, and `_BigBall.cs` starts working once its underscore is removed. Scripts can listen for crashes, drifts, races, jobs, arrests and places changing hands (`TurfChanged`); add cars and people; draw shapes, labels and imported models; read keys; put text on screen; and keep numbers between games. `src/Game/Scripting.cs` lists everything. To replace a built-in part, switch it off with `Host.Switch(Host.Find("Police")!, false)` and do its work in the script.
 
 A script is a full program with the same access to your computer as the game, so only use ones you trust. Scripts are off while playing together, unless they say `Online => true`.
 
@@ -100,19 +151,19 @@ OpenTK supplies only the OpenGL/GLFW bindings, StbImageSharp reads pictures insi
 
 ## Test
     dotnet run -c Release -- --selftest
-    dotnet run -c Release -- --selftest --inside     # or --walk, --reach, --engine, --town, --action, --race, --jobs, --scripts for one part
+    dotnet run -c Release -- --selftest --inside     # or --walk, --reach, --engine, --town, --action, --empire, --race, --jobs, --pad, --scripts for one part
     dotnet run -c Release -- --shot out.png --car --hour 21 --weather 2 --sim 5 --throttle 0.6
-    dotnet run -c Release -- --shot out.png --scene drift --sim 1.1   # or race, chase, shoot, boom, police, nicked, phone, booth, lineup, faces, leap, tumble, talk, giver, job, gnome
+    dotnet run -c Release -- --shot out.png --scene drift --sim 1.1   # or race, chase, shoot, boom, police, nicked, phone, booth, lineup, faces, leap, tumble, talk, giver, job, gnome, smash, place, cop, mine, front, grubb, page, ending
 
 ## What is real and what is not
-Roads, street names, building footprints, most building heights, terrain (4 m grid from the 2 m LIDAR survey), tree positions and heights, woods, streams, the railway, bus stops, post boxes, crossings and shop names/positions come from open data. Facades, roofs, colours, gardens, fences, parked cars, lamp posts and everything indoors are generated. The Little Chop House and the terrace joined to it, the Round of Beef and the boarded-up row at the Colley Lane corner are modelled from photographs (`src/Game/Landmarks.cs`); the parts no photograph shows are guessed. A shopfront's real colours and layout go in `tools/shops.json`. To add or fix a shop sign, edit `SIGNS`/`SHORT` in `tools/bake_map.py` and bake again.
+Roads, street names, building footprints, most building heights, terrain (4 m grid from the 2 m LIDAR survey), tree positions and heights, woods, streams, the railway, bus stops, post boxes, crossings and shop positions come from open data. The names of shops, pubs, schools and churches are made up, apart from Vintage Gamer. Facades, roofs, colours, gardens, fences, parked cars, lamp posts and everything indoors are generated. Two pubs with the shops joined to them and the boarded-up row at the Colley Lane corner are modelled from photographs (`src/Game/Landmarks.cs`); the parts no photograph shows are guessed. A shopfront's real colours and layout go in `tools/shops.json`. To change a made-up name, edit `MADE_UP` in `tools/bake_map.py` and bake again.
 
 ## Data credits
 - Map data © OpenStreetMap contributors, ODbL, via Overture Maps Foundation (also Microsoft building footprints, ODbL, and Overture places)
 - Terrain Tiles on AWS (Mapzen/Tilezen and their sources)
 - Ground heights: Environment Agency LIDAR 2 m terrain model, © Environment Agency copyright and/or database right, Open Government Licence v3.0 (via Terrain Tiles)
 - Trees and woodland: High Resolution Canopy Height Maps by WRI and Meta, CC BY 4.0
-- Modelled by eye from photographs on Geograph (CC BY-SA 2.0): The Little Chop House and the Saporito shopfront from [6140144](https://www.geograph.org.uk/photo/6140144) and [1537822](https://www.geograph.org.uk/photo/1537822); the Round of Beef from [1537821](https://www.geograph.org.uk/photo/1537821) and [6140136](https://www.geograph.org.uk/photo/6140136); the row at the Colley Lane corner from [7415088](https://www.geograph.org.uk/photo/7415088). No photographs are included in the game.
+- Modelled by eye from photographs on Geograph (CC BY-SA 2.0): a pub and a shopfront from [6140144](https://www.geograph.org.uk/photo/6140144) and [1537822](https://www.geograph.org.uk/photo/1537822); a second pub from [1537821](https://www.geograph.org.uk/photo/1537821) and [6140136](https://www.geograph.org.uk/photo/6140136); the row at the Colley Lane corner from [7415088](https://www.geograph.org.uk/photo/7415088). No photographs are included in the game.
 - Fonts: Inter, and Bangers by The Bangers Project Authors for the comic lettering (`licences/Bangers-OFL.txt`), both SIL Open Font License
 
 ## Licence
