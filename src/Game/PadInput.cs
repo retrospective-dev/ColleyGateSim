@@ -30,7 +30,7 @@ public sealed class PadInput(Pad pad)
     {
         var p = Pad; float aim = !car && p.LT > .3f ? sticky ? .30f : .5f : 1; c.Look += new Vector2(p.Right.X * 3.4f, p.Right.Y * 2.1f * (invert ? -1 : 1)) * speed * aim * dt;
         c.Use |= p.Pressed(Btn.X); c.View |= p.Pressed(Btn.Y); c.Lights |= p.Pressed(Btn.Left); c.Cab |= p.Pressed(Btn.Right);
-        if (car) { c.Move.X = Math.Clamp(c.Move.X + p.Steer, -1, 1); c.Move.Y = Math.Clamp(c.Move.Y + p.RT - p.LT, -1, 1); c.Hand |= p.Down(Btn.A | Btn.RB); c.Boost |= p.Down(Btn.B) && !map; c.Horn |= p.Down(Btn.LB | Btn.LS); c.Reset |= p.Pressed(Btn.RS); return; }
+        if (car) { c.Move.X = Math.Clamp(c.Move.X + p.Steer, -1, 1); c.Move.Y = Math.Clamp(c.Move.Y + p.RT - p.LT, -1, 1); c.Hand |= p.Down(Btn.A | Btn.RB); c.Boost |= p.Down(Btn.B) && !map; c.Horn |= p.Down(Btn.LB | Btn.LS); c.Reset |= p.Pressed(Btn.RS); c.Radio |= p.Pressed(Btn.Down); return; }
         var m = p.Left; c.Move += m; if (c.Move.LengthSquared() > 1) c.Move = Vector2.Normalize(c.Move); c.Run |= m.Length() > .9f; c.Jump |= p.Pressed(Btn.A); c.Fire |= p.RT > .35f; c.Aim |= p.LT > .3f; if (p.Pressed(Btn.RB)) c.Cycle = 1; if (p.Pressed(Btn.LB)) c.Cycle = -1;
     }
     const string Letters = " ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789&'-.:!";

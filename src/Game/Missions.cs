@@ -68,11 +68,12 @@ public sealed partial class Sim
         }
     }
     public Local? JobHere() { if (!Playing || Job != null || Race != null || Wanted || Frozen || Inside || Talking != null || Failed != null || Duty) return null; var g = Giver; float r = Car != null ? 8 : 2.4f; return Vector2.DistanceSquared(g.At, Focus) < r * r && (Car == null || Car.Speed < 4) ? g : null; }
-    public void Talk() { if (JobHere() == null) return; Talking = Jobs[NextJob]; Line = 0; Closing = false; if (Car != null) Car.Vel = default; Vel = default; }
+    public void Talk() { if (JobHere() == null) return; Talking = Jobs[NextJob]; Line = 0; Recite(); Closing = false; if (Car != null) Car.Vel = default; Vel = default; }
+    void Recite() { var g = Giver; Speak(Talking!.Lines[Line], g.Name is "Beryl" or "Dinah" or "Nush" ? 205 : g.Name == "Daz" ? 150 : 108, .7f, .2f, g.Name.Length * 7); }
     /// Next line of the conversation; the last one starts the job.
     public void Hear()
     {
-        if (Talking is not { } j) return; if (Closing) { Talking = null; return; } if (++Line < j.Lines.Length) return; Talking = null; Begin(NextJob);
+        if (Talking is not { } j) return; if (Closing) { Talking = null; return; } if (++Line < j.Lines.Length) { Recite(); return; } Talking = null; Begin(NextJob);
     }
     public void Begin(int i)
     {

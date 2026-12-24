@@ -9,7 +9,7 @@ public sealed partial class App
 {
     public static readonly Stopwatch Own = new();
     static readonly (string name, Vector2 at, float yaw, float pitch, float hour, int weather, bool car)[] Views = [
-        ("High street", new(14, 40), 120, -3, 11, 0, false), ("Vintage Gamer", new(0, 0), 205, -4, 14.5f, 0, false), ("Trees and sky", new(-300, -420), 0, 4, 14.5f, 0, false),
+        ("High street", new(14, 40), 120, -3, 11, 0, false), ("Dusty Pixel", new(0, 0), 205, -4, 14.5f, 0, false), ("Trees and sky", new(-300, -420), 0, 4, 14.5f, 0, false),
         ("Driving", new(300, -100), 0, -6, 14.5f, 0, true), ("Sunset", new(-190, -60), 270, 2, 17.4f, 0, false), ("Night", new(14, 40), 300, -3, 22, 0, false), ("Rain", new(14, 40), 120, -3, 13, 2, false), ("Police chase", new(0, 60), 0, -8, 11, 0, false)];
     public int Bench(string[] a, int w, int h, bool offscreen)
     {

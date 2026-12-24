@@ -292,7 +292,7 @@ MADE_UP = {'The Park Lane Tavern': 'The Crooked Kettle Tavern', 'Cradley Communi
  'The Laurels': 'The Magpies', 'Windmill Supermarket': 'Sunny Side Supermarket', 'Chinnar Balti Tandoori': 'Ginger Lantern Balti',
  'The Little Chop House': 'The Merry Puddler', 'Saporito': 'Wonky Slice Pizza', 'Grill Box': 'Hot Coals Grill',
  'Vakas Balti': 'Copper Ladle Balti', 'The Wicklow Witch': 'The Cackling Crow Inn', 'Paint & Barrel': 'Doodles & Daubs',
- 'Appliance Repairs': 'Plugs & Fuses Repairs', 'Vision Grooming': 'Sharp Side Grooming', 'Vintage Gamer': 'Vintage Gamer',
+ 'Appliance Repairs': 'Plugs & Fuses Repairs', 'Vision Grooming': 'Sharp Side Grooming', 'Vintage Gamer': 'Dusty Pixel',
  'Fixit-geek': 'Cracked Screen Phones', "Sam's hair salon": 'Curl Up Hair Salon', 'Colleygate Barbers': 'Clipper Row Barbers',
  "Sam's": "Dolly's", 'Ants Antiques': 'Attic Treasure Antiques', 'Colley Gate Pharmacy': 'Spoonful Pharmacy',
  'Nisa Local': 'Nip In Stores', 'Colley Vape': 'Cumulus Vape', 'Golden Cup': 'Jade Teapot',
