@@ -36,14 +36,16 @@ public sealed class Updater
     static string? Hash(string f) { if (!File.Exists(f)) return null; using var s = new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete); return Convert.ToHexStringLower(SHA256.HashData(s)); }
     static bool Same(string? a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
-    public void Start() { if (!Able || work is { IsCompleted: false } || Now is Stage.Ready or Stage.Done) return; Now = Stage.Checking; work = Task.Run(Work); }
+    public void Start() { if (!Able || work is { IsCompleted: false } || Now is Stage.Ready or Stage.Done) return; Trouble = ""; Now = Stage.Checking; work = Task.Run(async () => { for (int go = 1; ; go++) { await Work(); if (!(Now == Stage.Failed && away) || go == Tries || stop.IsCancellationRequested) return; await Task.Delay(Pause * go); if (stop.IsCancellationRequested) return; Now = Stage.Checking; } }); }
+    /// A connection that drops is tried again before giving up. What was already fetched is kept.
+    public int Tries = 3, Pause = 2500; bool away;
     public void Wait() => work?.Wait();
     async Task Work()
     {
-        try
+        away = false; try
         {
             using var web = new HttpClient { Timeout = Timeout.InfiniteTimeSpan }; Manifest m;
-            using (var quick = CancellationTokenSource.CreateLinkedTokenSource(stop.Token)) { quick.CancelAfter(20000); using var r = await web.GetAsync(new Uri(from, List), HttpCompletionOption.ResponseHeadersRead, quick.Token); if (r.StatusCode == System.Net.HttpStatusCode.NotFound) { Tidy(); Now = Stage.Latest; return; } r.EnsureSuccessStatusCode(); var ms = new MemoryStream(); await Copy(await r.Content.ReadAsStreamAsync(quick.Token), ms, 1 << 20, quick.Token, null); m = Parse(System.Text.Encoding.UTF8.GetString(ms.ToArray())); }
+            using (var quick = CancellationTokenSource.CreateLinkedTokenSource(stop.Token)) { quick.CancelAfter(20000); using var r = await web.GetAsync(new Uri(from, List), HttpCompletionOption.ResponseHeadersRead, quick.Token); if (r.StatusCode == System.Net.HttpStatusCode.NotFound) { Fail("There's no update list at the usual address"); return; } r.EnsureSuccessStatusCode(); var ms = new MemoryStream(); await Copy(await r.Content.ReadAsStreamAsync(quick.Token), ms, 1 << 20, quick.Token, null); m = Parse(System.Text.Encoding.UTF8.GetString(ms.ToArray())); }
             if (Version.Parse(m.Version) <= Version.Parse(mine!.Version)) { Tidy(); Now = Stage.Latest; return; }
             Found = m.Version; Directory.CreateDirectory(staging); try { hold = new FileStream(System.IO.Path.Combine(staging, "lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); } catch (IOException) { Fail("Another copy of the game is updating"); return; } Tidy();
             var had = mine.Files.ToDictionary(f => f.Path, f => f.Sha256, StringComparer.OrdinalIgnoreCase); fetch.Clear(); drop.Clear();
@@ -58,7 +60,7 @@ public sealed class Updater
             }
             next = m; Now = Stage.Ready;
         }
-        catch (Exception e) when (e is HttpRequestException or OperationCanceledException or IOException or UnauthorizedAccessException or InvalidDataException or JsonException or NotSupportedException) { Fail(e is HttpRequestException or OperationCanceledException ? "Couldn't reach the update server" : e is UnauthorizedAccessException ? "This folder can't be written to" : e is JsonException ? "The update list can't be read" : e.Message); }
+        catch (Exception e) when (e is HttpRequestException or OperationCanceledException or IOException or UnauthorizedAccessException or InvalidDataException or JsonException or NotSupportedException) { away = e is HttpRequestException or OperationCanceledException; Fail(away ? "Couldn't reach the update server" : e is UnauthorizedAccessException ? "This folder can't be written to" : e is JsonException ? "The update list can't be read" : e.Message); }
     }
     void Fail(string why) { Trouble = why; hold?.Dispose(); hold = null; Now = Stage.Failed; }
     static async Task Copy(Stream a, Stream b, long most, CancellationToken stop, Action<int>? tell)
@@ -89,5 +91,5 @@ public sealed class Updater
         hold?.Dispose(); hold = null; try { Directory.Delete(System.IO.Path.Combine(staging, "new"), true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } return true;
     }
     public void Launch() { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(At(mine!.Exe)) { UseShellExecute = false, WorkingDirectory = root }); } catch (System.ComponentModel.Win32Exception) { } }
-    public void Stop() { stop.Cancel(); try { work?.Wait(3000); } catch (AggregateException) { } hold?.Dispose(); hold = null; }
+    public void Stop() { stop.Cancel(); try { work?.Wait(4000); } catch (AggregateException) { } hold?.Dispose(); hold = null; }
 }

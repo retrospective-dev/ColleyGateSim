@@ -91,9 +91,13 @@ In menus: D-pad or left stick to move, A to choose, B to go back, X for upgrades
 - `src/Game/Fixtures.cs` - street furniture that breaks
 - `src/Game/ActionTest.cs` - plays all of it without a screen
 
+## Starting out
+
+Press anything on the title, then *Start*, or *Continue* once you have a save. *New game* asks first, keeps your options and achievements, and leaves the old save beside the new one as `settings.before-new-game.json` in `%LOCALAPPDATA%\ColleyGate`. Esc or Start pauses; *Main menu* there saves and goes back to the title. `src/Game/FrontEnd.cs` has all of it, and `engine/Song.cs` plays the title tune from written notes.
+
 ## Updates
 
-The Windows game looks for a newer version when it starts, fetches only the files that changed, checks each against its SHA-256 and puts them in when you quit (or at once, with *Restart to update* in the menu). Anything in `content/` that you have edited, added or deleted is left alone. *Auto update* in the menu turns it off. `ColleyGate.exe --update` does it without opening the game.
+The Windows game looks for a newer version when it starts, fetches only the files that changed, checks each against its SHA-256 and puts them in when you quit (or at once, with *Restart and update* on the Updates page of the main menu, which also shows progress, checks again and says what went wrong if it couldn't). Anything in `content/` that you have edited, added or deleted is left alone. *Auto update* on that page turns it off. `ColleyGate.exe --update` does it without opening the game.
 
 Updates come from the `windows` folder on `main`. To send one out: raise `<Version>` in `ColleyGate.csproj`, publish, run `python tools/package.py <published folder> windows`, then commit and push. The checks prove a file arrived intact, not who wrote it, so anyone who can push to `main` can update everybody's game.
 

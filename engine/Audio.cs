@@ -6,7 +6,7 @@ public sealed class Audio : IDisposable
 {
     public const int Rate = 44100;
     // targets written by the game thread, smoothed on the audio thread
-    public volatile float Rpm, Load, EngineVol, Skid, Wind, Rain, Horn, Master = .7f, Night, Siren, Turbo;
+    public volatile float Rpm, Load, EngineVol, Skid, Wind, Rain, Horn, Master = .7f, Night, Siren, Turbo, Tune; public Song? Song; float tune;
     int steps, thuds; float thudVol; public void Step() => Interlocked.Increment(ref steps); public void Thud(float v) { thudVol = MathF.Min(v, 1); Interlocked.Increment(ref thuds); }
     int shots, booms, pings, coins, beeps, clicks; float shotVol, boomVol, beepHz; public void Shot(float v) { shotVol = v; Interlocked.Increment(ref shots); } public void Boom(float v) { boomVol = v; Interlocked.Increment(ref booms); } public void Ping() => Interlocked.Increment(ref pings); public void Coin() => Interlocked.Increment(ref coins); public void Click() => Interlocked.Increment(ref clicks); public void Beep(float hz) { beepHz = hz; Interlocked.Increment(ref beeps); }
     int shotS, boomS, pingS, coinS, beepS, clickS; float shotE, shotV, shotLp, boomE, boomLp, boomLp2, pingE, pingPh, coinT = 9, coinPh, beepE, beepPh, clickE, siren, sirPh, turbo, turLp;
@@ -39,6 +39,7 @@ public sealed class Audio : IDisposable
             turbo += (Turbo - turbo) * .002f; turLp += (n - turLp) * .16f; s += turLp * turbo * .45f;
             // the odd sparrow in daylight
             if (Night < .5f && rain < .2f) { double q = t % 7.3; bird = q < .5 && (int)(t / 7.3 * 1.7) % 2 == 0 ? .018f * MathF.Max(0, MathF.Sin((float)q * 75)) : 0; birdPh += (3300 + 900 * MathF.Sin((float)q * 47)) / Rate; birdPh -= MathF.Floor(birdPh); s += MathF.Sin(birdPh * M.Tau) * bird * (1 - eng); }
+            tune += (Tune - tune) * .00012f; if (Song != null && (tune > .002f || Tune > 0)) s += Song.Next() * tune;
             s *= Master; s = MathF.Tanh(s); b[i] = b[i + 1] = (short)(s * 30000);
         }
     }

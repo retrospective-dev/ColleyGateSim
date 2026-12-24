@@ -45,8 +45,10 @@ public sealed class Ui
         A(0, 2, VertexAttribPointerType.Float, false, 0); A(1, 2, VertexAttribPointerType.Float, false, 8); A(2, 4, VertexAttribPointerType.UnsignedByte, true, 16); A(3, 1, VertexAttribPointerType.Float, false, 20); A(4, 2, VertexAttribPointerType.Float, false, 24); A(5, 1, VertexAttribPointerType.Float, false, 32);
     }
     public void Begin(int w, int h) { v.Clear(); Scale = MathF.Max(.6f, h / 900f); Screen = new(w / Scale, h / Scale); }
+    /// Turns or slides everything drawn while it is set.
+    public Matrix3x2? Turn;
     void Q(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Vector2 ua, Vector2 ub, Vector2 uc, Vector2 ud, uint col, float mode, Vector2 size = default, float r = 0)
-    { V X(Vector2 p, Vector2 u) => new() { P = p, UV = u, C = col, Mode = mode, Size = size, R = r }; v.Add(X(a, ua)); v.Add(X(b, ub)); v.Add(X(c, uc)); v.Add(X(a, ua)); v.Add(X(c, uc)); v.Add(X(d, ud)); }
+    { V X(Vector2 p, Vector2 u) => new() { P = Turn is { } t ? Vector2.Transform(p, t) : p, UV = u, C = col, Mode = mode, Size = size, R = r }; v.Add(X(a, ua)); v.Add(X(b, ub)); v.Add(X(c, uc)); v.Add(X(a, ua)); v.Add(X(c, uc)); v.Add(X(d, ud)); }
     public void Rect(float x, float y, float w, float h, uint col, float radius = 0) => Q(new(x, y), new(x + w, y), new(x + w, y + h), new(x, y + h), new(0, 0), new(1, 0), new(1, 1), new(0, 1), col, 0, new(w, h), radius);
     public void Line(Vector2 a, Vector2 b, float t, uint col) { var d = M.RightOf(M.Norm(b - a)) * t / 2; Q(a - d, b - d, b + d, a + d, default, new(1, 0), new(1, 1), new(0, 1), col, 0, new(999, 999)); }
     public void Tri(Vector2 a, Vector2 b, Vector2 c, uint col) => Q(a, b, c, c, default, new(1, 0), new(1, 1), new(1, 1), col, 0, new(999, 999));
