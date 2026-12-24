@@ -17,10 +17,10 @@ public sealed class Sky
         var sun = Vector3.Lerp(new(1f, .93f, .82f), new(1f, .55f, .28f), low) * 3.4f * M.Smooth(-.02f, .15f, s) * (1 - cl * .93f);
         var moon = new Vector3(.32f, .42f, .7f) * .16f * (1 - cl * .8f);
         if (s < .0f) { SunDir = Vector3.Normalize(new(-SunDir.X * .5f, .7f, .35f)); SunColor = moon * M.Smooth(0, .15f, -s); } else SunColor = sun;
-        Zenith = Vector3.Lerp(Vector3.Lerp(new(.045f, .30f, .74f), new(.40f, .49f, .56f), cl), new(.010f, .020f, .075f), Night);
-        Horizon = Vector3.Lerp(Vector3.Lerp(Vector3.Lerp(new(.52f, .84f, .92f), new(1.0f, .58f, .30f), low * .85f * day), new(.66f, .70f, .70f), cl), new(.045f, .085f, .17f), Night);
-        Ambient = Vector3.Lerp(Vector3.Lerp(new(.50f, .60f, .78f), new(.62f, .66f, .72f), cl), new(.035f, .043f, .075f), Night);
-        FogDensity = M.Lerp(.00030f, .0009f, cl) + Rain * .0018f;
+        Zenith = Vector3.Lerp(Vector3.Lerp(new(.27f, .50f, .55f), new(.47f, .49f, .47f), cl), new(.012f, .022f, .060f), Night);
+        Horizon = Vector3.Lerp(Vector3.Lerp(Vector3.Lerp(new(.86f, .77f, .57f), new(.95f, .55f, .30f), low * .85f * day), new(.70f, .67f, .57f), cl), new(.060f, .080f, .125f), Night);
+        Ambient = Vector3.Lerp(Vector3.Lerp(new(.56f, .57f, .62f), new(.66f, .66f, .64f), cl), new(.035f, .043f, .072f), Night);
+        FogDensity = M.Lerp(.00085f, .0014f, cl) + Rain * .0018f;
     }
 }
 

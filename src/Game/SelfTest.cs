@@ -4,7 +4,7 @@ using Phyrexian;
 namespace ColleyGate.Game;
 
 /// Headless checks of the simulation: `ColleyGate --selftest`.
-public static class SelfTest
+public static partial class SelfTest
 {
     static int fails; static void Check(string n, bool ok, string d) { Console.WriteLine($"{(ok ? "ok  " : "FAIL")} {n}: {d}"); if (!ok) fails++; }
     public static int Run(string? part = null)
@@ -27,6 +27,7 @@ public static class SelfTest
             bool bus = spec.Kind == CarKind.Bus; Check(spec.Name, (bus ? top > 15 : t60 is > 5 and < 25) && stop is > 10 and < 75 && float.IsFinite(v.Yaw), $"0-60 {(t60 < 0 ? "n/a" : $"{t60:0.0} s")}, reached {top * 2.237f:0} mph, stops in {stop:0} m");
         }
         var c = new Vehicle(Models.Specs[0], flatAt, 0, default); float yaw0 = 0, turned = 0; for (int i = 0; i < 120 * 6; i++) { c.Pos = flatAt; c.Drive(map, 1 / 120f, c.Forward < 6 ? .6f : 0, 1, false, 0); turned += M.Wrap(c.Yaw - yaw0); yaw0 = c.Yaw; } Check("steers right", turned > 1.5f, $"{turned * 57.3f:0} deg in 6 s"); for (int i = 0; i < 120 * 3; i++) { c.Pos = flatAt; c.Drive(map, 1 / 120f, 0, 0, true, 0); } Check("holds on handbrake", c.Speed < .05f, $"{c.Speed:0.00} m/s");
+        Handling(map, flatAt, 30, 13.4f); Handling(map, flatAt, 50, 22.4f);
         // two minutes of traffic around the high street
         var tr = s.Traffic; float dist = 0, worst = 0; int overlaps = 0, samples = 0, offroad = 0; sw.Restart(); for (int i = 0; i < 60 * 120; i++) { s.Update(dt, default, false); if (i % 30 != 0) continue; for (int a = 0; a < tr.Cars.Count; a++) { var A = tr.Cars[a]; dist += A.Speed * .5f; worst = MathF.Max(worst, A.Wait); samples++; if (map.SurfaceAt(A.V.Pos) != Surf.Road && MathF.Abs(A.V.Pos.X) < map.HX - 5 && MathF.Abs(A.V.Pos.Y) < map.HZ - 5) offroad++; for (int b = a + 1; b < tr.Cars.Count; b++) if (Vector2.Distance(A.V.Pos, tr.Cars[b].V.Pos) < 1.7f) { var B = tr.Cars[b]; if (overlaps++ % 20 == 0) Console.WriteLine($"     overlap t{i / 60} {A.V.Pos} {A.V.S.Kind} sw{A.Sw:0.0}/{A.SwT} D{A.D:0}/{A.Cur.Len:0} e{A.Lane.Edge}{A.Lane.Fwd} v{A.Speed:0.0} | {B.V.S.Kind} sw{B.Sw:0.0}/{B.SwT} D{B.D:0}/{B.Cur.Len:0} e{B.Lane.Edge}{B.Lane.Fwd} v{B.Speed:0.0}"); } } }
         float avg = dist / (samples * .5f); Check("traffic flows", avg > 3.0f, $"{tr.Cars.Count} cars, mean {avg * 2.237f:0.0} mph, longest wait {worst:0} s, {tr.Completed} junctions passed"); Check("traffic stays on road", offroad < samples * .01f, $"{offroad}/{samples}"); Check("cars don't overlap", overlaps < samples * .004f, $"{overlaps}/{samples}"); foreach (var w in tr.Cars.OrderByDescending(q => q.Wait).Take(3)) Console.WriteLine($"     waiting {w.Wait:0}s at {w.V.Pos} on {map.Edges[w.Lane.Edge].n} rank {map.Edges[w.Lane.Edge].Rank} left {w.Lane.Len - w.D:0.0}/{w.Lane.Len:0.0} blocked {w.Blocked} onConn {w.Cur != w.Lane} signal {s.World.SignalNodes.Contains(w.Lane.To)} hold {w.Holding}"); int road = s.People.All.Count(p => map.SurfaceAt(p.Pos) == Surf.Road); Check("people keep to pavements", road <= s.People.All.Count / 5, $"{road}/{s.People.All.Count} in the road"); Console.WriteLine($"sim cost {sw.ElapsedMilliseconds / 7200f:0.00} ms/frame");
