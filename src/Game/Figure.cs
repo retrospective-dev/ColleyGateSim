@@ -25,6 +25,8 @@ public sealed partial class App
         float s = (u - stance) / (1 - stance), e = s * s * (3 - 2 * s), arc = MathF.Sin(s * M.Pi); return (-stride + 2 * stride * e, .085f * (1 - M.Smooth(0, .5f, s)) * (run ? 1.2f : 1) + lift * arc, M.Lerp(-.75f, .28f, M.Smooth(.1f, .9f, s)) * (run ? 1.15f : 1), .65f * (1 - M.Smooth(0, .3f, s)));
     }
 
+    /// Cartoon proportions, worked in as each joint is posed so nothing stretches: bigger head, hands and feet, wide shoulders, narrow waist.
+    const float Big = 1.27f, Paw = 1.42f, Boot = 1.34f, Shoulder = 1.13f, Waist = .90f, Forearm = 1.22f;
     void Figure(Vector2 p, float y, float yaw, float ph, float amp, float sc, Vector3 skin, Vector3 top, Vector3 legs, Vector3 hr, bool run = false, int style = 0, Pose po = default)
     {
         bool down = po.Tilt != 0, cop = style >= 100, hero = !cop && po.Seed == 0; var gu = po.As ?? sim.Look; if (po.Seed == 0) { skin = Getup.Skins[gu.Skin]; hr = Getup.HairCols[gu.HairCol]; } if (po.Lift > 0 || down) amp = MathF.Max(amp, .8f); y += po.Lift - (down ? .42f * MathF.Abs(MathF.Sin(po.Tilt)) : 0); int pick = (int)MathF.Abs(po.Seed * 37), sort = style % 100;
@@ -45,7 +47,7 @@ public sealed partial class App
             {
                 float st = run ? .40f : .60f; var (f, up, tip, tb) = moving ? Step(ph / M.Tau - .25f + (k < 0 ? .5f : 0), st, (run ? .43f : .36f) * a1, (run ? .20f : .075f) * a1, run) : (k * .035f, 0, 0, 0); (hip, knee) = Reach(f - (run ? -.02f : 0), J[L].Y + drop - J[L + 2].Y - up); foot = tip * a1; toe = tb * a1; foot -= hip - knee;
             }
-            joint[L] = RX(hip) * RZ(splay) * Tr(J[L].X + sway, J[L].Y + drop, 0) * root; joint[L + 1] = RX(-knee) * Tr(J[L + 1] - J[L]) * joint[L]; joint[L + 2] = RX(foot) * RZ(-splay) * Tr(J[L + 2] - J[L + 1]) * joint[L + 1]; joint[L + 3] = RX(toe) * Tr(J[L + 3] - J[L + 2]) * joint[L + 2];
+            joint[L] = RX(hip) * RZ(splay) * Tr(J[L].X + sway, J[L].Y + drop, 0) * root; joint[L + 1] = RX(-knee) * Tr(J[L + 1] - J[L]) * joint[L]; joint[L + 2] = RX(foot) * RZ(-splay) * Tr(J[L + 2] - J[L + 1]) * joint[L + 1]; joint[L + 3] = RX(toe) * Tr((J[L + 3] - J[L + 2]) * Boot + new Vector3(0, (Boot - 1) * J[L + 2].Y, 0)) * joint[L + 2];
             // ---- arm, worked out as if hanging straight down
             float raise = moving ? -legSn * (run ? .95f : .42f) * a1 : .04f * breathe * .4f, outw = k * (run ? .20f : .135f), bend = run ? 1.55f + .25f * legSn : .26f + .20f * MathF.Max(0, -legSn) * a1, roll = 0, curl = .50f, tips = .45f, wrist = 0; bool two = po.Gun is 2 or 3, armed = po.Gun > 0;
             if (po.Aim && (k > 0 || two)) { if (k > 0) { raise = M.Pi / 2 + po.Pitch - (two ? .42f : .02f) + po.Kick * .22f - lean; outw = two ? .02f : -.13f; bend = two ? .46f : .06f; } else { raise = M.Pi / 2 + po.Pitch - .20f + po.Kick * .18f - lean; outw = .52f; bend = .34f; } curl = 1.35f; tips = 1.3f; }
@@ -57,17 +59,17 @@ public sealed partial class App
             else if (po.Talk) { float g = MathF.Sin(t0 * 2.6f + k), g2 = MathF.Sin(t0 * 1.7f + k * 2); raise = k > 0 ? .55f + .22f * g : .30f + .14f * g2; outw = k * .16f; bend = 1.35f + .28f * g2; roll = -k * .5f; curl = .25f; tips = .2f; }
             else if (po.Wheel) { raise = 1.05f; bend = .5f; curl = 1.2f; tips = 1.1f; } else if (run) { curl = 1.15f; tips = 1.2f; } if (armed && k > 0 && !po.Aim) { curl = 1.35f; tips = 1.3f; bend += .12f; }
             var U = RZ(-k * Folk.Slope); var Un = RZ(k * Folk.Slope); Matrix4x4 In(Matrix4x4 m) => U * m * Un; float shrug = .10f * MathF.Max(0, raise - 1.2f) + .025f * a1 * MathF.Abs(sn) * (run ? 1 : .4f);
-            joint[A] = RZ(k * shrug * 1.6f) * RY(-raise * k * .06f) * Tr(J[A] - J[Folk.Chest]) * joint[Folk.Chest]; Vector3? grab = null; float flare = 0;
+            joint[A] = RZ(k * shrug * 1.6f) * RY(-raise * k * .06f) * Tr((J[A] - J[Folk.Chest]) * new Vector3(Shoulder, 1, 1)) * joint[Folk.Chest]; Vector3? grab = null; float flare = 0;
             if (po.Aim && k < 0 && two) { grab = Vector3.Transform(po.Gun == 2 ? new Vector3(.030f, -.300f, .030f) : new Vector3(.030f, -.115f, .075f), held); flare = .35f; } else if (po.Wheel && po.Seat != null) { grab = Vector3.Transform(po.Hold + new Vector3(k * .160f, .030f, .035f), po.Rest); flare = .30f; }
             var turn = RX(raise) * RZ(outw); if (grab is { } g0 && Matrix4x4.Invert(joint[A], out var inv))
             { // bend the elbow until the palm is there
                 var t = Vector3.Transform(g0, inv) - (J[A + 1] - J[A]); const float ua = Folk.UpperLen, fa = Folk.ForeLen + .055f; float d = M.Clamp(t.Length(), .16f, (ua + fa) * .995f); bend = M.Pi - MathF.Acos(M.Clamp((ua * ua + fa * fa - d * d) / (2 * ua * fa), -1, 1)); float own = MathF.Atan2(fa * MathF.Sin(bend), ua + fa * MathF.Cos(bend)), th = MathF.Acos(M.Clamp(-t.Y / t.Length(), -1, 1)); var ax = Vector3.Normalize(t); turn = RX(th - own) * RY(MathF.Atan2(-t.X, -t.Z)) * Matrix4x4.CreateFromAxisAngle(ax, -k * flare); curl = 1.30f; tips = 1.25f;
             }
             joint[A + 1] = U * turn * Tr(J[A + 1] - J[A]) * joint[A]; joint[A + 2] = In(RX(bend)) * Tr(J[A + 2] - J[A + 1]) * joint[A + 1]; joint[A + 3] = In(RY(roll) * RX(wrist)) * Tr(J[A + 3] - J[A + 2]) * joint[A + 2];
-            joint[A + 4] = In(RZ(-k * curl)) * Tr(J[A + 4] - J[A + 3]) * joint[A + 3]; joint[A + 5] = In(RZ(-k * tips)) * Tr(J[A + 5] - J[A + 4]) * joint[A + 4]; if (k > 0 && armed) { held = Matrix4x4.CreateScale(1.45f) * (po.Aim ? Matrix4x4.Identity : RX(.12f)) * Tr(-.012f, -.092f, -.004f) * Un * joint[A + 3]; gunM[po.Gun - 1].Add(held, new(1, 1, 1, 0)); }
+            joint[A + 4] = In(RZ(-k * curl)) * Tr((J[A + 4] - J[A + 3]) * Paw) * joint[A + 3]; joint[A + 5] = In(RZ(-k * tips)) * Tr((J[A + 5] - J[A + 4]) * Paw) * joint[A + 4]; if (k > 0 && armed) { held = Matrix4x4.CreateScale(1.45f) * (po.Aim ? Matrix4x4.Identity : RX(.12f)) * Tr(-.012f, -.092f, -.004f) * Un * joint[A + 3]; gunM[po.Gun - 1].Add(held, new(1, 1, 1, 0)); }
         }
         // ---- stout or slight, without changing the length of anything
-        var wide = Matrix4x4.CreateScale(build, 1, build); for (int i = 0; i < Folk.Count; i++) { bool body = i is Folk.Pelvis or Folk.Spine or Folk.Chest || i >= Folk.Leg && (i - Folk.Leg) % 4 < 2; skinB[i] = Tr(-J[i]) * (body ? wide : i == Folk.Head ? (po.Roof ? Matrix4x4.CreateScale(1.02f, .92f, 1.02f) : Matrix4x4.CreateScale(1.10f)) : Matrix4x4.Identity) * joint[i]; }
+        var wide = Matrix4x4.CreateScale(build, 1, build); for (int i = 0; i < Folk.Count; i++) { int leg = i >= Folk.Leg ? (i - Folk.Leg) % 4 : -1, arm = leg < 0 && i >= Folk.Arm ? (i - Folk.Arm) % 6 : -1; skinB[i] = Tr(-J[i]) * (i == Folk.Chest ? Matrix4x4.CreateScale(build * Shoulder, 1, build * 1.05f) : i == Folk.Spine ? Matrix4x4.CreateScale(build * Waist, 1, build * .95f) : i == Folk.Pelvis || leg is 0 or 1 ? wide : i == Folk.Head ? (po.Roof ? Matrix4x4.CreateScale(1.10f, .98f, 1.10f) : Matrix4x4.CreateScale(Big)) : leg >= 2 ? Matrix4x4.CreateScale(Boot) * (leg == 2 ? Tr(0, (Boot - 1) * J[i].Y, 0) : Matrix4x4.Identity) : arm >= 3 ? Matrix4x4.CreateScale(Paw) : arm == 2 ? Matrix4x4.CreateScale(Forearm, 1, Forearm) : Matrix4x4.Identity) * joint[i]; }
         int at = rend.Skeletons.Add(skinB); static Vector4 T(Vector3 v) => new(v, 0); void Wear(char part, int kind, Vector4 tint, Vector4 a = default, Vector4 b = default) => folk[(part, kind, lv)].Add(at, tint, a, b);
 
         // ---- what they have on

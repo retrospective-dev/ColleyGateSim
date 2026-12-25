@@ -92,7 +92,7 @@ public static class Models
     public static MeshBuilder Tree(int kind, bool near)
     {
         var m = new MeshBuilder(); var r = new Random(kind * 31 + 7); uint bark = M.Hex(0x4a3b2d), leaf = M.Hex(new[] { 0x5d7a34, 0x4c6b2c, 0x6d8038, 0x587331, 0x7d8a3f, 0x455f2e }[kind % 6]); float H = 5.5f + kind % 3 * .9f;
-        m.Cylinder(X(0, -.4f, 0), X(0, H * .62f, 0), .2f, .09f, near ? 7 : 4, bark, Mat.Plain, false);
+        m.Cylinder(X(0, -.4f, 0), X(0, H * .62f, 0), .42f, .20f, near ? 7 : 4, bark, Mat.Plain, false);
         if (kind == 5) { for (int i = 0; i < (near ? 4 : 2); i++) { float t = near ? i / 4f : i / 2f; m.Cylinder(X(0, 1 + t * 5.5f, 0), X(0, 3.8f + t * 5.5f, 0), 1.9f * (1 - t * .65f), .05f, near ? 10 : 6, leaf, Mat.Leaf, false); } return m; }
         if (!near) { m.Blob(X(0, H * .78f, 0), X(2.2f, 2.3f, 2.2f), 1, leaf, Mat.Leaf, .13f, kind); return m; }
         for (int i = 0; i < 7; i++) { float a = i * 2.4f + kind, q = i == 0 ? 0 : 1.15f; float s = i == 0 ? 1.75f : 1.0f + (float)r.NextDouble() * .5f; m.Blob(X(MathF.Cos(a) * q, H * .78f + (i == 0 ? .3f : (float)r.NextDouble() * 2.2f - 1.1f), MathF.Sin(a) * q), X(s, s * .88f, s), 2, leaf, Mat.Leaf, .16f, i + kind * 3); }

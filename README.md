@@ -2,6 +2,15 @@
 
 A walk/drive simulator of Colley Gate, Cradley (Halesowen), on its own C# engine. About 2.5 × 2.4 km, built from real map data.
 
+**This is the `dexter` branch**: the same game and the same map, drawn like a sunny PS2-era platformer. `main` has the comic-book look.
+
+- `engine/Shaders/scene.frag` - soft wrapped light with violet shade, and the hand-painted stone, brick, tile, paving, grass and leaves
+- `engine/Shaders/post.frag` - soft shading in corners and the final colours; there are no outlines
+- `src/Game/Undergrowth.cs` - grass clumps, ferns, flowers and toadstools near the camera
+- `src/Game/Figure.cs` - the cartoon proportions are the constants `Big`, `Paw`, `Boot`, `Shoulder`, `Waist` and `Forearm`
+
+Its updates come from this branch's own `windows` folder, never from `main`.
+
 ## Run
 Windows: run `ColleyGate.exe`. Needs a graphics driver with OpenGL 4.5. If it fails to start, see `%LOCALAPPDATA%\ColleyGate\crash.log`.
 
