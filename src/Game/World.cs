@@ -1,4 +1,5 @@
 using System.Numerics;
+using OpenTK.Graphics.OpenGL4;
 using System.Runtime.InteropServices;
 using Bostin;
 namespace ColleyGate.Game;
@@ -8,7 +9,7 @@ public sealed partial class World : IStage
 {
     public float Height(float x, float z) => map.Ground(new(x, z)); public Vector3 Home => map.On(new(0, 12));
     const int Tile = 80;
-    sealed class Chunk { public MeshBuilder Ground = new(), Solid = new(), Detail = new(), Near = new(), Far = new() { Rough = true }; public Mesh? Mesh; public int NG, NS, ND, NN, NF, VS, VD; public Vector3 C; public float R; public List<int> Trees = new(); }
+    sealed class Chunk { public Vector3 Half; public int Query; public bool Asked; public MeshBuilder Ground = new(), Solid = new(), Detail = new(), Near = new(), Far = new() { Rough = true }; public Mesh? Mesh; public int NG, NS, ND, NN, NF, VS, VD; public Vector3 C; public float R; public List<int> Trees = new(); }
     readonly Map map; readonly Font font; readonly Chunk[] chunks; readonly int nx, nz; Mesh? far; InstancedMesh[][]? trees;
     public readonly List<(Vector3 at, Fixture post)> Lamps = new(); public readonly List<(Vector3 pos, Vector2 dir, int node, Fixture post)> Signals = new(); public readonly HashSet<int> SignalNodes = new(); public int DrawnChunks, DrawnTrees; public Action<string>? Mark; public long DrawnTris;
     public World(Map m, Font f)
@@ -279,7 +280,7 @@ public sealed partial class World : IStage
         for (int i = 0; i < chunks.Length; i++)
         {
             var c = chunks[i]; var all = c.Ground; c.NG = all.I.Count; void Join(MeshBuilder s) { uint k = (uint)all.V.Count; all.V.AddRange(s.V); foreach (uint z in s.I) all.I.Add(z + k); }
-            c.VS = all.V.Count; Join(c.Solid); c.NS = c.Solid.I.Count; c.VD = all.V.Count; Join(c.Detail); c.ND = c.Detail.I.Count; Join(c.Near); c.NN = c.Near.I.Count; Join(c.Far); c.NF = c.Far.I.Count; Vector3 lo = new(1e9f), hi = new(-1e9f); foreach (var v in CollectionsMarshal.AsSpan(all.V)) { lo = Vector3.Min(lo, v.P); hi = Vector3.Max(hi, v.P); } c.C = (lo + hi) / 2; c.R = (hi - lo).Length() / 2; if (all.I.Count > 0) c.Mesh = all.Build(); c.Ground = c.Solid = c.Detail = c.Near = c.Far = null!;
+            c.VS = all.V.Count; Join(c.Solid); c.NS = c.Solid.I.Count; c.VD = all.V.Count; Join(c.Detail); c.ND = c.Detail.I.Count; Join(c.Near); c.NN = c.Near.I.Count; Join(c.Far); c.NF = c.Far.I.Count; Vector3 lo = new(1e9f), hi = new(-1e9f); foreach (var v in CollectionsMarshal.AsSpan(all.V)) { lo = Vector3.Min(lo, v.P); hi = Vector3.Max(hi, v.P); } c.C = (lo + hi) / 2; c.Half = (hi - lo) / 2; c.R = (hi - lo).Length() / 2; if (all.I.Count > 0) c.Mesh = all.Build(); c.Ground = c.Solid = c.Detail = c.Near = c.Far = null!;
         }
         var f = new MeshBuilder(); int n = map.FarN; float s0 = map.FarStep, h0 = map.FarHalf; uint Id(int x, int z) => (uint)(z * n + x);
         for (int z = 0; z < n; z++) for (int x = 0; x < n; x++) { float X = x * s0 - h0, Z = z * s0 - h0; bool inside = MathF.Abs(X) < map.HX && MathF.Abs(Z) < map.HZ; float y = map.FarHeight(X, Z); var g = new Vector3(map.FarHeight(X - 60, Z) - map.FarHeight(X + 60, Z), 120, map.FarHeight(X, Z - 60) - map.FarHeight(X, Z + 60)); f.V.Add(new(new(X, inside ? y - 25 : y - 1.5f, Z), Vector3.Normalize(g), default, ~0u, MathF.Sin(x * .9f) * MathF.Sin(z * .7f + x * .3f) + .5f * MathF.Sin(x * 2.3f + z * 1.9f) > .55f ? Mat.Woodland : Mat.Field)); }
@@ -291,9 +292,22 @@ public sealed partial class World : IStage
     public void DrawDepth(Frustum f, Vector3 eye, float range) { Order(f, eye); foreach (var (d, c) in order) if (d < range) c.Mesh!.DrawRange(0, c.NG + c.NS); }
     /// Carved shopfronts are drawn in full within this many metres, and as plain boards beyond.
     const float Carved = 45;
-    public void DrawScene(Frustum f, Vector3 eye, Shader s, Shader inst, float detail)
+    /// Blocks nearer than this are always drawn. Further ones ask the graphics card first whether any of their box shows past what is in front.
+    const float Certain = 24; Mesh? cube; public bool HideHidden = true;
+    /// Tests each block's box against the depth already laid down. The answers stay on the graphics card, so nothing waits for them and nothing pops in late.
+    public void Ask(Frustum f, Vector3 eye, Shader s, Matrix4x4 vp)
     {
-        s.Use(); DrawnChunks = 0; DrawnTris = 0; Order(f, eye); foreach (var (d, c) in order) { bool near = d < Carved && d < detail; int n = c.NG + c.NS + (d < detail ? c.ND : 0) + (near ? c.NN : 0); DrawnChunks++; DrawnTris += n / 3; c.Mesh!.DrawRange(0, n); if (!near && d < detail && c.NF > 0) { DrawnTris += c.NF / 3; c.Mesh.DrawRange(c.NG + c.NS + c.ND + c.NN, c.NF); } } far!.Draw();
+        if (!HideHidden) return; if (cube == null) { var b = new MeshBuilder(); b.Box(Vector3.Zero, Vector2.UnitX, 1, 1, 1, ~0u, Mat.Plain, true); cube = b.Build(); }
+        Order(f, eye); s.Use(); GL.ColorMask(false, false, false, false); GL.DepthMask(false);
+        foreach (var (d, c) in order) { c.Asked = d > Certain; if (!c.Asked) continue; if (c.Query == 0) c.Query = GL.GenQuery(); s.Set("uVP", Matrix4x4.CreateScale(c.Half + new Vector3(.3f)) * Matrix4x4.CreateTranslation(c.C) * vp); GL.BeginQuery(QueryTarget.AnySamplesPassedConservative, c.Query); cube.Draw(); GL.EndQuery(QueryTarget.AnySamplesPassedConservative); }
+        GL.ColorMask(true, true, true, true); GL.DepthMask(true);
+    }
+    /// How many of the blocks last asked about were hidden. Waits for the graphics card, so only for measuring.
+    public int CountHidden() { int n = 0; foreach (var (_, c) in order) if (c.Asked) { GL.GetQueryObject(c.Query, GetQueryObjectParam.QueryResult, out int seen); if (seen == 0) n++; } return n; }
+    public void DrawScene(Frustum f, Vector3 eye, Shader s, Shader inst, float detail) => DrawScene(f, eye, s, inst, detail, false);
+    public void DrawScene(Frustum f, Vector3 eye, Shader s, Shader inst, float detail, bool hide)
+    {
+        s.Use(); DrawnChunks = 0; DrawnTris = 0; Order(f, eye); foreach (var (d, c) in order) { bool near = d < Carved && d < detail; int n = c.NG + c.NS + (d < detail ? c.ND : 0) + (near ? c.NN : 0); DrawnChunks++; DrawnTris += n / 3; bool ask = hide && c.Asked; if (ask) GL.BeginConditionalRender(c.Query, ConditionalRenderType.QueryByRegionNoWait); c.Mesh!.DrawRange(0, n); if (!near && d < detail && c.NF > 0) { DrawnTris += c.NF / 3; c.Mesh.DrawRange(c.NG + c.NS + c.ND + c.NN, c.NF); } if (ask) GL.EndConditionalRender(); } far!.Draw();
         Mark?.Invoke("trees"); TreePass(f, eye, inst, 1100, true, 26, 75, 260);
     }
     public void DrawShadow(int cascade, Frustum f, Vector3 eye, Shader s, Shader inst)

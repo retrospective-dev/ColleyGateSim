@@ -1,6 +1,7 @@
 using System.Globalization;
 using ColleyGate.Game;
 CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.SustainedLowLatency; // tidy memory up alongside the game instead of stopping it
 try
 {
     if (args.Contains("--selftest")) return SelfTest.Run(new[] { "engine", "town", "inside", "walk", "reach", "action", "empire", "turf", "extras", "more", "pad", "race", "jobs", "scripts", "update" }.FirstOrDefault(x => args.Contains("--" + x)));

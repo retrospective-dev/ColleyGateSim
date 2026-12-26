@@ -14,7 +14,11 @@
     <EnableDefaultItems>false</EnableDefaultItems>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
+  <!-- The game's own code is compiled ahead of time, so the first corner, chase or shop does not wait for it. The script compiler is left out: it would add 25 MB. -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''"><PublishReadyToRun>true</PublishReadyToRun></PropertyGroup>
   <ItemGroup>
+    <PublishReadyToRunExclude Include="Microsoft.CodeAnalysis.dll" />
+    <PublishReadyToRunExclude Include="Microsoft.CodeAnalysis.CSharp.dll" />
     <Compile Include="src/**/*.cs" />
     <EmbeddedResource Include="assets/*.gz" LogicalName="%(Filename)%(Extension)" />
     <ProjectReference Include="engine/Bostin.csproj" />
