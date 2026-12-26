@@ -1,5 +1,5 @@
 {
- "version": "0.22.0",
+ "version": "0.23.0",
  "exe": "ColleyGate.exe",
  "files": [
   {
@@ -14,8 +14,8 @@
   },
   {
    "path": "ColleyGate.exe",
-   "size": 54358512,
-   "sha256": "247f66e4f46acbf800a756a854d3aca528f7593095ec8771f645379b3a378fe7"
+   "size": 80506174,
+   "sha256": "ef47cf0a0739da66bab269ba37e81508f287efbd93dc0752b32318e23e7cca6b"
   },
   {
    "path": "LICENSE",
@@ -24,8 +24,8 @@
   },
   {
    "path": "README.md",
-   "size": 22179,
-   "sha256": "a1d61cbd2be22a4431fc1befa59413c83aa78da5e031e980377fd1f9fe6f08d4"
+   "size": 24178,
+   "sha256": "867b84dda982a5ceedd28980e1eb1d9d0cfaf89411f3a5b1dc7eb563f47b707e"
   },
   {
    "path": "content/scripts/Scripts.csproj",
@@ -49,13 +49,13 @@
   },
   {
    "path": "content/scripts/ref/Bostin.dll",
-   "size": 290816,
-   "sha256": "6a2989e60b9532e94ee46afe7c57daf587d241d763ff27a363751625e7ec6514"
+   "size": 294912,
+   "sha256": "ed4410f0a98d31ec4ed5e067376e3eb3d774fa70345f2d1230a574c44195aec3"
   },
   {
    "path": "content/scripts/ref/ColleyGate.dll",
-   "size": 11686912,
-   "sha256": "b9c257cacaa6c1fdfd4346415b6373a89deded406a62cd632502937dad611325"
+   "size": 11892224,
+   "sha256": "4e22c7c8ef5984bb95b723f70684483fbe965482ee166318133b0a0c06215b88"
   },
   {
    "path": "content/world.json",

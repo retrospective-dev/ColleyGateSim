@@ -2,6 +2,15 @@
 
 A walk/drive simulator of Colley Gate, Cradley (Halesowen), on its own C# engine. About 2.5 × 2.4 km, built from real map data.
 
+Drawn like a sunny PS2-era platformer. The older comic-book look ends at commit `7b1ef8b`. Every shop has a carved name board, raised letters and a hanging emblem to suit its trade: `src/Game/Emblems.cs` models them, `src/Game/Shopfront.cs` builds the fronts and `src/Game/ShopNames.cs` holds the made-up names.
+
+- `engine/Shaders/scene.frag` - soft wrapped light with violet shade, and the hand-painted stone, brick, tile, paving, grass and leaves
+- `engine/Shaders/post.frag` - soft shading in corners and the final colours; there are no outlines
+- `src/Game/Undergrowth.cs` - grass clumps, ferns, flowers and toadstools near the camera
+- `src/Game/Figure.cs` - the cartoon proportions are the constants `Big`, `Paw`, `Boot`, `Shoulder`, `Waist` and `Forearm`
+
+Updates come from the `windows` folder on `main`.
+
 ## Run
 Windows: run `ColleyGate.exe`. Needs a graphics driver with OpenGL 4.5. If it fails to start, see `%LOCALAPPDATA%\ColleyGate\crash.log`.
 
@@ -46,6 +55,7 @@ Any Xbox-style controller works through XInput on Windows, menus included. Plug 
 | D-pad | Up: answer. Left: lights. Right: taxi light. Hold down: give up a job | The same |
 | Right stick click | | Back to the road |
 | Back / Start | Full map / menu | The same |
+| D-pad up, with nobody ringing | Bag | The same |
 
 In menus: D-pad or left stick to move, A to choose, B to go back, X for upgrades at a phone box. When a name is asked for, up and down change the letter and right adds one.
 
@@ -69,7 +79,11 @@ In menus: D-pad or left stick to move, A to choose, B to go back, X for upgrades
 - **Cars and bikes:** seventeen of them, ordered from the red phone boxes (blue dots on the map): press E at one, pick with left and right, paint with up and down, Enter to choose. The first, a little white 80s-style hot hatch, is free, thirteen are bought, and one is the prize for winning every race. Your car is brought round to the kerb. Blow it up and it has to be paid for before you can have it again. Cars, paint and damage bills are saved. You can still jump into any parked or slow-moving car you see, but you don't get to keep it.
 - **Upgrades:** at a phone box, press Tab on a car you own. Engine, tyres, armour and boost, three stages each, dearer on dearer cars. They show on the car, survive a wreck and are saved. Everyone drives standard cars when playing together.
 - **Cash:** race prizes, crates, bins and cones to smash, wrecked cars, and money lying about.
-- **Racing:** stop a car on an orange ring and press E. R puts you back on the route. Eight races on real roads against five others. Prizes go to the first three; best times are kept.
+- **Racing:** eight people stand by their cars round town. Drive up to one and press E to take them on. The road is cleared of traffic until it is over, and R puts you back on the route. Each race has three grades, and there is a street league that goes on for as long as you do.
+- **Helicopters:** stand on a helipad and press E. There are ring courses to fly, and some side jobs can be done from the air.
+- **Things to find:** forty made-up landmarks in five sets, six of them lookouts that show you what is nearby. Food heals you, and torn maps lead to buried treasure. Three small tasks a day, worth more the longer you keep them up.
+- **Side stories:** Elsie, Dev, Marge, Pip and Big Len, four chapters each. Finishing one pays you every day after, and all five lead into the same ending. After that they keep finding you odd jobs.
+- **Map, bag and progress:** M opens the map (drag, zoom, filter, and click to set a route). I opens the bag. *Progress* on the start and pause menus counts everything.
 - **Fighting:** everyone winds up before they hit, with a "!" over their head. Hold right click to block, block at the last moment to parry and leave them open, and press Space while blocking to dodge. Three punches in a row floor somebody. Lads are ordinary, lads with bats reach further, big ones shrug off light punches and hit through a block, and some hang back and throw bottles. *Fights* in the menu sets how hard they are.
 - **Side work:**
   - **Taxi:** J in any car turns the light on. Quick fares tip, and tips grow with every fare in a row.
@@ -107,6 +121,9 @@ In menus: D-pad or left stick to move, A to choose, B to go back, X for upgrades
 - `src/Game/Turf.cs` - the Grubbs; `src/Game/Staff.cs` - staff, dodgy gear and the books; `src/Game/Fronts.cs` - shopfronts that change; `src/Game/TurfTest.cs` plays them
 - `src/Game/Combat.cs` - fighting on foot; `src/Game/Extras.cs`, `src/Game/ExtrasView.cs` - side work and achievements; `src/Game/ExtrasTest.cs` plays them
 - `src/Game/Fixtures.cs` - street furniture that breaks
+- `src/Game/RaceHosts.cs`, `Choppers.cs`, `Finds.cs`, `Tales.cs` - the race people, helicopters, landmarks and treasure, side stories; `src/Game/TalesTest.cs` plays the stories
+- `src/Game/Pages.cs` - the map, the bag and the progress page
+- `src/Game/ToonCars.cs` - bends every car into its cartoon proportions
 - `src/Game/Feature.cs` - what every add-on activity is built on; `src/Game/Actors.cs`, `src/Game/Board.cs` - the people, cars and lists they use; `src/Game/MoreTest.cs` plays each of them
 - `src/Game/Looks.cs`, `Scenes.cs`, `Mates.cs`, `Homes.cs`, `Heists.cs`, `Trials.cs`, `Bikes.cs`, `Bodywork.cs`, `Pursuit.cs`, `Detective.cs`, `Routines.cs`, `Events.cs`, `PubGames.cs`, `Chatter.cs`, `Wireless.cs`, `Photo.cs` - one each
 - `src/Game/ActionTest.cs` - plays all of it without a screen
