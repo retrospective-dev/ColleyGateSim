@@ -56,10 +56,10 @@ public sealed partial class App
     /// The parts that have been fitted, on top of the car itself.
     void DrawKit(Vehicle v, Matrix4x4 body)
     {
-        if (v.Kit is not { } k || kitM.Length == 0 || v.S.Bike) return; var s = v.S; float L = s.Len / 2, W = s.Wid / 2; bool bus = s.Kind == CarKind.Bus; var tin = new Vector4(Metal[k[2]], 0); if (v.Wreck) tin = new(.06f, .055f, .055f, 0);
-        if (k[2] > 0) kitM[0].Add(Matrix4x4.CreateScale(W, bus ? 1.15f : 1, 1) * Tr(0, s.Kind == CarKind.Pickup ? .10f : 0, -L - .20f) * body, tin); if (k[2] > 1) kitM[1].Add(Matrix4x4.CreateScale(W, 1, s.Base / 2 - s.WheelR - .08f) * body, tin); if (k[2] > 2 && !s.Open && s.Kind is not (CarKind.Bus or CarKind.IceCream or CarKind.Van)) kitM[2].Add(Matrix4x4.CreateScale(W, 1, s.Len * .22f) * Tr(0, Detailed.RoofOf(s), s.Len * .06f) * body, tin);
-        if (k[0] > 0 && Detailed.BonnetAt(s) is { } at) kitM[3].Add(Matrix4x4.CreateScale(.72f + .16f * k[0]) * Matrix4x4.CreateTranslation(at) * body, new(v.Colour, 0));
-        for (int i = 0; i < k[3]; i++) kitM[4].Add(Tr((i - (k[3] - 1) / 2f) * .22f, bus ? .42f : .24f, L + .02f) * body, new(1, 1, 1, 0));
+        if (v.Kit is not { } k || kitM.Length == 0 || v.S.Bike) return; var s = v.S; float L = -Detailed.Toon(s, new(0, .4f, -s.Len / 2)).Z, W = s.Wid / 2 * 1.06f, up_ = s.WheelR * (Detailed.WheelGrow(s) - 1) + .05f; bool bus = s.Kind == CarKind.Bus; var tin = new Vector4(Metal[k[2]], 0); if (v.Wreck) tin = new(.06f, .055f, .055f, 0);
+        if (k[2] > 0) kitM[0].Add(Matrix4x4.CreateScale(W, bus ? 1.15f : 1, 1) * Tr(0, up_ + (s.Kind == CarKind.Pickup ? .10f : 0), -L - .20f) * body, tin); if (k[2] > 1) kitM[1].Add(Matrix4x4.CreateScale(W, 1, s.Base / 2 - s.WheelR - .08f) * body, tin); if (k[2] > 2 && !s.Open && s.Kind is not (CarKind.Bus or CarKind.IceCream or CarKind.Van)) kitM[2].Add(Matrix4x4.CreateScale(W, 1, s.Len * .22f) * Tr(0, Detailed.Toon(s, new(0, Detailed.RoofOf(s), 0)).Y, s.Len * .06f) * body, tin);
+        if (k[0] > 0 && Detailed.BonnetAt(s) is { } at) kitM[3].Add(Matrix4x4.CreateScale(.72f + .16f * k[0]) * Matrix4x4.CreateTranslation(Detailed.Toon(s, at)) * body, new(v.Colour, 0));
+        for (int i = 0; i < k[3]; i++) kitM[4].Add(Tr((i - (k[3] - 1) / 2f) * .22f, up_ + (bus ? .42f : .24f), L + .02f) * body, new(1, 1, 1, 0));
     }
     void PartsKeys(int move, bool go)
     {

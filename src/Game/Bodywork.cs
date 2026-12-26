@@ -23,7 +23,7 @@ public static partial class Detailed
     }
     /// Where a spoiler sits: right at the back edge.
     public static Vector3 BootAt(CarSpec s) { float L = s.Len / 2; if (!Shapes.TryGetValue(s.Kind, out var sh)) return X(0, s.Kind == CarKind.HotRod ? 1.0f : s.Kind == CarKind.Buggy ? 1.12f : s.Tall - .1f, L * .86f); bool tall = s.Kind is CarKind.Van or CarKind.IceCream or CarKind.Estate or CarKind.Hatch or CarKind.Nova or CarKind.Mini; float z = s.Kind == CarKind.Pickup ? .02f : tall ? .62f : .86f; return X(0, Soft(sh.Roof, z, .035f) + .01f, z * L); }
-    public static MeshBuilder Decal(CarSpec s, int kind)
+    static MeshBuilder Flat(CarSpec s, int kind)
     {
         var m = new MeshBuilder(); float L = s.Len / 2, W = s.Wid / 2; bool round = kind is 2 or 3, lines = kind is 1 or 3; if (!Shapes.TryGetValue(s.Kind, out var sh)) { lines = false; round = true; }
         if (lines || kind == 4 && sh != null) { const float dz = .05f; int row = 0; for (float z = -.90f; z < .90f; z += dz, row++) { float a = Soft(sh!.Roof, z, .035f) + .012f, b = Soft(sh.Roof, z + dz, .035f) + .012f; if (MathF.Abs(b - a) > dz * L * .42f) continue; if (kind == 4 && (z is < -.12f or > .55f)) continue; if (kind == 4) { for (int i = 0; i < 8; i++) if ((i + row) % 2 == 0) { float x = -.44f * W * 1.2f + i * .132f * W * 1f, w = .132f * W; m.Quad(X(x, a, z * L), X(x, b, (z + dz) * L), X(x + w, b, (z + dz) * L), X(x + w, a, z * L), Dark, Mat.Solid); } } else foreach (int k in new[] { -1, 1 }) { float x0 = k * .10f * W - .07f * W, x1 = x0 + .14f * W; m.Quad(X(x0 + k * .05f, a, z * L), X(x0 + k * .05f, b, (z + dz) * L), X(x1 + k * .05f, b, (z + dz) * L), X(x1 + k * .05f, a, z * L), Bone, Mat.Solid); } } }
@@ -38,7 +38,7 @@ public sealed partial class App
     void DrawStyle(Vehicle v, Matrix4x4 body)
     {
         if (v.Look is not { } k) return; var s = v.S; if (k[4] > 0 && !v.Wreck) { var c = Neon[k[4]]; Prop("underglow", Detailed.Glowstrip, Matrix4x4.CreateScale(s.Wid / 2, 1, s.Base / 2) * body, new(c * 1.6f, 0)); lamps.Add(new() { Pos = new(v.Pos.X, v.Y + .28f, v.Pos.Y), Range = 4.2f, Color = c * (1.2f + 3 * sim.Sky.Night), Dir = -Vector3.UnitY, Cone = -2 }); } if (s.Bike || s.Kind == CarKind.Bus) return;
-        if (k[0] > 0) Prop("spoiler" + k[0], () => Detailed.Spoiler(k[0]), Matrix4x4.CreateScale(s.Wid / 2, 1, 1) * Matrix4x4.CreateTranslation(Detailed.BootAt(s)) * body, new(v.Colour, 0)); if (k[2] > 0) Prop($"decal{s.Kind}{k[2]}", () => Detailed.Decal(s, k[2]), body, new(1, 1, 1, 0));
+        if (k[0] > 0) Prop("spoiler" + k[0], () => Detailed.Spoiler(k[0]), Matrix4x4.CreateScale(s.Wid / 2, 1, 1) * Matrix4x4.CreateTranslation(Detailed.Toon(s, Detailed.BootAt(s))) * body, new(v.Colour, 0)); if (k[2] > 0) Prop($"decal{s.Kind}{k[2]}", () => Detailed.Decal(s, k[2]), body, new(1, 1, 1, 0));
     }
     void StyleKeys(int move, bool go) { if (move != 0) { styleAt = (styleAt - move + Sim.Styling.Length) % Sim.Styling.Length; sim.Audio.Click(); } var kind = Sim.Deals[pick].Kind; if (go && sim.Restyle(kind, styleAt) == Sim.Ring.Ok) { preview!.Look = sim.StyleFor(kind); preview.Squash = -.08f; phoneT = 0; Keep(); } }
     void StyleHud(Deal d, float x, float y)

@@ -5,7 +5,7 @@ namespace ColleyGate.Game;
 /// What makes the cars cartoon cars: goggling lamps, fat bumpers, swollen arches, and the odd ones out that are built by hand.
 public static partial class Detailed
 {
-    const uint Clear = 0xffffffff; static readonly uint Dark = M.Hex(0x17181c), Chrome = M.Hex(0xcfd4da), Cream = M.Hex(0xfdf3dc);
+    const uint Clear = 0xffffffff; static readonly uint Dark = M.Hex(0x2d242a), Chrome = M.Hex(0xe6bd69), Cream = M.Hex(0xfdf3dc);
     static void Lamp(MeshBuilder m, Vector3 p, float r, bool front, bool far = false) { if (far) { m.Box(p, Vector2.UnitX, r * .85f, r * .85f, r * .45f, Clear, front ? Mat.HeadLamp : Mat.TailLamp); return; } if (simple) { float s = front ? -1 : 1; m.Cylinder(p + X(0, 0, -s * r * .5f), p + X(0, 0, s * r * .30f), r * 1.22f, r * 1.22f, 16, front ? Clear : Dark, front ? Mat.Paint : Mat.Solid); m.Blob(p + X(0, 0, s * r * .25f), X(r, r, r * .55f), 2, Clear, front ? Mat.HeadLamp : Mat.TailLamp); return; } FineLamp(m, p, r, front); }
     /// A lip that follows the wheel arch.
     static void Arch(MeshBuilder m, float sd, float x, float y, float z, float r, float wide, float thick, uint col, Mat mat, float from = -.05f, float to = 1.05f)
