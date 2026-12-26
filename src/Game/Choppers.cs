@@ -22,12 +22,12 @@ public sealed class Choppers : Feature
     /// How high the ground or a roof is under a spot.
     float Under(Vector2 p) { foreach (var q in Pads) if (Vector2.DistanceSquared(q.at, p) < 30) return Deck(q.at); return Sim.World.ShellAt(p) is { } s ? s.Eave + 2.6f : MathF.Max(Sim.Map.Ground(p), Sim.Map.Terrain(p.X, p.Y)); }
     /// The pads are built up level, clear of the highest bit of ground they stand on.
-    float Deck(Vector2 p) { if (!decks.TryGetValue(p, out float y)) { y = -1e9f; for (int i = 0; i < 16; i++) y = MathF.Max(y, Sim.Map.Ground(p + M.Fwd(i * M.Tau / 16) * 5)); decks[p] = y += .12f; } return y; } readonly Dictionary<Vector2, float> decks = new(); Vector2 P2 => new(At.X, At.Z);
+    float Deck(Vector2 p) { if (!decks.TryGetValue(p, out float y)) { y = -1e9f; for (int i = 0; i < 72; i++) { var q = p + M.Fwd(i * M.Tau / 24) * (2.4f + i / 24 * 2.4f); y = MathF.Max(y, MathF.Max(Sim.Map.Ground(q), Sim.Map.Terrain(q.X, q.Y))); } decks[p] = y += .16f; } return y; } readonly Dictionary<Vector2, float> decks = new(); Vector2 P2 => new(At.X, At.Z);
     public bool Landed => Flying && At.Y - Under(P2) < .12f && V.Length() < 1.2f;
     public override bool Use()
     {
         if (List != null) return true; if (Flying) { if (Drop != null && !falling && Course < 0 && At.Y - Under(P2) > 5) { Release(); return true; } if (Landed && Sim.World.ShellAt(P2) == null) Down(); else Say(Landed ? "Not on a roof. Find some ground" : "Land first"); return true; }
-        if (near < 0 || !Free || Car != null) return false; int pad = near; Show(new($"{Pads[pad].name} helipad", () =>
+        if (near < 0 || !Air || Car != null) return false; int pad = near; Show(new($"{Pads[pad].name} helipad", () =>
         {
             var l = new List<Pick>(); for (int i = 0; i < All.Length; i++) { int k = i; var c = All[i]; l.Add(new($"Fly the {c.Name}", Owns(k) ? "yours" : k == 0 || Owns(k) ? $"£{Hire}" : "not yours", Owns(k) || k == 0 && Sim.Cash >= Hire, () => { if (!Owns(k)) Sim.Cash -= Hire; hired = !Owns(k); Shut(); Up(k, pad); }, null, c.Good)); if (!Owns(k)) l.Add(new($"Buy the {c.Name}", $"£{c.Price:n0}", Sim.Cash >= c.Price, () => Buy(k), null, c.Good)); }
             return l;
@@ -40,7 +40,9 @@ public sealed class Choppers : Feature
     }
     /// Out you get.
     public void Down() { Flying = false; Sim.Flying = false; Sim.Seated = false; if (Sim.Doing == Name) Sim.Doing = null; Sim.Audio.Rotor = 0; Course = -1; Drop = null; falling = false; var p = P2 + M.Right(Yaw) * 2.6f; p += Sim.Map.Push(p, .4f); Sim.MoveTo(p); Sim.LookYaw = Sim.Yaw = Yaw; Sim.Vel = default; }
-    void Next() { Drop = null; for (int i = 0; i < 40 && Drop == null; i++) { var q = P2 + M.Fwd(Random(0, M.Tau)) * Random(170, 620); if (MathF.Abs(q.X) < Sim.Map.HX - 60 && MathF.Abs(q.Y) < Sim.Map.HZ - 60 && Sim.World.ShellAt(q) == null && Sim.Map.Push(q, 5) == Vector2.Zero && !Sim.NearSchool(q, 110)) Drop = q; } dropT = 0; }
+    /// Work that isn't on a clock with a car in it can be done from the air.
+    bool Air => Free || Sim.Playing && Sim.Doing == null && !Sim.Wanted && !Sim.Frozen && Sim.Race == null && Sim.Job is { Side: true, Cab: false };
+    void Next() { Drop = null; if (Sim.Job != null) return; for (int i = 0; i < 40 && Drop == null; i++) { var q = P2 + M.Fwd(Random(0, M.Tau)) * Random(170, 620); if (MathF.Abs(q.X) < Sim.Map.HX - 60 && MathF.Abs(q.Y) < Sim.Map.HZ - 60 && Sim.World.ShellAt(q) == null && Sim.Map.Push(q, 5) == Vector2.Zero && !Sim.NearSchool(q, 110)) Drop = q; } dropT = 0; }
     void Release() { falling = true; parcel = At - new Vector3(0, 1.2f, 0); dropV = new(V.X, V.Z); fall = MathF.Min(0, V.Y); }
     void Landed_()
     {
@@ -64,7 +66,7 @@ public sealed class Choppers : Feature
         spin += dt * (Flying ? 34 : 0); near = -1; if (Shown > 0) Shown -= dt; if (Browse(dt)) return; if (!Sim.Playing) { if (Flying) Down(); return; }
         if (!Flying)
         {
-            for (int i = 0; i < Pads.Count; i++) { if (!Close(Pads[i].at, 7)) continue; if (Car == null) { var d = Player - Pads[i].at; if (d.Length() < 1.7f) Sim.Pos = Pads[i].at + M.Norm(d + new Vector2(.01f, 0)) * 1.7f; if (Free) { near = i; Offer("Look at the helicopters"); } } else if (Free) Offer("Get out to fly"); } return;
+            for (int i = 0; i < Pads.Count; i++) { if (!Close(Pads[i].at, 7)) continue; if (Car == null) { var d = Player - Pads[i].at; if (d.Length() < 1.7f) Sim.Pos = Pads[i].at + M.Norm(d + new Vector2(.01f, 0)) * 1.7f; if (Air) { near = i; Offer("Look at the helicopters"); } } else if (Free) Offer("Get out to fly"); } return;
         }
         if (Now.Use && grace <= 0) { Use(); if (!Flying) return; } Fly(dt);
     }
@@ -112,7 +114,7 @@ public sealed class Choppers : Feature
     int Best_ => Owns(2) ? 2 : Owns(1) ? 1 : 0;
     public override void Draw()
     {
-        if (!Sim.Playing) return; for (int i = 0; i < Pads.Count; i++) { var p = Pads[i].at; if (!Close(p, 420)) continue; float up = Deck(p) - Sim.Map.Terrain(p.X, p.Y); Shape("helipad", PadShape, p, 0, up - .1f); if (!(Flying && Pad == i) && Close(p, 260)) Machine((Best_ + i) % (Best_ + 1), On(p, up), i * 1.3f, 0, 0, i, All[(Best_ + i) % (Best_ + 1)].Paint); if (Close(p, 60) && !Flying) Label(On(p, 5 + up), Pads[i].name + " helipad", 26); }
+        if (!Sim.Playing) return; for (int i = 0; i < Pads.Count; i++) { var p = Pads[i].at; if (!Close(p, 420)) continue; float up = Deck(p) - Sim.Map.Terrain(p.X, p.Y); Shape("helipad", PadShape, p, 0, up - .06f); if (!(Flying && Pad == i) && Close(p, 260)) Machine((Best_ + i) % (Best_ + 1), On(p, up), i * 1.3f, 0, 0, i, All[(Best_ + i) % (Best_ + 1)].Paint); if (Close(p, 60) && !Flying) Label(On(p, 5 + up), Pads[i].name + " helipad", 26); }
         if (!Flying) return; Machine(Kind, At + new Vector3(0, .05f, 0), Yaw, tiltX, tiltZ, spin, Now_.Paint); if (falling) Shape("air parcel", Crate, Matrix4x4.CreateRotationY(parcel.Y * .4f) * Matrix4x4.CreateTranslation(parcel)); else if (Drop != null && Course < 0 && At.Y - Under(P2) > 1) Shape("air parcel", Crate, Matrix4x4.CreateRotationY(-Yaw) * Matrix4x4.CreateTranslation(At + new Vector3(-V.X * .02f, -.55f, -V.Z * .02f)));
         if (Course >= 0) { for (int i = Gate; i < Math.Min(Rings.Count, Gate + 4); i++) { var a = Rings[i]; var from = i > 0 ? Rings[i - 1] : At; Hoop(a, i == Gate ? 6.2f : 5.4f, i == Gate ? new(1, .75f, .1f) : new(.2f, .75f, 1), true, M.Yaw(new(a.X - from.X, a.Z - from.Z))); } }
         else if (Drop is { } d && Close(d, 700)) { float s = 1 + .06f * MathF.Sin(Clock * 4); var col = new Vector3(1, .25f, .45f); Hoop(On(d, .15f), 7 * s, col); Hoop(On(d, .15f), 3 * s, new(1, .8f, .2f)); Post(On(d), 60, .35f, col); }

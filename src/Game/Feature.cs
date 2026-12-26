@@ -23,7 +23,7 @@ public sealed partial class Sim
     public void Raises<T>(T what) where T : notnull => Modules.Raise(what); public Controls Pressing => now; /// The name of whichever add-on has the player's attention, if one does.
     public string? Doing; public readonly List<Feature> Features = new();
     /// Loaded once, after the built-in systems. Each one stands alone: take a line out and the rest still work.
-    void AddOns() { foreach (var f in new Feature[] { new Chatter(), new Wireless(), new Deliveries(), new Trials(), new Derby(), new Pursuit(), new Choppers(), new Detective(), new Routines(), new Events(), new PubGames(), new Looks(), new Scenes(), new Arrival(), new Mates(), new Homes_(), new Heists(), new Chopshop(), new Together() }) { Features.Add(f); Modules.Add(f); } }
+    void AddOns() { foreach (var f in new Feature[] { new Chatter(), new Wireless(), new Deliveries(), new Trials(), new Derby(), new Pursuit(), new Choppers(), new Detective(), new Routines(), new Events(), new PubGames(), new Looks(), new Scenes(), new Arrival(), new Mates(), new Finds(), new Tales(), new Homes_(), new Heists(), new Chopshop(), new Together() }) { Features.Add(f); Modules.Add(f); } }
     public T Add_On<T>() where T : Feature => Features.OfType<T>().First();
     /// Somebody says something out loud. Lines are mumbled to the rhythm of the words.
     public void Speak(string text, float pitch, float vol, float force = .3f, int seed = 1, bool radio = false) { if (vol < .01f) return; var a = Audio; Task.Run(() => a.Speak(Voice.Say(text, pitch, force, 1, seed), vol, radio)); }

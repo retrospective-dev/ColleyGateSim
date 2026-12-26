@@ -21,7 +21,7 @@ public sealed partial class App
     void TalkHud(float W, float H)
     {
         var j = sim.Talking!; float w = MathF.Min(900, W - 80), x = W / 2 - w / 2, y = H - 220; ui.Brush(x, y, w, 150, Panel); float nw = ui.BrushWidth(sim.Giver.Name, 38) + 50; ui.Brush(x + 26, y - 34, nw, 54, Gold); ui.BrushText(sim.Giver.Name, x + 26 + nw / 2, y - 30, 38, M.Hex(0xfdf6e3), .5f); float sz = 30; string t = j.Lines[Math.Min(sim.Line, j.Lines.Length - 1)]; while (ui.BrushWidth(t, sz) > w - 70 && sz > 16) sz -= 1; ui.BrushText(t, x + 36, y + 46 - (sz - 30) / 2, sz, Ink);
-        ui.Text(sim.Line < j.Lines.Length - 1 ? Prompt.Or("E  Next     Esc  Not now", "A  Next     B  Not now") : $"{Prompt.Or("E", "A")}  Do it for £{sim.PrizeOf(sim.NextJob)}     {Prompt.Or("Esc", "B")}  Not now", x + w - 30, y + 112, 17, Dim, 1); Outline(j.Name, W / 2, 44, 60, M.Hex(0xffd21f));
+        ui.Text(sim.Line < j.Lines.Length - 1 ? Prompt.Or("E  Next     Esc  Not now", "A  Next     B  Not now") : $"{Prompt.Or("E", "A")}  Do it for £{(sim.Speaker != null ? j.Prize : sim.PrizeOf(sim.NextJob)):n0}     {Prompt.Or("Esc", "B")}  Not now", x + w - 30, y + 112, 17, Dim, 1); Outline(j.Name, W / 2, 44, 60, M.Hex(0xffd21f));
     }
     void JobHud(float W, float H)
     {

@@ -50,7 +50,7 @@ public sealed partial class Sim
         new("Planning Permission", 3, 2500, ["That's it. He's finished, and he knows it.", "He's making a run for it with the whole high street fund.", "Everybody's money, that is. Go and get it back."], [new(Do.Tail, "Don't lose Rupert Slick", Estate, 20, 0, CarKind.Sports, "Slick"), new(Do.Wreck, "Wreck his car", Estate, 0, 1, CarKind.Sports, "Slick"), new(Do.Brawl, "Deal with his minders", default, 0, 9, Who: "HLBHTLBHL"), new(Do.Nab, "Catch Rupert Slick", Who: "Slick"), new(Do.Go, "Take everybody's money home", new(-90, -40), 9)], "Not one brick, bab. He never got one brick.")];
 
     public readonly List<Local> Locals = new(); public int Story; public Active? Job; public Job? Talking; public bool Closing; public int Line; public (string title, string why, int index, float t)? Failed; public (string title, int prize, float t, string after)? Passed; Vehicle? loaner;
-    public int NextJob => Story % Jobs.Length; public Local Giver => Locals[Jobs[NextJob].Who]; public int PrizeOf(int i) => Story >= Jobs.Length ? Jobs[i].Prize / 2 : Jobs[i].Prize;
+    public int NextJob => Story % Jobs.Length; public Local Giver => Talking != null && Speaker != null ? Speaker : Locals[Jobs[NextJob].Who]; public int PrizeOf(int i) => Story >= Jobs.Length ? Jobs[i].Prize / 2 : Jobs[i].Prize;
 
     (Vector2 at, Vector2 dir) RoadAt(Vector2 near) { var (e, s, _) = Roads.Nearest(near, 4); var ed = Map.Edges[e]; var p = new Path(ed.Pts).Pos(M.Clamp(s, 3, MathF.Max(3, ed.Len - 3)), out var d); return (p, d); }
     /// Somewhere to stand at the side of a road, with a kerb to pull up at, as near as can be.
@@ -68,12 +68,12 @@ public sealed partial class Sim
         }
     }
     public Local? JobHere() { if (!Playing || Opening || Job != null || Race != null || Wanted || Frozen || Inside || Talking != null || Failed != null || Duty) return null; var g = Giver; float r = Car != null ? 8 : 2.4f; return Vector2.DistanceSquared(g.At, Focus) < r * r && (Car == null || Car.Speed < 4) ? g : null; }
-    public void Talk() { if (JobHere() == null) return; Talking = Jobs[NextJob]; Line = 0; Recite(); Closing = false; if (Car != null) Car.Vel = default; Vel = default; }
-    void Recite() { var g = Giver; Speak(Talking!.Lines[Line], g.Name is "Beryl" or "Dinah" or "Nush" ? 205 : g.Name == "Daz" ? 150 : 108, .7f, .2f, g.Name.Length * 7); }
+    public void Talk() { if (JobHere() == null) return; Speaker = null; agreed = null; Talking = Jobs[NextJob]; Line = 0; Recite(); Closing = false; if (Car != null) Car.Vel = default; Vel = default; }
+    void Recite() { var g = Giver; Speak(Talking!.Lines[Line], Speaker != null ? voice : g.Name is "Beryl" or "Dinah" or "Nush" ? 205 : g.Name == "Daz" ? 150 : 108, .7f, .2f, g.Name.Length * 7); }
     /// Next line of the conversation; the last one starts the job.
     public void Hear()
     {
-        if (Talking is not { } j) return; if (Closing) { Talking = null; return; } if (++Line < j.Lines.Length) { Recite(); return; } Talking = null; Begin(NextJob);
+        if (Talking is not { } j) return; if (Closing) { Talking = null; return; } if (++Line < j.Lines.Length) { Recite(); return; } Talking = null; if (agreed is { } go) { agreed = null; Speaker = null; go(); } else Begin(NextJob);
     }
     public void Begin(int i)
     {
@@ -95,7 +95,7 @@ public sealed partial class Sim
             case Do.Carry: a.Load = 1; a.Clock = 30 + Length(Focus, a.Goal) / s.Pace; foreach (var l in Locals) if (Vector2.Distance(l.At, a.Goal) < 40) a.Goal = l.Kerb; break;
             case Do.Hold: a.Clock = -1; a.Left = s.N; a.Foes = []; a.Sent = 0; a.Paint = Suit; break;
             case Do.Smash: a.Got = 0; Smashed = 0; a.Clock = 150; break;
-            case Do.Tail: { var (at, dir) = Ahead(30); Spawn_(s, at, dir); if (Roads.Go(at, a.Goal, dir) is { } w) a.Dr!.Follow(w); a.Dr!.Top = s.Pace; break; }
+            case Do.Tail: { var (at, dir) = Ahead(30); /* on the way you would drive, never the next road over */ if (Roads.Go(Focus, a.Goal, Car?.F ?? default) is { Len: > 80 } mine) at = mine.Pos(38, out dir); Spawn_(s, at, dir); if (Roads.Go(at, a.Goal, dir) is { } w) a.Dr!.Follow(w); a.Dr!.Top = s.Pace; break; }
             case Do.Wreck: if (a.Target == null || a.Target.Wreck || a.Target.S.Kind != s.Kind) { var (at, dir) = Ahead(70); Spawn_(s, at, dir); } a.Dr!.Top = 17; a.Clock = 240; break;
             case Do.Beat: { var f = Car ?? Mine; var (at, dir) = Ahead(10); Spawn_(s, at, dir); a.Target!.Boost = 1; if (Roads.Go(at, a.Goal, dir) is { } w) a.Dr!.Follow(w); a.Dr!.Top = 24; break; }
             case Do.Lose: Offend(1.1f); Offend(1); break;
@@ -119,7 +119,7 @@ public sealed partial class Sim
     (float, float) Flee(float dt, IEnumerable<Vehicle> others)
     {
         var a = Job!; var d = a.Dr!; if (a.Banner > 1.2f && a.Now.What is not (Do.Wreck or Do.Stop)) return (0, 0); if (a.Now.What is Do.Wreck or Do.Stop) { float full = a.Now.What == Do.Stop ? a.Now.Pace : 18; float gap = Vector2.Distance(Focus, d.V.Pos); d.Top = gap > 160 ? 9 : gap > 70 ? 14 : full; if (d.P == null || d.D > d.P.Len - 25) { var goals = new[] { HighSt, Banners, Colman, Overend, CLane, Beech }; if (Roads.Go(d.V.Pos, RoadAt(goals[rnd.Next(goals.Length)]).at, d.V.F) is { Len: > 60 } w) d.Follow(w); } } else if (a.Now.What == Do.Tail) { float gap = Vector2.Distance(Focus, d.V.Pos); d.Top = a.Now.Pace * (gap > 105 ? .3f : gap > 75 ? .6f : gap > 50 ? .85f : 1); }
-        if (a.Now.What == Do.Beat && a.Way is { } mw && d.P is { } dp) { float lead = mw.Len - (dp.Len - d.D); d.Top = M.Clamp(23.5f - lead / 18, 17, 28); } // eases off in front, digs in behind
+        if (a.Now.What == Do.Beat && a.Way is { } mw && d.P is { } dp) { float lead = mw.Len - (dp.Len - d.D); d.Top = M.Clamp(23.5f - lead / 11, 14, 28); } // eases off in front, digs in behind
         if (d.P == null || d.D > d.P.Len - 6) return (d.V.Speed > .5f ? -.5f : 0, 0); return d.Think(dt, null, others);
     }
     void Missions(float dt)
@@ -132,8 +132,8 @@ public sealed partial class Sim
         if ((a.WayT -= dt) <= 0) { a.WayT = 1.5f; var to = Aim(); a.Way = to is { } g && Vector2.Distance(g, me) > 25 ? Roads.Go(me, g, Car?.F ?? default) : null; }
         switch (s.What)
         {
-            case Do.Go: if ((Vector2.Distance(me, a.Goal) < (Car != null ? 7 : 4) || a.Side && Car == null && Vector2.Distance(me, s.To) < 5) && (Car == null ? !a.Cab : Car.Speed < 9) && right) Next(); break;
-            case Do.Collect: for (int i = a.Things.Count - 1; i >= 0; i--) if (right && Vector2.Distance(me, a.Things[i]) < (Car != null ? 3.4f : 1.6f)) { a.Things.RemoveAt(i); a.Got++; a.WayT = 0; Audio.Coin(); Show(FxKind.Pow, On(me, 2.4f), default, .9f, $"{a.Got} OF {s.N}"); } if (a.Things.Count == 0) Next(); break;
+            case Do.Go: if ((Vector2.Distance(me, a.Goal) < (Car != null ? 7 : 4) || a.Side && Car == null && Vector2.Distance(me, s.To) < 5 || Flying && !a.Cab && Vector2.Distance(me, a.Goal) < 14) && (Car == null ? !a.Cab : Car.Speed < 9) && right) Next(); break;
+            case Do.Collect: for (int i = a.Things.Count - 1; i >= 0; i--) if (right && Vector2.Distance(me, a.Things[i]) < (Car != null ? 3.4f : Flying ? 8 : 1.6f)) { a.Things.RemoveAt(i); a.Got++; a.WayT = 0; Audio.Coin(); Show(FxKind.Pow, On(me, 2.4f), default, .9f, $"{a.Got} OF {s.N}"); } if (a.Things.Count == 0) Next(); break;
             case Do.Boards: if ((a.Got = BoardsDown) >= s.N || Hoardings.All(h => h.Down)) Next(); break;
             case Do.Flash: if ((a.Got = Flashes) >= s.N) Next(); break;
             case Do.Drift: a.Got = (int)(Slid + DriftShown); if (a.Got >= s.N) Next(); break;

@@ -75,7 +75,7 @@ public sealed partial class Sim
     public int Smashed;
     void Smash(Junk j, Vector2 push)
     {
-        j.Gone = 100; Smashed++; Bits.Add(new() { At = On(j.At, .5f), Vel = new(push.X, 3.5f + MathF.Min(push.Length() * .25f, 5), push.Y), Kind = j.Kind, Col = new(j.Yaw, 0, 0) }); int n = j.Kind switch { 0 => 3 + rnd.Next(5), 1 => 1 + rnd.Next(4), _ => 1 }; for (int i = 0; i < Math.Min(n, 5); i++) { float a = i * 2.4f; Bits.Add(new() { At = On(j.At, .7f), Vel = new(push.X * .5f + MathF.Cos(a) * 2.4f, 5 + i * .5f, push.Y * .5f + MathF.Sin(a) * 2.4f), Kind = 3 }); }
+        j.Gone = 100; Smashed++; Tally("Smashed", 1); Bits.Add(new() { At = On(j.At, .5f), Vel = new(push.X, 3.5f + MathF.Min(push.Length() * .25f, 5), push.Y), Kind = j.Kind, Col = new(j.Yaw, 0, 0) }); int n = j.Kind switch { 0 => 3 + rnd.Next(5), 1 => 1 + rnd.Next(4), _ => 1 }; for (int i = 0; i < Math.Min(n, 5); i++) { float a = i * 2.4f; Bits.Add(new() { At = On(j.At, .7f), Vel = new(push.X * .5f + MathF.Cos(a) * 2.4f, 5 + i * .5f, push.Y * .5f + MathF.Sin(a) * 2.4f), Kind = 3 }); }
         Coins(j.At, n); Audio.Thud(.28f);
     }
     void Clutter(float dt)

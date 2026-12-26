@@ -18,11 +18,12 @@ public static class MissionTest
         }
         for (int i = 0; i < Sim.Jobs.Length; i++) if (only < 0 || only == i) Play(check, s, i);
     }
-    static void Play(Action<string, bool, string> check, Sim s, int i)
+    static void Play(Action<string, bool, string> check, Sim s, int i) => Play(check, s, $"job {i + 1}", Sim.Jobs[i], () => { s.Story = i; return s.Giver; }, () => { s.Talk(); while (s.Talking != null) s.Hear(); }, () => s.Story == i + 1);
+    public static void Play(Action<string, bool, string> check, Sim s, string label, Job j, Func<Local> who, Action begin, Func<bool> counted)
     {
-        var j = Sim.Jobs[i]; string log = ""; bool done = false; float t = 0; int go = 0; for (; go < 3 && !done; go++)
+        string log = ""; bool done = false; float t = 0; int go = 0; for (; go < 3 && !done; go++)
         {
-            s.Story = i; s.Police.Clear(); s.Wanted = false; s.Heat = 0; s.Hp = 100; s.Failed = null; for (int k = 0; k < 300 && s.Frozen; k++) s.Update(dt, default, false); s.Failed = null; s.Hp = 100; var g = s.Giver; if (s.Car != null) { s.Car.Vel = default; s.Unpark(s.Car); s.Car = null; } var v = new Vehicle(Models.Spec(j.Needs ?? CarKind.Sports), g.Kerb, g.KerbYaw, new(1, 0, 0)); v.Snap(s.Map); s.Enter(v); s.MoveTo(g.Kerb); s.Fill(); int cash = s.Cash; s.Talk(); while (s.Talking != null) s.Hear(); if (s.Job == null) { log += "would not start: " + s.Toast; break; }
+            s.Police.Clear(); s.Wanted = false; s.Heat = 0; s.Hp = 100; s.Failed = null; for (int k = 0; k < 300 && s.Frozen; k++) s.Update(dt, default, false); s.Failed = null; s.Hp = 100; s.Passed = null; var g = who(); if (s.Car != null) { s.Car.Vel = default; s.Unpark(s.Car); s.Car = null; } var v = new Vehicle(Models.Spec(j.Needs ?? CarKind.Sports), g.Kerb, g.KerbYaw, new(1, 0, 0)); v.Snap(s.Map); s.Enter(v); s.MoveTo(g.Kerb); s.Fill(); int cash = s.Cash; begin(); if (s.Job == null) { log += "would not start: " + s.Toast; break; }
             var me = new Driver(s.Car!); float plan = 0, step = 0, near = 0; int was = 0; Vector2 goal = default; var rnd = new Random(go); t = 0; var hide = new List<Vector2>(Sim.Races.SelectMany(r => r.Via)); int hi = go; var fists = new Fighter(s, false); bool foot = false; float slide = 0, still = 0; Vector2 mark = default; int laps = 0; 
             while (s.Job is { } a && t < 480)
             {
@@ -49,8 +50,8 @@ public static class MissionTest
                 var (th, st) = me.Think(dt, straight, s.Traffic.Cars.Select(q => q.V).Where(q => q != a.Target && Vector2.Distance(q.Pos, s.Focus) < 50)); if (n.What == Do.Tail && d < 18) th = -.4f; if (n.What == Do.Drift) { if (slide <= 0 && s.Car!.Drift == 0) { var q = s.SpeedCams[laps++ % s.SpeedCams.Count]; s.MoveTo(q.Road - q.Dir * 14); s.Car.Yaw = M.Yaw(q.Dir); s.Car.Vel = q.Dir * 19; slide = 2.6f; } slide -= dt; th = 1; float sw = slide > 1.9f ? 1 : MathF.Sin(slide * 4); st = slide < .5f ? 0 : sw; } bool stuck = n.What != Do.Drift && (me.Idle > 9 || still > 9); if (Vector2.Distance(s.Focus, mark) > 5) { mark = s.Focus; still = 0; } else still += dt; if (stuck) still = 0; if (stuck) { s.ResetCar(); me = new Driver(s.Car!); plan = 0; }
                 s.Update(dt, new() { Move = new(st, th), Boost = n.What is Do.Wreck or Do.Beat && d > 30, Hand = n.What == Do.Drift && slide > .5f && s.Car.Speed > 8 }, false); t += dt;
             }
-            done = s.Passed is { } p && p.title == j.Name && s.Story == i + 1 && s.Cash >= cash; if (!done) { log += $"[{(s.Failed is { } f ? f.why : $"unfinished at step {was}, {s.Job?.Now.Text}")} after {t:0} s] "; s.QuitJob(); }
+            done = s.Passed is { } p && p.title == j.Name && counted() && s.Cash >= cash; if (!done) { log += $"[{(s.Failed is { } f ? f.why : $"unfinished at step {was}, {s.Job?.Now.Text ?? s.Toast}")} after {t:0} s] "; s.QuitJob(); }
         }
-        check($"job {i + 1}, {j.Name}", done, done ? $"done in {t:0} s on go {go}, £{j.Prize} {log}" : log);
+        check($"{label}, {j.Name}", done, done ? $"done in {t:0} s on go {go}, £{j.Prize} {log}" : log);
     }
 }

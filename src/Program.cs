@@ -4,7 +4,7 @@ CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = CultureIn
 System.Runtime.GCSettings.LatencyMode = System.Runtime.GCLatencyMode.SustainedLowLatency; // tidy memory up alongside the game instead of stopping it
 try
 {
-    if (args.Contains("--selftest")) return SelfTest.Run(new[] { "engine", "town", "inside", "walk", "reach", "action", "empire", "turf", "extras", "more", "pad", "race", "jobs", "scripts", "update" }.FirstOrDefault(x => args.Contains("--" + x)));
+    if (args.Contains("--selftest")) return SelfTest.Run(new[] { "engine", "town", "inside", "walk", "reach", "action", "empire", "turf", "extras", "more", "pad", "race", "jobs", "tales", "scripts", "update" }.FirstOrDefault(x => args.Contains("--" + x)));
     if (args.Contains("--achievements")) { foreach (var f in Sim.AllFeats) Console.WriteLine($"{Steam.Id(f.Name)}\t{f.Name}\t{f.How}"); return 0; }
     if (args.Contains("--update")) return Updates.Run(args);
     if (args.Contains("--editor")) return EditorMain.Run(args);

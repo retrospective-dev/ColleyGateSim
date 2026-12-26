@@ -8,7 +8,7 @@ namespace ColleyGate.Game;
 /// Everything outside play: the loading screen, the title, the pause menu and their pages.
 public sealed partial class App
 {
-    enum Screen { Press, Main, Pause, New, Together, Options, Picture, Sound, Handling, Game, Keys, Updates, Saves }
+    enum Screen { Press, Main, Pause, New, Together, Options, Picture, Sound, Handling, Game, Keys, Updates, Saves, Progress }
     /// One line of a menu: a setting to turn left and right, or something to do.
     sealed record Row(string Name, Action? Go = null, Func<string>? Value = null, Action<int>? Turn = null, string Hint = "");
     readonly Stack<(Screen page, int sel)> pages = new(); readonly bool straight; public bool Again; bool quit, showLoading; Screen Page => pages.Count > 0 ? pages.Peek().page : Screen.Main;
@@ -94,9 +94,9 @@ public sealed partial class App
         {
             case Screen.Main:
                 if (set.Begun || sim.Cash > 0) { Do("Continue", () => Wipe(Begin), Progress); Do("Saved games", OpenSaves, $"Playing save {set.Slot} of {Settings.Slots}"); Do("New game", () => Open(Screen.New)); } else Do("Start", () => Wipe(Begin), "Your car's outside. Make a name for yourself");
-                Do("Multiplayer", () => Open(Screen.Together), "Up to 16 of you around town"); Do("Options", () => Open(Screen.Options)); Do("Achievements", () => feats = true, $"{sim.Feats.Count} of {Sim.AllFeats.Length}"); Do("Controls", () => Open(Screen.Keys)); if (updates != null) Do(new_ ? "Update ready" : "Updates", () => Open(Screen.Updates), UpdateLine); Do("Quit", () => quit = true); break;
+                if (sim.Playing) Do("Progress", () => Open(Screen.Progress), "Everything you've done and what's left"); Do("Multiplayer", () => Open(Screen.Together), "Up to 16 of you around town"); Do("Options", () => Open(Screen.Options)); Do("Achievements", () => feats = true, $"{sim.Feats.Count} of {Sim.AllFeats.Length}"); Do("Controls", () => Open(Screen.Keys)); if (updates != null) Do(new_ ? "Update ready" : "Updates", () => Open(Screen.Updates), UpdateLine); Do("Quit", () => quit = true); break;
             case Screen.Pause:
-                Do("Resume", Begin); if (sim.Opening) Do("Skip the opening", () => { Begin(); sim.Add_On<Arrival>().Skip(); }, "Go straight to the first job"); Do("Photo mode", StartPhoto, "Stop the town and take a picture"); Do("Options", () => Open(Screen.Options)); Do("Multiplayer", () => Open(Screen.Together)); Do("Achievements", () => feats = true); Do("Controls", () => Open(Screen.Keys)); if (new_) Do("Update ready", () => Open(Screen.Updates)); Do("Main menu", () => { Keep(); Wipe(() => ToTitle(false)); }); Do("Quit", () => quit = true); break;
+                Do("Resume", Begin); if (sim.Playing) Do("Progress", () => Open(Screen.Progress), "Everything you've done and what's left"); if (sim.Opening) Do("Skip the opening", () => { Begin(); sim.Add_On<Arrival>().Skip(); }, "Go straight to the first job"); Do("Photo mode", StartPhoto, "Stop the town and take a picture"); Do("Options", () => Open(Screen.Options)); Do("Multiplayer", () => Open(Screen.Together)); Do("Achievements", () => feats = true); Do("Controls", () => Open(Screen.Keys)); if (new_) Do("Update ready", () => Open(Screen.Updates)); Do("Main menu", () => { Keep(); Wipe(() => ToTitle(false)); }); Do("Quit", () => quit = true); break;
             case Screen.Saves: foreach (var (n, a, h) in SaveRows()) Do(n, a, h); break;
             case Screen.New: Do("No, keep my game", Back); Do("Yes, start again", () => Again = quit = true); break;
             case Screen.Together:
@@ -121,7 +121,7 @@ public sealed partial class App
     string Heading => Page switch { Screen.Pause => "Paused", Screen.New => "Start again?", Screen.Saves => "Saved games", Screen.Together => "Multiplayer", Screen.Handling => "Controls", Screen.Keys => "Controls", _ => Page.ToString() };
     /// Only the front of the title sits straight on the picture. Everything else gets a panel.
     bool Bare => title && Page == Screen.Main; float RowX => Bare ? 96 : 104; float RowW => Bare ? 400 : 500; float RowH(int n) => Bare ? 56 : MathF.Min(52, 520f / MathF.Max(n, 1));
-    float RowY(float H, int n) => Bare ? H - 118 - n * RowH(n) : Page == Screen.New ? 340 : Page == Screen.Updates ? 336 : Page == Screen.Keys ? H - 150 : 236;
+    float RowY(float H, int n) => Bare ? H - 118 - n * RowH(n) : Page == Screen.New ? 340 : Page == Screen.Updates ? 336 : Page == Screen.Keys ? H - 150 : Page == Screen.Progress ? H - 118 : 236;
 
     /// Takes one frame of menu input. True means the game should close.
     bool Menu(KeyboardState k, float dt)
@@ -153,11 +153,11 @@ public sealed partial class App
         if (Bare) { Logo(330, 208, .92f); }
         else
         {
-            ui.Rect(0, 0, W, H, M.Hex(0x15101a, title ? .28f : .45f)); bool wide = Page == Screen.Keys; float bottom = wide ? H - 60 : y + n * rh + 56; ui.Brush(56, 92, wide ? 940 : RowW + 100, bottom - 92, Panel); ui.BrushText(Heading, x - 4, 118, 78, Gold);
+            ui.Rect(0, 0, W, H, M.Hex(0x15101a, title ? .28f : .45f)); bool wide = Page is Screen.Keys or Screen.Progress; float bottom = wide ? H - 60 : y + n * rh + 56; ui.Brush(56, 92, Page == Screen.Progress ? ProgressW(W) : wide ? 940 : RowW + 100, bottom - 92, Panel); ui.BrushText(Heading, x - 4, 118, 78, Gold);
             if (Page == Screen.New) { ui.Text($"You'd lose {Progress}.", x, 236, 19, Ink); ui.Text("Cars and property too. Options and achievements stay.", x, 266, 17, Dim); ui.Text("To keep this game, use an empty slot in Saved games instead.", x, 292, 17, Dim); }
             if (Page == Screen.Updates) { ui.Text(UpdateLine, x, 236, 20, Ink); if (updates?.Now == Updater.Stage.Loading) { ui.Brush(x - 4, 270, RowW, 26, M.Hex(0xe6d5b0)); if (updates.Progress > .04f) ui.Brush(x, 274, (RowW - 10) * updates.Progress, 16, Gold); } else ui.Text(updates?.Now == Updater.Stage.Ready ? "It takes a few seconds, and your save is safe." : $"You have {Updates.Version}.", x, 268, 17, Dim); }
-            if (wide) for (int c = 0; c < 2; c++) { var help = c == 0 ? Keys1 : Pad1; float cx = x + c * 440; ui.Text(c == 0 ? "Keyboard and mouse" : "Controller", cx, 218, 21, Ink); for (int i = 0; i < help.Length; i++) { float cy = 256 + i * MathF.Min(36, (H - 440) / 13); ui.Text(help[i].Item1, cx, cy, 17, Gold); ui.Text(help[i].Item2, cx + 128, cy, 17, Ink); } }
-            if (Page == Screen.Pause && sim.Playing) Card(W - 420, 92);
+            if (Page == Screen.Keys) for (int c = 0; c < 2; c++) { var help = c == 0 ? Keys1 : Pad1; float cx = x + c * 440; ui.Text(c == 0 ? "Keyboard and mouse" : "Controller", cx, 218, 21, Ink); for (int i = 0; i < help.Length; i++) { float cy = 256 + i * MathF.Min(36, (H - 440) / help.Length); ui.Text(help[i].Item1, cx, cy, 17, Gold); ui.Text(help[i].Item2, cx + 128, cy, 17, Ink); } }
+            if (Page == Screen.Progress) ProgressPage(W, H);
         }
         for (int i = 0; i < n; i++)
         {
@@ -168,11 +168,5 @@ public sealed partial class App
         if (it[sel].Hint != "") { float hw = ui.Width(it[sel].Hint, 18) + 44; if (Bare) { ui.Brush(x - 24, H - 100, hw, 38, Night_); ui.Text(it[sel].Hint, x, H - 93, 18, Cream); } else ui.Text(it[sel].Hint, x, y + n * rh + 12, 17, Dim); }
         ui.Text(ver, W - 24, H - 34, 15, Cream, 1); if (title) ui.Text("Map data © OpenStreetMap contributors, Overture Maps. Terrain: Mapzen / AWS Terrain Tiles.", x - 20, H - 34, 13, M.Hex(0xfdf6e3, .85f)); if (sim.ToastT > 0) Outline(sim.Toast, W / 2, 34, 28, Sun);
         if (typing > 0) { ui.Rect(0, 0, W, H, M.Hex(0x15101a, .4f)); ui.Brush(W / 2 - 290, H / 2 - 96, 580, 192, Panel); ui.Text(typing == 1 ? "Host's address (add :port if it isn't 27750)" : "Your name", W / 2 - 236, H / 2 - 66, 18, Dim); ui.Rect(W / 2 - 240, H / 2 - 30, 480, 44, M.Hex(0xe6d5b0), 6); float te = ui.Text(typed, W / 2 - 228, H / 2 - 20, 22, Ink); ui.Rect(te + 2, H / 2 - 21, 2, 26, Gold); ui.Text(Prompt.Or("Enter to confirm, Esc to cancel", "D-pad: up and down for letters, right to add. A to confirm, B to cancel"), W / 2 - 236, H / 2 + 34, 14, Dim); }
-    }
-    /// How things stand, beside the pause menu.
-    void Card(float x, float y)
-    {
-        (string, string)[] l = [("Cash", $"£{sim.Cash:n0}"), ("Worth", $"£{sim.Worth:n0}"), ("Known as", sim.Title), ("Police", sim.Points > 0 || sim.Duty ? sim.RankName : "Not signed up"), ("Jobs", $"{Math.Min(sim.Story, Sim.Jobs.Length)} of {Sim.Jobs.Length}"), ("Races won", $"{sim.Won.Count} of {Sim.Races.Length}"), ("Cars", $"{sim.Owned.Count} of {Sim.Deals.Length}"), ("Golden gnomes", $"{sim.Found.Count} of {Sim.GnomeCount}"), ("The Grubbs", sim.Nev == 2 ? "Gone" : $"{sim.Places.Count(q => q.Crew)} places")];
-        ui.Brush(x, y, 364, 60 + l.Length * 34, Panel); for (int i = 0; i < l.Length; i++) { ui.Text(l[i].Item1, x + 34, y + 28 + i * 34, 18, Dim); ui.Text(l[i].Item2, x + 326, y + 28 + i * 34, 18, Ink, 1); }
     }
 }

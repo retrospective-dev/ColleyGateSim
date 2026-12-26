@@ -54,7 +54,7 @@ public sealed partial class App
     // ---- who holds what, on the map
     void Turf(Func<Vector2, Vector2> P, float k)
     {
-        foreach (var p in sim.Places) if (p.Price > 0 && (p.Mine || p.Crew)) { var c = P(p.At); float r = (p.Sort == Sort.House ? 45 : 85 + 15 * p.Level) * k; ui.Enso(c.X, c.Y, r, 1, p.Crew ? M.Hex(0x7a2fc0, .55f) : M.Hex(0x35c24a, .55f), true); }
+        foreach (var p in sim.Places) if (p.Price > 0 && (p.Mine || p.Crew)) { var c = P(p.At); float r = (p.Sort == Sort.House ? 45 : 85 + 15 * p.Level) * k; ui.Enso(c.X, c.Y, r, 1, p.Crew ? M.Hex(0x7a2fc0, .28f) : M.Hex(0x35c24a, .28f), true); }
     }
     void Closing(float W, float H)
     {
