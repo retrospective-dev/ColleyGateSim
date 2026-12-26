@@ -14,7 +14,7 @@ public static partial class MoreTest
     static void Tidy() { s.EndRace(); s.QuitJob(); s.Failed = null; s.Talking = null; s.Ringing = null; s.Heavies.Clear(); s.Heat = 0; s.Wanted = false; s.Police.Clear(); s.Doing = null; s.Hp = 100; Foot(); s.MoveTo(s.Start); Until(() => !s.Frozen, 12); s.Traffic.Cars.Clear(); }
     public static void Run(Action<string, bool, string> c, Sim sim)
     {
-        check = c; s = sim; s.Traffic.Target = 0; var only = Environment.GetEnvironmentVariable("MORE"); foreach (var m in typeof(MoreTest).GetMethods(System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Where(m => m.Name.StartsWith("T_")).OrderBy(m => m.Name)) if (only == null || only.Split(',').Contains(m.Name[2..])) { Tidy(); m.Invoke(null, null); }
+        check = c; s = sim; s.Traffic.Target = 0; var only = Environment.GetEnvironmentVariable("MORE"); foreach (var m in typeof(MoreTest).GetMethods(System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Where(m => m.Name.StartsWith("T_") || m.Name == Environment.GetEnvironmentVariable("MORE")).OrderBy(m => m.Name)) if (only == null || (only == m.Name || only.Split(',').Contains(m.Name[2..]))) { Tidy(); m.Invoke(null, null); }
     }
     static float[] Heard(Audio a, float secs) { var o = new List<float>(); var b = new short[2048]; while (o.Count < secs * Audio.Rate) { a.Mix(b); for (int i = 0; i < b.Length; i += 2) o.Add(b[i] / 32768f); } return [.. o]; }
     static float Loud(IEnumerable<float> x) => MathF.Sqrt(x.Average(v => v * v));
@@ -222,5 +222,20 @@ public static partial class MoreTest
     {
         var ids = Sim.AllFeats.Select(f => Steam.Id(f.Name)).ToList(); check("every achievement has its own Steam name", ids.Distinct().Count() == ids.Count && ids.All(i => i.Length is > 2 and < 64 && i.All(c => char.IsAsciiLetterOrDigit(c) || c == '_')), $"{ids.Count}, such as {ids[^1]}"); check("not a Steam copy", !Steam.Here() && Steam.Start() == null, "");
         if (Environment.GetEnvironmentVariable("FAKE_STEAM") is { } d) { var st = Steam.Start(d); check("talks to Steam's library", st != null, ""); st!.Sync(["Ton Up", "Leg It"], .1f); st.Sync(["Ton Up", "Leg It", "Leg It"], .1f); st.Dispose(); }
+    }
+}
+public static partial class MoreTest
+{
+    static void T_Choppers()
+    {
+        var f = s.Add_On<Choppers>(); check("helipads are on open ground", f.Pads.Count == 5 && f.Pads.All(p => s.World.ShellAt(p.at) == null && !s.NearSchool(p.at, 85)), string.Join(", ", f.Pads.Select(p => $"{p.name} {p.at.X:0},{p.at.Y:0}")));
+        s.Cash = 100; s.MoveTo(f.Pads[0].at + new Vector2(3, 0)); Wait(.1f); Use(); check("walking up shows what you can fly", f.Listing && !f.Choose("Fly the Town"), ""); check("hiring costs money", f.Choose("Fly the Bumble") && f.Flying && s.Cash == 60, $"£{s.Cash}"); float g = f.At.Y;
+        Wait(.6f); Wait(3, new() { Hand = true }); check("it climbs", f.At.Y > g + 14, $"{f.At.Y - g:0} m"); var from = f.At; Wait(4, new() { Move = new(0, 1) }); float gone = Vector3.Distance(from, f.At); check("and flies forward", gone > 45 && MathF.Abs(f.At.Y - from.Y) < 8, $"{gone:0} m"); Use(); check("no getting out up there", f.Flying, s.Toast);
+        // straight at a house
+        var h = s.World.Shells.First(q => q.Eave - q.Floor is > 4 and < 8 && Vector2.Distance(q.P[0], s.Start) < 200 && q.Len(0) > 6 && Enumerable.Range(1, 14).All(i => s.World.ShellAt(q.At(0, q.Len(0) / 2) + q.Out(0) * i) == null)); var wall = h.At(0, h.Len(0) / 2); var off = wall + h.Out(0) * 13; f.Put(new(off.X, h.Floor + 2, off.Y)); f.Yaw = M.Yaw(-h.Out(0)); float hull = f.Hull; bool inside = false; for (int i = 0; i < 60 * 5 && f.Flying; i++) { Tap(new() { Move = new(0, 1) }); inside |= f.Flying && s.World.ShellAt(new(f.At.X, f.At.Z)) == h && f.At.Y < h.Eave - 1; } check("walls stop it, and it hurts", !inside && f.Hull < hull, $"{hull - f.Hull:0} off");
+        if (!f.Flying) f.Up(0, 0); f.Put(new(f.Pads[0].at.X, s.Map.Ground(f.Pads[0].at) + 9, f.Pads[0].at.Y)); f.Hull = 100; Wait(9, new() { Aim = true }); check("it lands", f.Landed && f.Hull > 90, $"{f.Hull:0}"); Use(); check("and you get out", !f.Flying && s.Car == null && MathF.Abs(s.Y - s.Map.Ground(s.Pos)) < .5f && !s.Seated, "");
+        s.Cash = 50000; f.Buy(2); f.Up(2, 0); int cash = s.Cash; var d = f.Drop!.Value; f.Put(new(d.X, s.Map.Ground(d) + 20, d.Y)); Wait(.5f); Use(); Until(() => s.Cash != cash, 8); check("parcels land and pay", s.Cash > cash && f.Dropped == 1 && f.Drop != d, $"£{s.Cash - cash}"); for (int c = 0; c < Choppers.Courses.Length; c++)
+        { f.Begin(c); float len = 0; for (int i = 0; i < f.Rings.Count; i++) { var to = f.Rings[i]; for (int k = 0; k < 60 * 20 && f.Course == c && f.Gate == i; k++) { var v = to - (f.At + new Vector3(0, 1.2f, 0)); f.Hull = 100; f.Yaw = M.Yaw(new(v.X, v.Z)); float flat = new Vector2(v.X, v.Z).Length(); float need = v.Y; for (float ah = 0; ah < 45 && ah < flat; ah += 5) { var q = new Vector2(f.At.X, f.At.Z) + M.Fwd(f.Yaw) * ah; if (s.World.ShellAt(q) is { } sh) need = MathF.Max(need, sh.Eave + 5 - f.At.Y); } bool block = need > 2 && need > v.Y + 1; Tap(new() { Move = new(0, block ? .1f : flat < 25 ? MathF.Abs(v.Y) > 5 ? 0 : .35f : 1), Hand = need > 1 || f.V.Length() < 2 && flat > 12, Aim = need < -1 && f.V.Length() >= 2 }); } len++; } check($"{Choppers.Courses[c]} can be flown", f.Course < 0 && f.Best(c) > 0, $"{f.Best(c):0} s, medal {f.MedalOf(c)}, ring {f.Gate} of {f.Rings.Count}, at {f.At:0} v {f.V:0}, wants {f.Rings[Math.Min(f.Gate, f.Rings.Count - 1)]:0}, flying {f.Flying}, course {f.Course}"); }
+        f.Hull = 0; Wait(.1f); check("wrecking it puts you back on foot", !f.Flying && !s.Flying, s.Toast); s.Cash = 0;
     }
 }

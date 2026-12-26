@@ -7,7 +7,7 @@ public sealed record RaceDef(string Name, string Where, int Laps, int Prize, Vec
 public sealed class Rival(Vehicle v, string name) { public readonly Vehicle V = v; public readonly Driver Dr = new(v); public string Name = name; public float Done = -1, Lost; public bool Out; }
 public sealed class Race
 {
-    public RaceDef Def = null!; public Path P = null!; public readonly List<float> Gates = new(); public readonly List<Rival> Rivals = new(); public int Next; public float Count = 3.6f, Time, D, Lap, Close, Wrong; public int Place = 1; public float Finished = -1; public int Won; public bool Record;
+    public RaceDef Def = null!; public Path P = null!; public readonly List<float> Gates = new(); public readonly List<Rival> Rivals = new(); public int Next; public float Count = 3.6f, Time, D, Lap, Close, Wrong; public int Place = 1; public float Finished = -1; public int Won, Level; public bool Record; public Host? Host;
     public const float Grid = 30; public float End => P.Len - 12; public int LapNo => Def.Loop ? Math.Min(Def.Laps, 1 + (int)(MathF.Max(0, D - Grid) / Lap)) : 1;
 }
 
@@ -32,13 +32,13 @@ public sealed partial class Sim
             if (pts.Count < 3) return null; float lap = new Path(pts).Len; var all = new List<Vector2>(pts); for (int i = 1; i < d.Laps; i++) all.AddRange(pts.Skip(1)); if (d.Loop) { var one = new Path(pts); for (float s = 0; s < Game.Race.Grid + 14; s += 5) all.Add(one.Pos(s, out _)); } var path = Roads.Smooth(all, 8); if (d.Loop) lap = (path.Len - Game.Race.Grid - 12) / d.Laps; var at = path.Pos(Game.Race.Grid, out var dir); return (d, path, at, dir, lap);
         }
     }
-    public (RaceDef def, Path path, Vector2 at, Vector2 dir, float lap)? StartHere() { if (!Playing || Race != null || Wanted || Job != null || Duty) return null; foreach (var s in Starts) if (Vector2.DistanceSquared(s.at, Focus) < 64) return s; return null; }
+    public (RaceDef def, Path path, Vector2 at, Vector2 dir, float lap)? StartHere() => HostHere()?.Start;
     public void BeginRace((RaceDef def, Path path, Vector2 at, Vector2 dir, float lap) s)
     { if (Modules.Find("Races") is { Enabled: false }) { Say("Races are switched off"); return; }
-        if (Car == null || Car.Wreck) { Say("You need a car for this"); return; } EndRace(); var q = new Race { Def = s.def, P = s.path, Lap = s.lap }; float step = 110; int n = Math.Max(3, (int)((q.End - Game.Race.Grid) / step)); for (int i = 1; i <= n; i++) q.Gates.Add(M.Lerp(Game.Race.Grid, q.End, (float)i / n));
+        if (Car == null || Car.Wreck) { Say("You need a car for this"); return; } EndRace(); var host = Hosts.Find(h => h.Race == s.def.Name) ?? Hosts.Find(h => h.League && s.def.Name.StartsWith("Street League")); int level = host?.League == true ? Math.Min(9, (League - 1) / 3) : Math.Min(2, Wins(s.def.Name)); var q = new Race { Host = host, Level = level, Def = s.def, P = s.path, Lap = s.lap }; float step = 110; int n = Math.Max(3, (int)((q.End - Game.Race.Grid) / step)); for (int i = 1; i <= n; i++) q.Gates.Add(M.Lerp(Game.Race.Grid, q.End, (float)i / n));
         Vector2 Slot(int i, out Vector2 d) { var p = s.path.Pos(Game.Race.Grid - 3 - i / 2 * 6.5f, out d); return p + M.RightOf(d) * (i % 2 == 0 ? -1.6f : 1.6f); }
-        foreach (var t in Traffic.Cars.ToArray()) if (Vector2.Distance(t.V.Pos, s.at) < 45) Traffic.Take(t); foreach (var v in ParkedNear(s.at, 60).ToArray()) { for (float k = 2; k < Game.Race.Grid + 25; k += 3) if (Vector2.Distance(s.path.Pos(k, out _), v.Pos) < 3.4f) { Unpark(v); loose.Remove(v); break; } }
-        for (int i = 0; i < 5; i++) { var p = Slot(i, out var d); var v = new Vehicle(Models.Specs[(int)(i % 3 == 0 ? CarKind.Sports : i % 3 == 1 ? CarKind.Saloon : CarKind.Hatch)], p, M.Yaw(d), Paints[i]) { Boost = 1 }; v.Snap(Map); var r = new Rival(v, Names[(i * 3 + Rand(Names.Length)) % Names.Length]) { }; while (q.Rivals.Any(z => z.Name == r.Name)) r.Name = Names[Rand(Names.Length)]; r.Dr.Follow(s.path); r.Dr.Lane = i % 2 == 0 ? -1.3f : 1.3f; q.Rivals.Add(r); }
+        foreach (var t in Traffic.Cars.ToArray()) Traffic.Take(t); Traffic.Closed = true; foreach (var v in ParkedNear(s.at, 60).ToArray()) { for (float k = 2; k < Game.Race.Grid + 25; k += 3) if (Vector2.Distance(s.path.Pos(k, out _), v.Pos) < 3.4f) { Unpark(v); loose.Remove(v); break; } }
+        for (int i = 0; i < 5; i++) { var p = Slot(i, out var d); var v = new Vehicle(Models.Specs[(int)(i % 3 == 0 ? CarKind.Sports : i % 3 == 1 ? CarKind.Saloon : CarKind.Hatch)], p, M.Yaw(d), Paints[i]) { Boost = 1 }; if (i == 0 && host != null) v = new Vehicle(Models.Spec(host.Kind == CarKind.Estate ? CarKind.Saloon : host.Kind), p, M.Yaw(d), host.Paint) { Boost = 1 }; v.Snap(Map); var r = new Rival(v, Names[(i * 3 + Rand(Names.Length)) % Names.Length]) { }; if (i == 0 && host != null) r.Name = host.Name; while (q.Rivals.Any(z => z.Name == r.Name)) r.Name = Names[Rand(Names.Length)]; r.Dr.Follow(s.path); r.Dr.Lane = i % 2 == 0 ? -1.3f : 1.3f; q.Rivals.Add(r); }
         var me = Slot(5, out var md); Car.Pos = me; Car.Vel = default; Car.W = 0; Car.Drift = 0; Car.Yaw = M.Yaw(md); Car.Hp = MathF.Max(Car.Hp, 60); Car.Snap(Map); LookYaw = Car.Yaw; q.D = Game.Race.Grid - 16; q.Place = 6; Race = q; Traffic.Update(0, Focus, new(), null);
     }
     public void EndRace() { Race = null; }
@@ -54,11 +54,11 @@ public sealed partial class Sim
     }
     void Finish(Race r)
     {
-        r.Finished = 0; r.Place = 1 + r.Rivals.Count(q => !q.Out && q.Done >= 0); r.Won = r.Place switch { 1 => r.Def.Prize, 2 => r.Def.Prize / 2, 3 => r.Def.Prize / 4, _ => 0 }; if (!Best.TryGetValue(r.Def.Name, out float b) || r.Time < b) { Best[r.Def.Name] = r.Time; r.Record = true; } if (r.Won > 0) { Cash += r.Won; Audio.Coin(); } Say(r.Place == 1 ? "You won!" : $"Finished {Ordinal(r.Place)}"); if (r.Place == 1) WonRace(r.Def.Name); Modules.Raise(new RaceDone(r.Def.Name, r.Place, r.Time));
+        r.Finished = 0; r.Place = 1 + r.Rivals.Count(q => !q.Out && q.Done >= 0); r.Won = r.Place switch { 1 => Prize(r), 2 => Prize(r) / 2, 3 => Prize(r) / 4, _ => 0 }; int Prize(Race q) => q.Host?.League == true ? q.Def.Prize : Purse(q.Def, q.Level); if (r.Host?.League == true) r.Record = false; else if (!Best.TryGetValue(r.Def.Name, out float b) || r.Time < b) { Best[r.Def.Name] = r.Time; r.Record = true; } if (r.Won > 0) { Cash += r.Won; Audio.Coin(); } Say(r.Place == 1 ? "You won!" : $"Finished {Ordinal(r.Place)}"); if (r.Place == 1) { string key = "Race." + (r.Host?.League == true ? "League" : r.Def.Name); Modules.Saved[key] = Modules.Saved.GetValueOrDefault(key) + 1; if (r.Host?.League != true) WonRace(r.Def.Name); if (r.Host is { } hb) Say($"{hb.Name}: \"{hb.Beaten}\""); Dirty = true; } Modules.Raise(new RaceDone(r.Def.Name, r.Place, r.Time));
     }
     public static string Ordinal(int n) => n + (n switch { 1 => "st", 2 => "nd", 3 => "rd", _ => "th" });
     (float throttle, float steer) Drive(Rival q, float dt, IEnumerable<Vehicle> others)
     { // held at the line, then flat out, easing off when well ahead of the player and digging in when behind
-        var r = Race!; if (r.Count > 0 || q.Out) return (0, 0); float gap = r.D - q.Dr.D; if (q.Done >= 0) { q.Dr.Top = 0; return (q.V.Forward > .5f ? -.6f : 0, 0); } q.Dr.Skill = (q.V.S.Kind == CarKind.Hatch ? .98f : 1.08f) + M.Clamp(gap / 260, -.22f, .28f); q.Dr.Top = 31 + M.Clamp(gap / 14, -7, 8); q.Dr.Boost = gap > 25 && q.V.Speed > 8; if (q.Dr.Boost) q.V.Boost = MathF.Max(q.V.Boost, .2f); return q.Dr.Think(dt, null, others);
+        var r = Race!; if (r.Count > 0 || q.Out) return (0, 0); float gap = r.D - q.Dr.D; if (q.Done >= 0) { q.Dr.Top = 0; return (q.V.Forward > .5f ? -.6f : 0, 0); } q.Dr.Skill = (q.V.S.Kind == CarKind.Hatch ? .98f : 1.08f) + r.Level * (r.Host?.League == true ? .018f : .045f) + M.Clamp(gap / 260, -.22f, .28f); q.Dr.Top = 31 + r.Level * (r.Host?.League == true ? .5f : 1.2f) + M.Clamp(gap / 14, -7, 8); q.Dr.Boost = gap > 25 && q.V.Speed > 8; if (q.Dr.Boost) q.V.Boost = MathF.Max(q.V.Boost, .2f); return q.Dr.Think(dt, null, others);
     }
 }

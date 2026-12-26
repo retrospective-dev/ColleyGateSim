@@ -6,7 +6,7 @@ namespace ColleyGate.Game;
 public sealed class Traffic
 {
     public sealed class Car(Vehicle v) { public Vehicle V = v; public Path Cur = null!; public Path Lane = null!, Next = null!; public Path? Conn; public float D, Speed, Stun, Wait, YawOff; public Vector2 Off; public int Holding = -1; public float Sw, SwT, SwLeft; public bool Blocked, Gone; public float Scared; }
-    readonly Map map; readonly World world; readonly Dictionary<int, Path> lanes = new(); readonly Dictionary<(Path, Path), Path> conns = new(); readonly bool[] usable; public readonly List<Car> Cars = new(); readonly Dictionary<int, List<Car>> busy = new(); readonly Random r = new(11); public int Target = 70; public float Share = 1; public float Time; public int Completed;
+    readonly Map map; readonly World world; readonly Dictionary<int, Path> lanes = new(); readonly Dictionary<(Path, Path), Path> conns = new(); readonly bool[] usable; public readonly List<Car> Cars = new(); readonly Dictionary<int, List<Car>> busy = new(); readonly Random r = new(11); public int Target = 70; public bool Closed; public float Share = 1; public float Time; public int Completed;
     public static readonly Vector3[] Colours = [new(.78f, .79f, .8f), new(.12f, .12f, .13f), new(.42f, .44f, .47f), new(.9f, .9f, .88f), new(.12f, .2f, .42f), new(.55f, .07f, .08f), new(.25f, .27f, .3f), new(.15f, .33f, .5f), new(.1f, .24f, .17f), new(.75f, .32f, .08f), new(.6f, .55f, .42f)];
     public Traffic(Map m, World w)
     {
@@ -84,7 +84,7 @@ public sealed class Traffic
     public static (Vector2, Vector2, float, object) Obs(Vehicle v) => (v.Pos - v.F * (v.S.Len / 2 - .5f), v.Pos + v.F * (v.S.Len / 2 - .5f), .9f, v);
     public void Update(float dt, Vector2 focus, List<(Vector2 a, Vector2 b, float r, object o)> extra, Func<Vector2, bool>? hidden)
     {
-        Time += dt; for (int i = Cars.Count - 1; i >= 0; i--) { var c = Cars[i]; if (c.Gone || Vector2.Distance(c.V.Pos, focus) > 430) { c.Gone = true; Release(c); Cars.RemoveAt(i); } } if (Cars.Count < Target * Share) Spawn(focus, 60, 380, hidden);
+        Time += dt; for (int i = Cars.Count - 1; i >= 0; i--) { var c = Cars[i]; if (c.Gone || Vector2.Distance(c.V.Pos, focus) > 430) { c.Gone = true; Release(c); Cars.RemoveAt(i); } } if (!Closed && Cars.Count < Target * Share) Spawn(focus, 60, 380, hidden);
         var obs = new List<(Vector2 a, Vector2 b, float r, object o)>(extra); foreach (var c in Cars) obs.Add(Obs(c.V));
         foreach (var c in Cars)
         {
