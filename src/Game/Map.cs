@@ -53,7 +53,7 @@ public sealed partial class Map
             var e = Edges[i]; e.Pts = e.p.Select(q => new Vector2(q[0], q[1])).ToArray(); for (int k = 1; k < e.Pts.Length; k++) e.Len += Vector2.Distance(e.Pts[k - 1], e.Pts[k]);
             e.Rank = Array.IndexOf(rank, e.c); e.Drivable = e.Rank >= 0; if (e.Rank < 0) e.Rank = 9; if (e.Rank == 5) e.Rank = 6; At[e.a].Add(i); At[e.b].Add(i);
         }
-        foreach (var q in J.buildings) if (q.s != null) q.Signs = q.s.Select(x => (x[0].GetString()!, x[1].GetInt32())).ToArray(); foreach (var (n, i) in Sim.Units) if (J.buildings[i] is { Signs.Length: 0, d: >= 0 } u) u.Signs = [(n, u.d)];
+        foreach (var q in J.buildings) if (q.s != null) q.Signs = q.s.Select(x => (x[0].GetString()!, x[1].GetInt32())).ToArray(); foreach (var (n, i) in Sim.Units) if (J.buildings[i] is { Signs.Length: 0, d: >= 0 } u) u.Signs = [(n, u.d)]; ShopNames.Fill(J.buildings);
         for (int k = 0; k < J.buildings.Length; k++) { var q = J.buildings[k]; for (int i = 0; i < q.p.Length; i++) AddSeg(new(V(q.p[i]), V(q.p[(i + 1) % q.p.Length]), 99, k)); }
         foreach (var w in J.walls)
         { // in panels, so that a car can go through one of them

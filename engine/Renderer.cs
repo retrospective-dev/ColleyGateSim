@@ -34,7 +34,7 @@ public sealed class Renderer
     int w, h, msFbo, msColor, msNormal, msDepth, fbo, color, normal, depthTex; public float Ink = 1, Rush; public int Look; public bool Frame; public bool Dry; readonly int[] bFbo = new int[2], bTex = new int[2];
     public readonly Matrix4x4[] ShadowMat = new Matrix4x4[Cascades]; public Matrix4x4 View, Proj, ViewProj; public Vector3 Eye; public float Time, Scale = 1; /// Called as each part of a frame begins, when something is timing them.
     public Action<string>? Mark;
-    public readonly List<Light> Lights = new(); public Font Font = null!;
+    public readonly List<Light> Lights = new(); public Font Font = null!; public int SignTexture;
 
     public Renderer()
     {
@@ -121,7 +121,7 @@ public sealed class Renderer
     readonly Vector4[] lp = new Vector4[MaxLights], lc = new Vector4[MaxLights], ld = new Vector4[MaxLights]; public const int MaxLights = 28;
     void Common(Shader s, Sky k)
     {
-        s.Use(); s.Set("uVP", ViewProj); s.Set("uEye", Eye); s.Set("uTime", Time); s.Set("uShadow", 0); s.Set("uFont", 1); s.Set("uAlb", 4); s.Set("uTexOn", 0); s.Set("uSM", ShadowMat);
+        s.Use(); s.Set("uVP", ViewProj); s.Set("uEye", Eye); s.Set("uTime", Time); s.Set("uShadow", 0); s.Set("uFont", 1); s.Set("uFont2", 7); s.Set("uAlb", 4); s.Set("uTexOn", 0); s.Set("uSM", ShadowMat);
         s.Set("uSunDir", k.SunDir); s.Set("uSunCol", k.SunColor); s.Set("uZenith", k.Zenith); s.Set("uHorizon", k.Horizon); s.Set("uAmbient", k.Ambient); s.Set("uNight", k.Night); s.Set("uFog", k.FogDensity); s.Set("uWet", k.Wet); s.Set("uSnow", k.Snow); s.Set("uOut", k.Out); s.Set("uCloud", k.Cloud);
         s.Set("uIndoor", 0f); s.Set("uCutN", 0); s.Set("uPolyN", 0); s.Set("uNL", n); s.Set("uLP", lp, n); s.Set("uLC", lc, n); s.Set("uLD", ld, n);
     }
@@ -131,7 +131,7 @@ public sealed class Renderer
         frame++; Lights.Sort((a, b) => Vector3.DistanceSquared(a.Pos, Eye).CompareTo(Vector3.DistanceSquared(b.Pos, Eye))); n = Math.Min(Lights.Count, MaxLights); float fade = Lights.Count > MaxLights ? Vector3.Distance(Lights[MaxLights].Pos, Eye) : 1e9f; // the furthest fade out before they give way to nearer ones
         for (int i = 0; i < n; i++) { var l = Lights[i]; lp[i] = new(l.Pos, l.Range); lc[i] = new(l.Color, fade < 1e8f ? 1 - M.Smooth(fade * .75f, fade, Vector3.Distance(l.Pos, Eye)) : 1); ld[i] = new(l.Dir, l.Cone); }
         GL.BindFramebuffer(FramebufferTarget.Framebuffer, msFbo); GL.Viewport(0, 0, w, h); GL.ClearDepth(0); GL.ClearColor(0, 0, 0, 1); GL.Clear(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit); GL.DepthFunc(DepthFunction.Gequal);
-        GL.ActiveTexture(TextureUnit.Texture0); GL.BindTexture(TextureTarget.Texture2DArray, shadowTex); GL.ActiveTexture(TextureUnit.Texture1); GL.BindTexture(TextureTarget.Texture2D, Font.Texture); GL.ActiveTexture(TextureUnit.Texture0);
+        GL.ActiveTexture(TextureUnit.Texture0); GL.BindTexture(TextureTarget.Texture2DArray, shadowTex); GL.ActiveTexture(TextureUnit.Texture1); GL.BindTexture(TextureTarget.Texture2D, Font.Texture); if (SignTexture != 0) { GL.ActiveTexture(TextureUnit.Texture7); GL.BindTexture(TextureTarget.Texture2D, SignTexture); } GL.ActiveTexture(TextureUnit.Texture0);
         GL.Enable(EnableCap.SampleAlphaToCoverage); Common(scene, k); Common(sceneInst, k); Common(SceneSkin, k); draw(new Frustum(ViewProj), scene, sceneInst);
         GL.Disable(EnableCap.SampleAlphaToCoverage);
         // sky fills whatever is still at the far plane

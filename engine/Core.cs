@@ -56,6 +56,8 @@ public struct Vertex(Vector3 p, Vector3 n, Vector2 uv, uint c, Mat m)
 public sealed class MeshBuilder
 {
     public readonly List<Vertex> V = new(); public readonly List<uint> I = new();
+    /// For things only seen from far off: rounded boxes come out square and curves get few sides.
+    public bool Rough;
     public void Tri(Vector3 a, Vector3 b, Vector3 c, uint col, Mat m, Vector2 ua = default, Vector2 ub = default, Vector2 uc = default)
     {
         var n = Vector3.Cross(b - a, c - a); float l = n.Length(); if (l < 1e-7f) return; n /= l;
@@ -84,7 +86,7 @@ public sealed class MeshBuilder
     /// A box with its edges rounded off by `rad`; more `seg` is rounder.
     public void Soft(Vector3 c, Vector2 axis, float hx, float hy, float hz, float rad, uint col, Mat m, int seg = 2)
     {
-        float least = MathF.Min(hx, MathF.Min(hy, hz)); if (least < .012f || rad < .003f) { Box(c, axis, hx, hy, hz, col, m, true); return; } rad = MathF.Min(rad, least * .98f); seg = Math.Max(1, seg);
+        float least = MathF.Min(hx, MathF.Min(hy, hz)); if (Rough || least < .012f || rad < .003f) { Box(c, axis, hx, hy, hz, col, m, true); return; } rad = MathF.Min(rad, least * .98f); seg = Math.Max(1, seg);
         var X = new Vector3(axis.X, 0, axis.Y); var Z = new Vector3(-axis.Y, 0, axis.X); var h = new Vector3(hx, hy, hz); int n = seg * 2 + 1; // steps across a face: a curve, the flat, a curve
         for (int f = 0; f < 6; f++)
         {
@@ -99,7 +101,7 @@ public sealed class MeshBuilder
     }
     public void Cylinder(Vector3 a, Vector3 b, float ra, float rb, int seg, uint col, Mat m, bool caps = true)
     {
-        var d = Vector3.Normalize(b - a); var u = Vector3.Normalize(Vector3.Cross(d, MathF.Abs(d.Y) > .9f ? Vector3.UnitX : Vector3.UnitY)); var w = Vector3.Cross(d, u);
+        if (Rough) seg = Math.Min(seg, 7); var d = Vector3.Normalize(b - a); var u = Vector3.Normalize(Vector3.Cross(d, MathF.Abs(d.Y) > .9f ? Vector3.UnitX : Vector3.UnitY)); var w = Vector3.Cross(d, u);
         uint k = (uint)V.Count;
         for (int i = 0; i <= seg; i++)
         {
@@ -118,7 +120,7 @@ public sealed class MeshBuilder
     /// Lumpy sphere (subdivided octahedron) for foliage and heads.
     public void Blob(Vector3 c, Vector3 r, int sub, uint col, Mat m, float lump = 0, int seed = 0)
     {
-        var pts = new List<Vector3> { new(1, 0, 0), new(-1, 0, 0), new(0, 1, 0), new(0, -1, 0), new(0, 0, 1), new(0, 0, -1) };
+        if (Rough) sub = Math.Min(sub, 1); var pts = new List<Vector3> { new(1, 0, 0), new(-1, 0, 0), new(0, 1, 0), new(0, -1, 0), new(0, 0, 1), new(0, 0, -1) };
         var tri = new List<int> { 0, 2, 4, 4, 2, 1, 1, 2, 5, 5, 2, 0, 4, 3, 0, 1, 3, 4, 5, 3, 1, 0, 3, 5 };
         for (int s = 0; s < sub; s++)
         {

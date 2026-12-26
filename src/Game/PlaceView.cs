@@ -10,9 +10,9 @@ public sealed partial class App
     MeshBuilder Board(Place p)
     {
         bool mine = p.Mine && !p.Crew; // two posts and a board, lettered on both sides; faces -z
-        var b = new MeshBuilder(); uint post = M.Hex(0xf4f0e4), back = p.Sort == Sort.Nick ? M.Hex(0x1c3f9c) : p.Sort == Sort.Supplier ? M.Hex(0xd8641a) : p.Crew ? M.Hex(0x4a1c6b) : mine ? M.Hex(0x1f7a3a) : M.Hex(0xc8202c), pale = M.Hex(0xfdf6e3); b.Box(new(-.52f, .95f, 0), Vector2.UnitX, .035f, .95f, .035f, post, Mat.Plain); b.Box(new(.52f, .95f, 0), Vector2.UnitX, .035f, .95f, .035f, post, Mat.Plain); b.Box(new(0, 1.45f, 0), Vector2.UnitX, .62f, .37f, .03f, back, Mat.Plain); b.Box(new(0, 1.84f, 0), Vector2.UnitX, .65f, .025f, .05f, post, Mat.Plain); b.Box(new(0, 1.07f, 0), Vector2.UnitX, .65f, .025f, .05f, post, Mat.Plain);
+        var b = new MeshBuilder(); uint post = M.Hex(0xf4f0e4), back = p.Sort == Sort.Nick ? M.Hex(0x1c3f9c) : p.Sort == Sort.Supplier ? M.Hex(0xd8641a) : p.Crew ? M.Hex(0x4a1c6b) : mine ? M.Hex(0x1f7a3a) : M.Hex(0xc8202c), pale = M.Hex(0xfdf6e3); uint wood = M.Hex(0xa8703c); foreach (int x in new[] { -1, 1 }) { b.Soft(new(x * .74f, 1.02f, 0), Vector2.UnitX, .055f, 1.04f, .055f, .03f, wood, Mat.Plain, 1); b.Blob(new(x * .74f, 2.10f, 0), new(.075f, .075f, .075f), 2, M.Hex(0xe8a82c), Mat.Plain); } b.Soft(new(0, 1.48f, 0), Vector2.UnitX, .70f, .42f, .045f, .04f, post, Mat.Plain); b.Soft(new(0, 1.48f, 0), Vector2.UnitX, .65f, .37f, .058f, .03f, back, Mat.Plain);
         string top = p.Sort switch { Sort.Nick => "POLICE", Sort.Supplier => "CASH & CARRY", _ => p.Crew ? "GRUBB'S" : mine ? "SOLD" : "FOR SALE" }, low = p.Sort switch { Sort.Nick => "Recruits wanted", Sort.Supplier => p.What, _ => mine || p.Crew ? p.Name : $"£{p.Cost:n0}" };
-        foreach (int z in new[] { -1, 1 }) { var r = new Vector3(z, 0, 0); font.World(b, top, new(0, 1.60f, z * .034f), r, MathF.Min(.27f, .27f * 1.12f / font.Width(top, .27f)), pale); font.World(b, low, new(0, 1.27f, z * .034f), r, MathF.Min(.20f, .20f * 1.12f / font.Width(low, .20f)), pale); } return b;
+        foreach (int z in new[] { -1, 1 }) { var r = new Vector3(z, 0, 0); Signwriter.Fit(b, top, new(0, 1.62f, z * .058f), r, 1.18f, .34f, pale); Signwriter.Fit(b, low, new(0, 1.30f, z * .058f), r, 1.18f, .24f, M.Hex(0xffd65a)); } return b;
     }
     void PlaceBoards()
     {

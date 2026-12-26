@@ -1,5 +1,5 @@
 in vec3 vP, vN, vL; centroid in vec3 vQ; in vec2 vUV; in vec4 vC; flat in int vM; flat in vec4 vT; layout(location=0) out vec4 o; layout(location=1) out vec4 g;
-uniform vec3 uEye,uSunDir,uSunCol,uZenith,uHorizon,uAmbient; uniform float uTime,uNight,uFog,uWet,uCloud,uSnow,uOut; uniform mat4 uSM[3]; uniform sampler2DArrayShadow uShadow; uniform sampler2D uFont,uAlb; uniform int uTexOn;
+uniform vec3 uEye,uSunDir,uSunCol,uZenith,uHorizon,uAmbient; uniform float uTime,uNight,uFog,uWet,uCloud,uSnow,uOut; uniform mat4 uSM[3]; uniform sampler2DArrayShadow uShadow; uniform sampler2D uFont,uFont2,uAlb; uniform int uTexOn;
 uniform int uNL; uniform vec4 uLP[28],uLC[28],uLD[28];
 // Painted cel look: every material is a flat colour plus a few brush marks. Outlines are added in post.frag from the depth, normal and id written here.
 // Ways into buildings: boxes cut out for open doors, and the outline of the one building that can be seen into.
@@ -41,8 +41,10 @@ vec4 goods(int kind,vec2 p,float k,int sill){
   else if(kind==6){ if(f<.6){ d=min(BX(p-vec2(0.,.10),vec2(.045,.10)),max(abs(p.x)-.018,abs(p.y-.24)-.07)); c=k<.5?vec3(.12,.36,.14):vec3(.50,.24,.06); m=abs(p.y-.10)-.04; } else { d=max(abs(p.x)-.055-.06*p.y,max(-p.y,p.y-.19)); c=vec3(.88,.55,.10); m=.155-p.y; c2=vec3(.98,.95,.86); } }
   else if(kind==7){ float t=sill==1?.105:.085, H=sill==1?.95:.36; d=max(abs(p.x)-t,max(-p.y,p.y-H)); m=max(abs(fract(p.y*8.+abs(p.x)*4.)-.5)-.14,d); c2=mix(pop.gbr,vec3(.95,.88,.70),.5); float en=length((p-vec2(0.,H))*vec2(1.,2.2))-t; if(en<0.){ d=min(d,en); c=vec3(.80,.70,.55); m=abs(fract(length((p-vec2(0.,H))*vec2(1.,2.2))*28.)-.5)-.16; c2=vec3(.35,.25,.18); } }
   else if(kind==8){ if(sill==1){ vec2 q=p-vec2(0.,.24); d=BX(q,vec2(.17,.24)); c=vec3(.93,.95,.96); float l=length(q+vec2(0.,.03)); m=l-.125; c2=l>.098?vec3(.55,.60,.66):mix(vec3(.10,.22,.34),pop,step(.5,ns(q*14.+k*40.))); } else { d=min(BX(p-vec2(0.,.12),vec2(.10,.12)),BX(p-vec2(0.,.25),vec2(.05,.015))); m=length(p-vec2(0.,.13))-.06; } }
+  else if(kind==10){ if(f<.55){ float yy=floor(p.y/.105), xx=fract(p.x/.115+mod(yy,2.)*.5)-.5; d=max(length(vec2(xx*.115,p.y-(yy+.5)*.105))-.055,max(abs(p.x)-.21+.045*yy,max(-p.y,p.y-.31))); c=k<.25?vec3(.92,.22,.14):k<.5?vec3(.98,.58,.10):k<.75?vec3(.52,.78,.18):vec3(.98,.84,.22); m=1.; } else { float q=length((p-vec2(0.,.27))*vec2(1.,1.1)), an=atan(p.y-.27,p.x); d=min(q-.105-.025*sin(an*6.),max(abs(p.x)-.075-.12*p.y,max(-p.y,p.y-.17))); c=p.y>.17?pop:vec3(.30,.56,.62); m=q-.040; c2=vec3(1.,.86,.30); } }
+  else if(kind==11){ float bx=p.x/.052, id=floor(bx), q=h1(vec2(id*3.+k*97.,5.)); d=max(abs(p.x)-.155,max(-p.y,p.y-.20-.09*q)); c=.50+.42*cos(6.283*(q*3.+vec3(0.,.33,.67))); m=min(abs(p.y-.14)-.018,-abs(abs(fract(bx)-.5)-.5)+.0); m=abs(p.y-.14)-.018; c*=1.-.5*smoothstep(.36,.5,abs(fract(bx)-.5)); }
   else { if(f<.35){ d=BX(p-vec2(0.,.085),vec2(.065,.085)); m=abs(p.y-.085)-.045; } else if(f<.65){ d=min(BX(p-vec2(0.,.10),vec2(.045,.10)),BX(p-vec2(0.,.22),vec2(.018,.04))); m=abs(p.y-.09)-.04; } else { d=BX(p-vec2(0.,.14),vec2(.10,.14)); m=length(p-vec2(0.,.15))-.055; } }
-  vec3 o=mix(pow(c,vec3(1.5)),pow(c2,vec3(1.5)),1.-smoothstep(-w,w,m)); o=mix(o,vec3(.012,.010,.016),smoothstep(-.013-w,-.013+w,d)*(1.-smoothstep(.02,.06,w))); return vec4(o,1.-smoothstep(-w,w,d)); }
+  vec3 o=mix(pow(c,vec3(1.5)),pow(c2,vec3(1.5)),1.-smoothstep(-w,w,m)); o*=mix(1.12,.80,smoothstep(.0,-.05,p.x*.6-p.y*.1))*(1.-.50*smoothstep(-.030,.0,d)); o+=.30*smoothstep(.030,.0,length((p-vec2(-.035,.13))*vec2(1.,.6)))*step(d,-.02); return vec4(o,1.-smoothstep(-w,w,d)); }
 #ifdef SKINNED
 flat in vec4 vA,vB;   // A: blink, expression, mouth, where the eyes look. B: eye colour. The hair colour is packed in the tint's alpha.
 // A face drawn like a cartoonist would: flat shapes with clean edges, in metres on the front of the head.
@@ -98,7 +100,7 @@ void main(){
     else { // a shop window: goods on the sill, shelves behind, and a back wall, all sliding past each other as you walk by
       vec3 v=vec3(dot(V,T),V.y,max(dot(V,N),.06)); vec2 sl=v.xy/v.z; int raw=int(vC.a*255.+.5), kind=raw>>4; sd=float(raw&15)/16.+.03; float state=vT.a, stock=state<.5?.90:clamp(fract(state)/.98,0.,1.);
       float bay=abs(fract(vUV.x/1.5+.5)-.5)*1.5, fr=max(1.-smoothstep(.035-aa,.035+aa,bay),max(1.-smoothstep(.05,.05+aa,vUV.y),smoothstep(1.85-aa,1.85,vUV.y))); fr=max(fr,1.-smoothstep(.02-aa,.02+aa,abs(vUV.y-1.50)));
-      vec3 wall=kind==1?vec3(.62,.30,.14):kind==2?vec3(.55,.40,.52):kind==3?vec3(.66,.46,.28):kind==4?vec3(.14,.13,.30):kind==5?vec3(.30,.33,.38):kind==6?vec3(.30,.14,.09):kind==7?vec3(.52,.42,.30):kind==8?vec3(.40,.60,.66):kind==9?vec3(.34,.44,.62):vec3(.48,.46,.36);
+      vec3 wall=kind==1?vec3(.62,.30,.14):kind==2?vec3(.55,.40,.52):kind==3?vec3(.66,.46,.28):kind==4?vec3(.14,.13,.30):kind==5?vec3(.30,.33,.38):kind==6?vec3(.30,.14,.09):kind==7?vec3(.52,.42,.30):kind==8?vec3(.40,.60,.66):kind==9?vec3(.34,.44,.62):kind==10?vec3(.42,.56,.30):kind==11?vec3(.50,.32,.22):vec3(.48,.46,.36);
       vec2 b2=vUV-sl*2.6; vec3 rm=wall*mix(.62,.88,smoothstep(-.6,1.9,b2.y)); rm=mix(rm,wall*.34,step(b2.y,-.35)); rm=mix(rm,wall*1.5,.7*step(1.62,b2.y)*step(b2.y,1.70));
       if(kind==1||kind==6||kind==9){ vec2 q=vec2(fract(b2.x/1.15)-.5,b2.y-1.12); float bd=max(abs(q.x)-.42,abs(q.y)-.30); rm=mix(rm,vec3(.05,.05,.06),step(bd,.0)); rm=mix(rm,vec3(.92,.85,.62),step(bd,-.05)*step(.55,fract(q.y*9.))*step(fract(q.x*7.+floor(q.y*9.)*.37),.72)); }
       if(kind!=9) for(int L=0;L<2;L++){ // shelves, then the sill
@@ -117,7 +119,7 @@ void main(){
   else if(vM==11){ em=a*uNight*vC.a*2.5; }
   else if(vM==12){ a=min(sat(a*pow(vT.rgb,vec3(2.2)),1.45)*1.2,vec3(.84,.85,.88)); gloss=1.; id=.12; // painted metal: bright on top, a clean second tone down the sides, the road's darkness under the turn of the sill
     float up=N.y; a*=mix(.84,1.10,smoothstep(-.1,.9,up))*mix(.62,1.,smoothstep(-.6,.1,up)); a=mix(a,a*vec3(.66,.64,.80),1.-smoothstep(.15,.80,vL.y)); }
-  else if(vM==13){ float s=texture(uFont,vUV).r; al=clamp((s-.5)/max(fwidth(s),.004)+.5,0.,1.); if(al<.02) discard; em=a*.35*uNight; id=.1; ink=0.; rim=0.; }
+  else if(vM==13){ float s=vUV.x>1.5?texture(uFont2,vUV-vec2(2.,0.)).r:texture(uFont,vUV).r; al=clamp((s-.5)/max(fwidth(s),.004)+.5,0.,1.); if(al<.02) discard; em=a*.35*uNight; id=.1; ink=0.; rim=0.; }
   else if(vM==14){ vec2 b=w/vec2(.42,.21); b.x+=mod(floor(b.y),2.)*.5; vec2 f=fract(b); float k=1.-smoothstep(.02,.09,fw), j=1.-smoothstep(.04,.10,min(f.x,min(f.y,1.-f.y))); a=mix(vec3(.50,.24,.15),vec3(.44,.36,.30),step(.5,ns(w*.03+20.)))*(1.-.35*j*k*step(.42,ns(w*.8)))*mix(.92,1.06,step(.5,h1(floor(b)))); id=.55; }
   else if(vM==15){ a=sat(a,1.5)*1.12; a*=mix(.93,1.04,cut(.52,ns(vUV*vec2(.35,1.1)),.04)); a*=mix(.93,1.05,ns(vUV*3.3)); { float br=ns(vUV*.4+21.)*.75+ns(vUV*2.1)*.25, ex=cut(.845,br,.006); vec2 q=vUV/vec2(.62,.27); q.x+=mod(floor(q.y),2.)*.5; vec4 bl=block(fract(q),vec2(.62,.27),.05); a=mix(a,vec3(.52,.17,.09)*mix(.85,1.15,h1(floor(q)))*(1.+.3*bl.y-.3*bl.z)*mix(1.,.5,bl.x),ex); } id=.22; if(vC.a<.5) ink=0.; }
   else if(vM==17){ a=mix(vec3(.40,.30,.26),vec3(.58,.45,.34),smoothstep(.25,.75,ns(w*.16)*.5+ns(w*.9)*.3+ns(w*3.1)*.2)); a=mix(a,vec3(.27,.40,.10),.7*cut(.77,ns(w*.2+33.)*.7+ns(w*1.6)*.3,.03)); gloss=uWet*.25; id=.52; }

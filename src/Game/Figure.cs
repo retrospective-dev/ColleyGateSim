@@ -83,9 +83,11 @@ public sealed partial class App
         if (!hero && !cop && lv < 2) { int x = pick / 15 % 9; if (x is 0 or 1) Wear('x', Folk.Specs, T(hr)); if (chap && x is 2 or 6) Wear('x', Folk.Beard, T(hr)); if (chap && x is 3) Wear('x', Folk.Tash, T(hr)); if (x is 4 && !hatted && hair != Folk.Curls) Wear('x', Folk.Cans, T(hr)); if (x is 5 && po.Seat == null && outfit != Folk.Overcoat) Wear('x', Folk.Pack, T(new Vector3(top.Z, top.X, top.Y) * .8f + new Vector3(.05f))); }
     }
     /// People on a plain sky for a good look at them: `--scene studio --pick n`.
+    InstancedMesh? signBoard;
     void Studio()
     {
         foreach (var v in Showroom) DrawCar(v, false, false, true);
+        if (stage == "signs") { var m = new MeshBuilder(); int k = 0; foreach (var e in Emblems.All) { Emblems.Stamp(m, e, new((k % 10 - 4.5f) * 1.25f, 403.3f - k / 10 * 1.35f, 0), Vector3.Transform(Vector3.UnitX, Matrix4x4.CreateRotationY(-.45f)), 1); k++; } signBoard ??= new(m); signBoard.Items.Clear(); signBoard.Add(Matrix4x4.Identity, new(1, 1, 1, 0)); }
         if (stage != "studio") return; float Y = 400; var r = new Random(5); int n = stageGoalCar; void One(float x, float yaw, float seed, int style, Pose q = default, float ph = 0, float amp = 0, bool run = false) { var rr = new Random((int)(seed * 77) + 1); q.Seed = seed; bool h = seed == 0; Figure(new(x, 0), Y, yaw, ph, amp, 1, h ? new(.88f, .69f, .57f) : People.Skins[rr.Next(5)], style >= 100 ? new(.80f, .92f, .12f) : h ? sim.TopNow : People.Clothes[rr.Next(People.Clothes.Length)], style >= 100 ? new(.07f, .08f, .13f) : h ? sim.LegsNow : People.Trousers[rr.Next(6)], h ? new(.16f, .1f, .06f) : People.Hairs[rr.Next(6)], run, style, q); }
         switch (n)
         {

@@ -9,6 +9,8 @@ public sealed class Font
 {
     public struct Glyph { public Vector2 A, B; public float W, H, Adv; }
     public readonly int Texture; public readonly float Em, Pad, Ascent; readonly Dictionary<char, Glyph> g = new();
+    /// Added to u on signs in the world, so the shader knows which font's picture to read.
+    public float Shift;
     public Font(bool gpu = true, string asset = "font")
     {
         var b = Assets.Bytes(asset + ".bin.gz"); int I(int o) => BinaryPrimitives.ReadInt32LittleEndian(b.AsSpan(o)); float F(int o) => BinaryPrimitives.ReadSingleLittleEndian(b.AsSpan(o));
@@ -28,7 +30,7 @@ public sealed class Font
         foreach (char ch in s)
         {
             var q = this[ch]; var tl = o - right * Pad * k + up * (Pad + Ascent - Em * .74f) * k; var r = right * q.W * k; var d = -up * q.H * k;
-            m.Quad(tl + d, tl + d + r, tl + r, tl, col, Mat.Text, new(q.A.X, q.B.Y), new(q.B.X, q.A.Y)); o += right * q.Adv * k;
+            m.Quad(tl + d, tl + d + r, tl + r, tl, col, Mat.Text, new(q.A.X + Shift, q.B.Y), new(q.B.X + Shift, q.A.Y)); o += right * q.Adv * k;
         }
     }
 }
@@ -37,7 +39,7 @@ public sealed class Font
 public sealed class Ui
 {
     [StructLayout(LayoutKind.Sequential)] struct V { public Vector2 P, UV; public uint C; public float Mode; public Vector2 Size; public float R; }
-    readonly List<V> v = new(); readonly Shader sh = new("ui.vert", "ui.frag"); readonly int vao, vbo; readonly Font font, hand = new(true, "comic"); public int MapTexture; public Vector2 Screen; public float Scale = 1;
+    readonly List<V> v = new(); readonly Shader sh = new("ui.vert", "ui.frag"); readonly int vao, vbo; readonly Font font, hand = new(true, "comic"); public int HandTexture => hand.Texture; public int MapTexture; public Vector2 Screen; public float Scale = 1;
     public Ui(Font f)
     {
         font = f; vao = GL.GenVertexArray(); vbo = GL.GenBuffer(); GL.BindVertexArray(vao); GL.BindBuffer(BufferTarget.ArrayBuffer, vbo); const int S = 36;
