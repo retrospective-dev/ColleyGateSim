@@ -46,9 +46,4 @@ public sealed partial class App
     {
         if (sim.Ringing is not { } t || !sim.Playing) return; float w = MathF.Max(ui.BrushWidth(t.Text, 27) + 60, 420), x = W / 2 - w / 2 + MathF.Sin(time * 40) * 3 * MathF.Max(0, 1 - (t.For - t.Left) * 2), y = 104; ui.Brush(x, y, w, 104, Panel); float nw = ui.BrushWidth(t.From, 28) + 36; ui.Brush(x + 18, y - 24, nw, 42, sim.Duty ? M.Hex(0x1c3f9c) : Gold); ui.BrushText(t.From, x + 18 + nw / 2, y - 21, 28, M.Hex(0xfdf6e3), .5f); ui.BrushText(t.Text, W / 2, y + 22, 27, Ink, .5f); ui.Text(Prompt.Or("N to answer", "D-pad up to answer"), W / 2, y + 62, 17, Dim, .5f); Bar(x + 30, y + 90, w - 60, 5, t.Left / t.For, M.Hex(0x22c7e8));
     }
-    /// Numbered on the map, with the names down the side.
-    void MapPlaces(Func<Vector2, Vector2> P, float W, float x1)
-    {
-        int n = 0; float x = MathF.Min(x1 + 16, W - 316), y = 46; ui.Brush(x, y - 26, 300, 60 + sim.Places.Count * 25, Panel); ui.BrushText("Property", x + 18, y - 20, 28, Gold); y += 18; foreach (var p in sim.Places) { n++; var c = P(p.At); uint col = PlaceColour(p); ui.Enso(c.X, c.Y, 10, 1, M.Hex(0x15101a), true); ui.Enso(c.X, c.Y, 8.4f, 1, col, true); uint ink = p.Mine || p.Crew || p.Price == 0 ? M.Hex(0xffffff) : Ink; ui.Text(n.ToString(), c.X, c.Y - 7, 12, ink, .5f); ui.Enso(x + 24, y + 9, 10, 1, M.Hex(0x15101a), true); ui.Enso(x + 24, y + 9, 8.4f, 1, col, true); ui.Text(n.ToString(), x + 24, y + 2, 12, ink, .5f); ui.Text(p.Name, x + 42, y, 16, Ink); ui.Text(p.Crew ? "Grubbs" : p.Mine ? sim.Home == p ? "Home" : "Yours" : p.Price > 0 ? $"£{p.Cost:n0}" : "", x + 268, y, 16, p.Crew ? M.Hex(0x7a2fc0) : p.Mine ? M.Hex(0x1f7a3a) : Dim, 1); y += 25; }
-    }
 }
