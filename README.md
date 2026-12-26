@@ -2,7 +2,7 @@
 
 A walk/drive simulator of Colley Gate, Cradley (Halesowen), on its own C# engine. About 2.5 × 2.4 km, built from real map data.
 
-**This is the `dexter` branch**: the same game and the same map, drawn like a sunny PS2-era platformer. `main` has the comic-book look. Every shop has a carved name board, raised letters and a hanging emblem to suit its trade: `src/Game/Emblems.cs` models them, `src/Game/Shopfront.cs` builds the fronts and `src/Game/ShopNames.cs` holds the made-up names.
+Drawn like a sunny PS2-era platformer. The older comic-book look ends at commit `7b1ef8b`. Every shop has a carved name board, raised letters and a hanging emblem to suit its trade: `src/Game/Emblems.cs` models them, `src/Game/Shopfront.cs` builds the fronts and `src/Game/ShopNames.cs` holds the made-up names.
 
 - `engine/Shaders/scene.frag` - soft wrapped light with violet shade, and the hand-painted stone, brick, tile, paving, grass and leaves
 - `engine/Shaders/post.frag` - soft shading in corners and the final colours; there are no outlines
